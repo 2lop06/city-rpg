@@ -1,15 +1,19 @@
-// 사건 데이터: 새 사건은 이 배열에 추가한다.
-const events = [
-{id:'alley', regions:['backstreet','market'], title:'골목길의 불청객', story:'비가 내린다. 사무소로 돌아가던 당신은 골목 안쪽에서 희미한 신음 소리를 들었다.\n쓰레기 더미 옆에 쓰러진 남자가 피 묻은 가방을 움켜쥐고 있다.', choices:[
-{text:'남자를 돕는다.', result:'남자는 감사의 표시로 사례금을 건넸다.', effect:{hp:-5,money:3000}},
-{text:'주변을 살펴본다.', require:{skill:'관찰력'}, result:'매복한 조직원을 발견했다. 당신은 남자를 데리고 다른 골목으로 빠져나왔다.',effect:{money:5000}},
-{text:'가방을 빼앗는다.',battle:'thug',result:'골목에서 조직원이 모습을 드러냈다.', reward:{money:8000}},
-{text:'무시하고 지나간다.',result:'당신은 발걸음을 재촉했다.'}]},
-{id:'job',regions:['backstreet','market'],title:'작은 의뢰',story:'허름한 사무소의 직원이 서류를 건넨다. 분실된 물품을 되찾아 달라는 의뢰다.',choices:[{text:'의뢰를 수락한다.',battle:'thug',result:'물품을 훔친 조직원을 찾아냈다.',reward:{money:12000}},{text:'보수를 협상한다.',require:{skill:'협상력'},result:'다른 해결사를 소개해 주고 중개료를 받았다.',effect:{money:4000}},{text:'거절한다.',result:'직원은 서류를 거두었다.'}]},
-{id:'shop',regions:['market'],title:'노점상',story:'노점상이 붕대와 약품을 진열해 두었다.',choices:[{text:'붕대를 산다. (3,000 안)',require:{money:3000},effect:{money:-3000,item:'붕대'},result:'붕대를 가방에 넣었다.'},{text:'떠난다.',result:'노점상을 지나쳤다.'}]},
-{id:'night',regions:['backstreet','market'],title:'다가오는 밤',story:'뒷골목의 밤이 다가온다. 사람들은 서둘러 문을 잠근다.',choices:[{text:'숙소에 머문다. (5,000 안)',require:{money:5000},effect:{money:-5000,hp:25,mental:20},result:'안전한 방에서 잠시 휴식을 취했다.'},{text:'골목을 빠져나간다.',effect:{mental:-10},result:'불안한 마음으로 밝은 거리를 찾아 걸었다.'}]},
-{id:'rumor',regions:['backstreet','market'],title:'소문',story:'한 행인이 인근 상점가의 위치를 알려준다.',choices:[{text:'길을 기억한다.',effect:{unlock:'market'},result:'지도에 상점가를 기록했다.'},{text:'지나친다.',result:'행인과 헤어졌다.'}]},
-{id:'scrap',regions:['backstreet','market'],title:'버려진 물건',story:'폐기물 사이에서 쓸 만한 장비가 보인다.',choices:[{text:'물건을 챙긴다.',effect:{item:'붕대'},result:'포장된 붕대를 발견했다.'},{text:'그대로 둔다.',result:'다시 길을 걸었다.'}]}
+const factions=['사무소','협회','조직','날개'];
+const gear={knife:{name:'낡은 단검',atk:3,price:0},blade:{name:'공방제 장검',atk:9,price:12000},hammer:{name:'충격 망치',atk:15,price:26000},coat:{name:'낡은 코트',def:1,price:0},armor:{name:'강화 방호복',def:6,price:15000},implant:{name:'근력 강화 시술',atk:5,price:22000},med:{name:'회복제',price:2500},tea:{name:'안정제',price:2000},pass:{name:'구역 통행증',price:0}};
+const enemies={thug:{name:'골목의 습격자',hp:32,atk:8},guard:{name:'무장 경비',hp:48,atk:12},agent:{name:'회수 담당자',hp:65,atk:15},echo:{name:'기록의 잔향',hp:90,atk:18}};
+const events=[
+{id:'bag',title:'비에 젖은 가방',story:'빗물이 골목을 타고 흐른다. 쓰러진 남자가 가방을 끌어안고 있다. 당신을 본 그는 입술을 움직인다.\n“기록을… 사무소에.”',choices:[{text:'남자를 돕는다',next:'bagHelp',fx:{hp:-5,rep:['사무소',2]}},{text:'가방을 조사한다',next:'bagLook',req:{stat:'관찰',min:2}},{text:'지나간다',result:'당신은 발걸음을 돌렸다.'}]},
+{id:'bagHelp',title:'비에 젖은 가방',story:'남자는 당신에게 작은 기록 조각을 건넨다. 누군가가 이 기록을 찾고 있다는 말만 남긴다.',choices:[{text:'기록을 보관한다',result:'기록을 확보했다.',fx:{flag:'clueA',money:2500,xp:20}}]},
+{id:'bagLook',title:'비에 젖은 가방',story:'가방 안에는 통행증과 기록 조각이 들어 있다.',choices:[{text:'기록과 통행증을 챙긴다',result:'물건을 챙겼다.',fx:{flag:'clueA',item:'pass',xp:20}}]},
+{id:'ambush',title:'골목의 통행료',story:'두꺼운 외투를 입은 자가 길을 막는다. “지나가려면 돈을 내.”',choices:[{text:'맞서 싸운다',battle:'thug',fx:{money:4500,xp:35,rep:['조직',-1]}},{text:'통행료를 낸다',req:{money:1500},result:'그는 길을 비켜 주었다.',fx:{money:-1500}},{text:'협상한다',req:{stat:'협상',min:2},result:'그는 귀찮다는 듯 물러났다.',fx:{xp:10}},{text:'다른 길로 간다',result:'먼 길을 돌아갔다.',fx:{sp:-5}}]},
+{id:'office',title:'사무소의 일거리',story:'작은 사무소의 직원이 분실된 서류를 찾아 달라고 부탁한다.',choices:[{text:'의뢰를 맡는다',result:'장기 의뢰를 수락했다. 다른 구역의 연락책을 찾아야 한다.',req:{notFlag:'contract'},fx:{flag:'contract',rep:['사무소',1]}},{text:'단기 심부름을 한다',result:'서류를 전달했다.',fx:{money:3500,xp:20,rep:['사무소',1]}},{text:'거절한다',result:'사무소를 나왔다.'}]},
+{id:'contact',title:'연락책',story:'낡은 공중전화 옆에서 연락책이 당신을 기다린다.',choices:[{text:'의뢰의 증거를 받는다',req:{flag:'contract',notFlag:'clueB'},result:'두 번째 기록 조각을 받았다.',fx:{flag:'clueB',xp:35}},{text:'소문을 구입한다',req:{money:1000},result:'도시 곳곳에서 기록이 사라지고 있다고 한다.',fx:{money:-1000}},{text:'떠난다',result:'연락책과 헤어졌다.'}]},
+{id:'wing',title:'회수 명령',story:'날개의 하청 직원이 봉인된 상자를 회수해 달라고 한다. 상자 안에서 희미한 진동이 느껴진다.',choices:[{text:'상자를 전달한다',result:'보수를 받았지만 불쾌한 감각이 남았다.',fx:{money:6500,sp:-10,xp:30,rep:['날개',2]}},{text:'상자를 조사한다',next:'wingOpen',req:{stat:'관찰',min:2}},{text:'거절한다',result:'직원은 당신의 이름을 기록했다.',fx:{rep:['날개',-1]}}]},
+{id:'wingOpen',title:'회수 명령',story:'상자에는 사람들의 목소리가 담긴 기록 장치가 있다.',choices:[{text:'기록을 복사한다',result:'세 번째 기록을 얻었다.',fx:{flag:'clueC',sp:-12,xp:40}},{text:'닫는다',result:'상자를 내려놓았다.'}]},
+{id:'assoc',title:'협회의 시험',story:'협회 소속 해결사가 당신의 실력을 시험할 기회를 제안한다.',choices:[{text:'훈련 대련',battle:'guard',fx:{xp:60,money:5000,rep:['협회',2]}},{text:'훈련을 관찰한다',result:'전투의 기본을 배웠다.',fx:{xp:15}},{text:'떠난다',result:'훈련장을 나왔다.'}]},
+{id:'rest',title:'잠시의 정적',story:'폐업한 가게의 처마 밑은 드물게 조용하다.',choices:[{text:'잠시 쉰다',result:'숨을 고르고 상처를 정리했다.',fx:{hp:15,sp:12}},{text:'주변을 수색한다',result:'버려진 회복제를 발견했다.',fx:{item:'med'}},{text:'계속 걷는다',result:'다시 거리로 나섰다.'}]},
+{id:'final',title:'기록 보관소',story:'세 조각이 하나의 주소를 가리킨다. 보관소의 문이 열리자 수많은 목소리가 밀려온다. 회수 담당자가 당신의 앞을 가로막는다.',choices:[{text:'기록을 지키기 위해 싸운다',battle:'agent',next:'finalChoice',fx:{xp:100}},{text:'협상으로 통과한다',req:{stat:'협상',min:4},next:'finalChoice'},{text:'기록을 넘긴다',result:'당신은 살아남았지만 기록은 사라졌다.',fx:{ending:'침묵의 대가'}}]},
+{id:'finalChoice',title:'기록의 마지막 페이지',story:'장치가 당신에게 묻는다. 이 목소리들을 어떻게 할 것인가?',choices:[{text:'기록을 공개한다',result:'도시의 작은 균열에 목소리가 울려 퍼졌다.',fx:{ending:'남겨진 목소리'}},{text:'기록을 파괴한다',result:'누구도 다시 이 장치를 이용하지 못할 것이다.',fx:{ending:'잿빛 새벽'}},{text:'기록을 품고 나아간다',req:{flag:'ego'},battle:'echo',result:'당신은 목소리를 짊어지고 자신의 길을 선택했다.',fx:{ending:'자신의 이름'}}]}
 ];
-const enemies={thug:{name:'뒷골목 조직원',hp:32,attack:9}};
-const regions={backstreet:'9구 뒷골목',market:'9구 상점가'};
+const districtHooks=['검문소','고가도로','폐공장','시장','주거 골목','운송 창고','공방 거리','지하 통로','사무소 거리','폐역','상업 거리','연구 시설 외곽','수로','숙박 거리','정비 구역','광장','물류 터미널','폐건물','노점 거리','외곽 도로','보급소','고층 건물 아래','환승 통로','격리 시설 외곽','철거 현장','도시 경계'];
+for(let i=1;i<=26;i++)events.push({id:'district'+i,title:i+'구의 '+districtHooks[i-1],story:`${i}구의 ${districtHooks[i-1]}에 도착했다. 현지 주민이 분실된 물자를 찾아 달라고 한다. 주변에는 낯선 발자국이 남아 있다.`,choices:[{text:'물자를 찾아준다',result:'주민은 작은 보수를 건넸다.',fx:{money:1800+i*100,xp:15,rep:['사무소',1]}},{text:'발자국을 추적한다',battle:i>15?'guard':'thug',fx:{money:2500+i*100,xp:30}},{text:'지나간다',result:'당신은 길을 계속 걸었다.'}]});
