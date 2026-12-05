@@ -1,12 +1,13 @@
-// Occupation, license and membership are independent. All organizations below are fictional examples.
+// Occupation follows membership; licenses are retained. All organizations below are fictional examples.
 const affiliations={office:{name:'황혼 사무소',job:'해결사',ranks:['신입 해결사','정식 해결사','선임 해결사'],license:true},gang:{name:'철의 형제',job:'조직원',ranks:['신입 조직원','정식 조직원','간부']},workshop:{name:'골목 공방',job:'공방 기술자',ranks:['견습생','기술자','선임 기술자']},company:{name:'도시 물류 회사',job:'기업 직원',ranks:['수습 직원','정식 직원','팀장']}};
-function normalizeAffiliation(){const l=s.life;if(!l.social)l.social={license:l.career==='해결사',member:null,rank:0,trust:0,history:[]};}
+function normalizeAffiliation(){const l=s.life;if(!l.social)l.social={license:l.career==='해결사',member:null,rank:0,trust:0,history:[]};syncOccupation();}
 function hasLicense(){return !!s.life.social?.license;}
 function membership(){return affiliations[s.life.social?.member];}
 function occupation(){return membership()?.job||(hasLicense()?'해결사':'무직');}
+function syncOccupation(){s.life.career=occupation();}
 function joinReason(id){const a=affiliations[id];return !a?'알 수 없는 소속':membership()?'현재 소속에서 먼저 탈퇴해야 합니다.':a.license&&!hasLicense()?'해결사 자격 필요':'';}
-function joinAffiliation(id){if(joinReason(id))return;const a=s.life.social;a.member=id;a.rank=0;a.trust=0;a.history.push({id,from:lifeDate(),to:null});record(affiliations[id].name+' 가입');}
-function leaveAffiliation(){const a=s.life.social;if(!membership())return;record(membership().name+' 탈퇴');const h=a.history[a.history.length-1];if(h)h.to=lifeDate();a.member=null;a.rank=0;a.trust=0;}
+function joinAffiliation(id){if(joinReason(id))return;const a=s.life.social;a.member=id;syncOccupation();a.rank=0;a.trust=0;a.history.push({id,from:lifeDate(),to:null});record(affiliations[id].name+' 가입');}
+function leaveAffiliation(){const a=s.life.social;if(!membership())return;record(membership().name+' 탈퇴');const h=a.history[a.history.length-1];if(h)h.to=lifeDate();a.member=null;syncOccupation();a.rank=0;a.trust=0;}
 function affiliationEffect(f){const a=s.life.social;if(f.join)joinAffiliation(f.join);if(f.trust&&a.member)a.trust=Math.max(0,a.trust+f.trust);}
 function affiliationPage(){const a=s.life.social,m=membership();el('h2','소속 및 경력');el('p','직업: '+occupation());el('p','자격: '+(hasLicense()?s.grade+'급 해결사':'없음'));el('p','소속: '+(m?.name||'무소속'));if(m){el('p','직위: '+m.ranks[a.rank]);el('p','신뢰도: '+a.trust);const cost=(a.rank+1)*3;actionButton('승진 신청 · 신뢰도 '+cost,()=>{a.rank++;record(m.name+' · '+m.ranks[a.rank]+' 승진')},!safe()?'사건 종료 후 가능':a.rank>=m.ranks.length-1?'최고 직위':a.trust<cost?'신뢰도 부족':'');btn('소속 탈퇴',()=>{if(confirm(m.name+'에서 탈퇴할까요?'))leaveAffiliation()},!safe());}else{el('p','거리를 탐색하며 가입 기회를 찾을 수 있습니다.');for(const [id,g] of Object.entries(affiliations)){const b=el('div',null,screen,'item-card');el('strong',g.name,b);el('p',g.job,b);actionButton('가입 문의',()=>{start('join_'+id);page='story'},!safe()?'사건 종료 후 가능':joinReason(id),b);}}el('h3','과거 경력');for(const h of a.history.slice().reverse())el('p',`${affiliations[h.id]?.name||h.id} · ${h.from} ~ ${h.to||'현재'}`);}
 function affiliationPool(){const id=s.life.social.member;if(id)return ['job_'+id,'job_'+id,'job2_'+id];return Object.keys(affiliations).filter(x=>!joinReason(x)).map(x=>'join_'+x);}
