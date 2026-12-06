@@ -16,3 +16,5 @@
 
 .city-district{stroke-width:2.4}.city-district.here{stroke-width:4}.city-district.target,.city-district.selected{stroke-width:4.5}.city-label{font-size:32px;stroke-width:3px}.city-number{font-size:17px;stroke-width:2px}.city-route{stroke-width:5;stroke-dasharray:10 7}
 .quarter-controls{margin-top:18px;border-top:1px solid #45403a;padding-top:8px}.quarter-controls>button{font-size:.85rem;padding:7px 12px;min-height:0;width:auto}.quarter-menu:not([hidden]){display:flex;flex-direction:column;gap:6px;margin-top:8px}.quarter-menu[hidden]{display:none}
+
+.directive-panel{border:1px solid #777;border-radius:6px;padding:8px 12px;margin-top:8px}.directive-panel small{display:block;opacity:.8}.directive-panel p{margin:4px 0;white-space:normal}

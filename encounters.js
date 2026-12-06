@@ -3,7 +3,7 @@ const catalogue=[];
 function put(e){const i=events.findIndex(x=>x.id===e.id);if(i<0)events.push(e);else events[i]=e;}
 function eligible(e){const r=e.gate||{},m=s.life.social.member;return (!r.area||r.area===s.zones.area)&&(!r.member||r.member===m)&&(!r.free||!m)&&(!r.job||r.job===occupation())&&(!r.license||hasLicense())&&(!r.age||s.life.quarter>=4*(r.age-16))&&(r.exactRank==null||s.life.social.rank===r.exactRank)&&(!r.rank||s.life.social.rank>=r.rank)&&(!r.flag||s.flags[r.flag])&&(!r.notFlag||!s.flags[r.notFlag])&&(!r.district||r.district===s.region)&&(!r.once||!s.life.seen[e.id]);}
 function root(e){put(e);catalogue.push(e);}
-function encounterPool(){const recent=s.life.recent||[];const all=catalogue.filter(eligible);const fresh=all.filter(e=>!recent.includes(e.id));const pool=(fresh.length?fresh:all).flatMap(e=>Array(e.weight||1).fill(e.id));if(promotionReady())pool.push(...Array(3).fill('promotion_'+s.life.social.member+'_'+s.life.social.rank));return pool;}
+function encounterPool(){const recent=s.life.recent||[];const all=catalogue.filter(eligible);const fresh=all.filter(e=>!recent.includes(e.id));const pool=(fresh.length?fresh:all).flatMap(e=>Array(e.weight||1).fill(e.id));if(promotionReady())pool.push(...Array(3).fill('promotion_'+s.life.social.member+'_'+s.life.social.rank));pool.push(...directivePool(),...directivePool());return pool;}
 function rememberEncounter(id){if(!catalogue.some(e=>e.id===id))return;s.life.recent=[...(s.life.recent||[]),id].slice(-8);s.life.seen[id]=true;}
 // Each story has a distinct dilemma, a second scene, and three possible approaches.
 function tale(id,title,gate,opening,approach,scene,choice,good,alternative,other,leave,opts={}){

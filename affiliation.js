@@ -5,9 +5,9 @@ function hasLicense(){return !!s.life.social?.license;}
 function membership(){return affiliations[s.life.social?.member];}
 function occupation(){return membership()?.job||(hasLicense()?'해결사':'무직');}
 function syncOccupation(){s.life.career=occupation();}
-function joinReason(id){const a=affiliations[id];return !a?'알 수 없는 소속':membership()?'현재 소속에서 먼저 탈퇴해야 합니다.':a.license&&!hasLicense()?'해결사 자격 필요':!zoneAffiliationAllowed(id)?'해당 소속의 활동 지역에서 문의하세요.':'';}
-function joinAffiliation(id){if(joinReason(id))return;const a=s.life.social;a.member=id;syncOccupation();a.rank=0;a.trust=0;a.merit=0;a.history.push({id,from:lifeDate(),to:null});record(affiliations[id].name+' 가입');}
-function leaveAffiliation(){const a=s.life.social;if(!membership())return;record(membership().name+' 탈퇴');const h=a.history[a.history.length-1];if(h)h.to=lifeDate();a.member=null;syncOccupation();a.rank=0;a.trust=0;a.merit=0;}
+function joinReason(id){const a=affiliations[id];return id==='index'&&directiveState().expelled?'검지에서 제적되어 재가입할 수 없습니다.':directiveState().hunt?'추적 사건을 먼저 해결해야 합니다.':!a?'알 수 없는 소속':membership()?'현재 소속에서 먼저 탈퇴해야 합니다.':a.license&&!hasLicense()?'해결사 자격 필요':!zoneAffiliationAllowed(id)?'해당 소속의 활동 지역에서 문의하세요.':'';}
+function joinAffiliation(id){if(joinReason(id))return;const a=s.life.social;a.member=id;if(id==='index'){const d=directiveState();d.failed=0;d.pending=[];}syncOccupation();a.rank=0;a.trust=0;a.merit=0;a.history.push({id,from:lifeDate(),to:null});record(affiliations[id].name+' 가입');}
+function leaveAffiliation(){const a=s.life.social;if(!membership())return;if(a.member==='index')directiveState().pending=[];record(membership().name+' 탈퇴');const h=a.history[a.history.length-1];if(h)h.to=lifeDate();a.member=null;syncOccupation();a.rank=0;a.trust=0;a.merit=0;}
 function affiliationEffect(f){const a=s.life.social;if(f.join)joinAffiliation(f.join);if(a.member){a.merit=Math.max(0,(a.merit||0)+(f.merit??f.trust??0));if(f.promote===a.member&&promotionReady()){a.merit-=promotionCost();a.rank++;record(membership().name+' · '+membership().ranks[a.rank]+' 승진');}}}
 function promotionCost(){return [6,12,24][s.life.social.rank]??Infinity;}
 function promotionReady(){const a=s.life.social,m=membership();return !!m&&a.rank<m.ranks.length-1&&a.merit>=promotionCost()&&zoneAffiliationAllowed(a.member);}
