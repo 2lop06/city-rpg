@@ -3,7 +3,7 @@ const catalogue=[];
 function put(e){const i=events.findIndex(x=>x.id===e.id);if(i<0)events.push(e);else events[i]=e;}
 function eligible(e){const r=e.gate||{},m=s.life.social.member;return (!r.area||r.area===s.zones.area)&&(!r.member||r.member===m)&&(!r.free||!m)&&(!r.job||r.job===occupation())&&(!r.license||hasLicense())&&(!r.age||s.life.quarter>=4*(r.age-16))&&(!r.rank||s.life.social.rank>=r.rank)&&(!r.flag||s.flags[r.flag])&&(!r.notFlag||!s.flags[r.notFlag])&&(!r.district||r.district===s.region)&&(!r.once||!s.life.seen[e.id]);}
 function root(e){put(e);catalogue.push(e);}
-function encounterPool(){const recent=s.life.recent||[];const all=catalogue.filter(eligible);const fresh=all.filter(e=>!recent.includes(e.id));return (fresh.length?fresh:all).flatMap(e=>Array(e.weight||1).fill(e.id));}
+function encounterPool(){const recent=s.life.recent||[];const all=catalogue.filter(eligible);const fresh=all.filter(e=>!recent.includes(e.id));const pool=(fresh.length?fresh:all).flatMap(e=>Array(e.weight||1).fill(e.id));if(promotionReady())pool.push(...Array(3).fill('promotion_'+s.life.social.member+'_'+s.life.social.rank));return pool;}
 function rememberEncounter(id){if(!catalogue.some(e=>e.id===id))return;s.life.recent=[...(s.life.recent||[]),id].slice(-8);s.life.seen[id]=true;}
 // Each story has a distinct dilemma, a second scene, and three possible approaches.
 function tale(id,title,gate,opening,approach,scene,choice,good,alternative,other,leave,opts={}){
@@ -46,3 +46,7 @@ for(const id of ['office','bag','contact','wing','assoc']){const e=events.find(x
 for(const e of events.filter(x=>x.id.startsWith('train'))){e.gate={notFlag:e.id};catalogue.push(e);}
 const intro=events.find(x=>x.id==='lifeIntro');intro.choices=[{text:'앞으로의 진로를 알아본다',next:'careerHub'},{text:'아직 결정하지 않고 거리로 나선다',activity:5,result:'당신은 자신의 길을 천천히 찾기로 했다.'}];
 const adult=events.find(x=>x.id==='lifeAdult');adult.story='열여덟 번째 생일이 찾아왔다. 이제 해결사 자격에 도전할 나이가 되었다. 하지만 자격이 삶의 방향을 정해 주는 것은 아니다. 지금까지의 경험을 돌아보며 앞으로의 길을 생각한다.';
+
+// Promotion offers are ordinary random encounters, never automatic.
+const promotionStories={thumb:'상급자의 호출을 받고 회의실에 들어섰다. 탁자 위에는 당신이 수행한 임무의 기록이 놓여 있다. 상급자는 기록을 덮으며 새로운 직위에 따르는 책임과 예절을 잊지 말라고 당부한다.',index:'접힌 지령을 펼치자 새로운 직위로서 임무를 수행하라는 문장이 적혀 있다. 연락책은 당신이 읽기를 마칠 때까지 말없이 기다린다.',middle:'가족들이 모인 자리에서 당신의 이름이 불린다. 그동안 함께 겪은 일들을 하나씩 이야기하던 동료는 이제 더 많은 가족을 책임질 때가 왔다고 말한다.',ring:'작품과 활동 기록을 검토한 평가자가 당신을 부른다. 지금까지의 성취를 인정하지만 새로운 직위에서는 더욱 높은 수준의 표현을 요구하겠다고 말한다.',pinky:'연락책은 당신의 활동이 인정되었다며 새로운 역할을 제안한다.'};
+for(const [id,m] of Object.entries(affiliations)){if(id==='gang')continue;for(let rank=0;rank<m.ranks.length-1;rank++){put({id:'promotion_'+id+'_'+rank,title:m.name+' · 새로운 직위',story:(promotionStories[id]||'소속의 책임자가 당신의 업무 기록을 검토한 뒤 새로운 직위를 제안한다.')+' 제안된 직위는 '+m.ranks[rank+1]+'이다.',choices:[{text:'새로운 직위를 받아들인다',activity:10,fx:{promote:id},result:'새로운 책임을 받아들였다.'},{text:'아직은 현재 직위에 머무른다',activity:5,result:'이번 제안을 보류했다.'}]});}}
