@@ -3,7 +3,7 @@ const baseStats=()=>Object.fromEntries(Object.keys(statNames).map(k=>[k,5]));
 function normalizeStats(){if(!s.stats||!Number.isFinite(s.stats.vit)){const old=s.stats||{};s.stats=baseStats();s.growth={str:Math.max(0,(old.전투||2)-2),int:Math.max(0,(old.관찰||2)-2),cha:Math.max(0,(old.협상||1)-1)};}s.growth??={};}
 function totalStats(records){normalizeStats();if(!records){normalizeEquipment();records=s.loadout;}const t={...s.stats};for(const k of Object.keys(statNames))t[k]+=s.growth[k]||0;for(const {id} of records)for(const [k,v] of Object.entries(gear[id]?.stats||{}))t[k]+=v;return t;}
 function statEffects(t=totalStats()){return {hp:100+(t.vit-5)*10,sp:100+(t.wil-5)*10,attack:4,attackMultiplier:Math.max(.25,1+(t.str-5)*.05),speed:1+(t.agi-5)*.04,cd:Math.max(.5,1-(t.int-5)*.03),enemy:Math.max(.8,1-(t.cha-5)*.01)};}
-function maxResource(k){return statEffects()[k];}
+function maxResource(k){return 100;}
 function syncResources(){for(const k of ['hp','sp'])s[k]=clamp(s[k],0,maxResource(k));}
 function chance(test){return Math.round(clamp((test.base??50)+(testValue(test)-(test.target??5))*(test.step??10),5,95));}
 function choiceLabel(c){let t=c.text;if(c.req?.stat)t+=` [${statNames[c.req.stat]} ${c.req.min} 이상]`;if(c.req?.stats)t+=' ['+Object.entries(c.req.stats).map(([k,v])=>statNames[k]+' '+v+' 이상').join(' / ')+']';if(c.test)t+=` [${testLabel(c.test)} · 성공 ${chance(c.test)}%]`;return t+(allowed(c.req)?'':' [조건 부족]');}
