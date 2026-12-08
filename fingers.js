@@ -4,3 +4,7 @@ for(const [id,f] of Object.entries(fingers)){
  affiliations[id]={...f,common:true};
  events.push({id:'join_'+id,title:f.name+'의 연락책',story:f.intro,choices:[{text:'가입한다',req:{join:id},fx:{join:id},activity:15,result:f.name+'의 일원이 되었다.'},{text:'거절한다',activity:5,result:'연락책과 헤어졌다.'}]},{id:'job_'+id,title:f.task,story:f.detail,choices:[{text:'업무를 맡는다',fx:{money:3500,trust:1},activity:20,result:'업무를 마치고 보수를 받았다.'},{text:'이번에는 거절한다',activity:5,result:'자리에서 떠났다.'}]},{id:'job2_'+id,title:f.name+'의 모임',story:f.theme+'에 관한 이야기를 나누는 자리에 초대받았다.',choices:[{text:'참석한다',fx:{trust:1},activity:10,result:'조직의 문화를 조금 더 이해하게 되었다.'},{text:'떠난다',activity:5,result:'거리를 걸었다.'}]});
 }
+
+// Departure events are addressable but never added to the random encounter pool.
+const departureStories={office:'사무소의 책임자가 남은 의뢰와 장비를 확인하며 당신의 퇴사 의사를 묻는다.',workshop:'공방장이 작업대 앞에서 마지막으로 당신의 결정을 확인한다.',company:'관리자가 퇴직 서류를 내밀고 사원증 반납을 요청한다.',thumb:'상급자가 당신을 불러 조직을 떠나겠다는 말의 무게를 알고 있느냐고 묻는다.',index:'연락책은 당신이 지령을 따르는 삶을 그만두겠다는 말을 조용히 듣는다.',middle:'동료가 가족을 떠나려는 이유를 묻는다.',ring:'공방의 선배가 당신이 더 이상 작품 활동에 참여하지 않을 것인지 확인한다.',pinky:'연락책이 당신의 결정을 다시 한번 확인한다.'};
+for(const [id,a] of Object.entries(affiliations)){events.push({id:'leave_'+id,title:a.name+' — 떠나는 길',story:departureStories[id]||'책임자에게 소속을 떠나겠다는 뜻을 전한다.',activity:5,choices:[{text:'탈퇴 의사를 확정한다',fx:{leave:id},result:a.name+'에서 떠났다.'},{text:'생각을 바꾼다',result:'당신은 소속에 남기로 했다.'}]});}
