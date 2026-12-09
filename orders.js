@@ -9,7 +9,7 @@ const thumbOrders=[
 ];
 function thumbState(){return s.life.thumbOrders??={pending:null,violations:[]};}
 function thumbActive(){return s.life.social.member==='thumb';}
-function thumbPenalty(kind){const d=thumbState();const labels={jaw:'아래턱',tongue:'혀',wrist:'손목',arm:'팔'};d.violations.push({kind,date:lifeDate()});journalAdd('엄지의 처벌 · '+labels[kind]);s.hp=Math.max(0,s.hp-({jaw:20,tongue:15,wrist:25,arm:35}[kind]));s.sp=Math.max(0,s.sp-10);s.life.social.merit=Math.max(0,s.life.social.merit-2);line('규율 위반에 대한 처벌이 집행되었다. ('+labels[kind]+')');}
+function thumbPenalty(kind){const d=thumbState();const labels={jaw:'아래턱',tongue:'혀',wrist:'손목',arm:'팔'};d.violations.push({kind,date:lifeDate()});s.hp=Math.max(0,s.hp-({jaw:20,tongue:15,wrist:25,arm:35}[kind]));s.sp=Math.max(0,s.sp-10);s.life.social.merit=Math.max(0,s.life.social.merit-2);line('규율 위반에 대한 처벌이 집행되었다. ('+labels[kind]+')');}
 function thumbEffect(f){if(!thumbActive())return;const d=thumbState();if(f.thumbPenalty)thumbPenalty(f.thumbPenalty);if(f.thumbIssue)d.pending={id:f.thumbIssue,stage:'work',due:s.day+1};if(f.thumbResult&&d.pending){d.pending.stage='report';d.pending.success=f.thumbResult==='success';d.pending.due=s.day+1;}if(f.thumbClose)d.pending=null;}
 function thumbAdvance(){if(!thumbActive()||s.zones.area!=='backstreet')return false;const p=thumbState().pending;if(!p||s.day<p.due)return false;start('order_'+p.id+'_'+(p.stage==='work'?'work':p.success?'report_ok':'report_fail'));return true;}
 function thumbPool(){if(!thumbActive()||s.zones.area!=='backstreet'||thumbState().pending)return [];return thumbOrders.filter(t=>t.rank===s.life.social.rank).flatMap(t=>Array(3).fill('order_'+t.id));}
