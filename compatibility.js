@@ -10,7 +10,9 @@ Object.assign(gear,{
  powerBlade:{name:'고출력 전격검',price:25000,slot:'weapon',atk:18,type:'참격',kw:'충전',placements:[['right'],['left']],compat:[{part:'Arm',types:['prosthetic'],tag:'power'}]},
  bioBlade:{name:'생체 감응형 검',price:16000,slot:'weapon',atk:13,type:'참격',kw:'출혈',placements:[['right'],['left']],compat:[{part:'Hand',types:['natural','treatment']}]}
 });
-function bodyState(k,records){const g=gear[records.find(x=>x.slots.includes(k))?.id];return {type:g?.bodyType||'natural',tags:g?.bodyTags||[]};}
+function bodyState(k,records){const matches=records.filter(x=>x.slots.includes(k));const g=gear[(matches.find(x=>gear[x.id].bodyType==='prosthetic')||matches[0])?.id];return {type:g?.bodyType||'natural',tags:g?.bodyTags||[]};}
 function compatibilityDetails(g){return [...(g.bodyType?['신체 유형: '+bodyTypes[g.bodyType]]:[]),...(g.bodyTags||[]).map(t=>'지원 기능: '+(t==='power'?'동력 공급':t)),...(g.compat||[]).map(r=>'호환 조건: 사용측 '+(r.part==='Arm'?'팔':'손')+' · '+r.types.map(t=>bodyTypes[t]).join(' 또는 ')+(r.tag?' · 동력 공급 필요':''))];}
 function compatibilityReason(record,records){const g=gear[record.id];for(const r of g?.compat||[])for(const hand of record.slots.filter(k=>k==='right'||k==='left')){const k=(hand==='right'?'r':'l')+r.part,b=bodyState(k,records);if(!r.types.includes(b.type)||(r.tag&&!b.tags.includes(r.tag)))return g.name+' — '+slotLabel(k)+' '+r.types.map(t=>bodyTypes[t]).join(' 또는 ')+(r.tag?' 및 동력 공급':'')+' 필요 (현재 '+bodyTypes[b.type]+')';}return '';}
 function incompatible(records){return records.map(x=>compatibilityReason(x,records)).filter(Boolean);}
+
+gear.implant.points=3;gear.reflex.points=3;
