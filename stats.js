@@ -6,7 +6,7 @@ function statEffects(t=totalStats()){return {hp:100+(t.vit-5)*10,sp:100+(t.wil-5
 function maxResource(k){return 100;}
 function syncResources(){for(const k of ['hp','sp'])s[k]=clamp(s[k],0,maxResource(k));}
 function chance(test){return Math.round(clamp((test.base??50)+(testValue(test)-(test.target??5))*(test.step??10),5,95));}
-function choiceLabel(c){let t=c.text;if(c.req?.stat)t+=` [${statNames[c.req.stat]} ${c.req.min} 이상]`;if(c.req?.stats)t+=' ['+Object.entries(c.req.stats).map(([k,v])=>statNames[k]+' '+v+' 이상').join(' / ')+']';if(c.test)t+=` [${testLabel(c.test)} · 성공 ${chance(c.test)}%]`;return t+(allowed(c.req)?'':' [조건 부족]');}
+function choiceLabel(c){let t=c.text;if(c.fx?.ringStep&&ringState().work)t+=` [성공 ${c.fx.ringStep==='safe'?100:ringChance(ringState().work)}%]`;if(c.req?.stat)t+=` [${statNames[c.req.stat]} ${c.req.min} 이상]`;if(c.req?.stats)t+=' ['+Object.entries(c.req.stats).map(([k,v])=>statNames[k]+' '+v+' 이상').join(' / ')+']';if(c.test)t+=` [${testLabel(c.test)} · 성공 ${chance(c.test)}%]`;return t+(allowed(c.req)?'':' [조건 부족]');}
 for(const [id,stats] of Object.entries({implant:{str:3},arm:{str:4},legs:{agi:4},reflex:{agi:3},lens:{int:2},armor:{vit:2},fullArmor:{vit:4},fullBody:{vit:5,str:6,agi:5},mind:{wil:2},charm:{wil:2},helmet:{vit:1},rapier:{agi:1},egoCore:{wil:3}}))gear[id].stats=stats;
 // Existing story gates are converted to the new scale.
 for(const e of events)for(const c of e.choices){if(c.req?.stat==='관찰'){c.req.stat='int';c.req.min=5;}if(c.req?.stat==='협상'){c.req.stat='cha';c.req.min=c.req.min===4?8:6;}}
