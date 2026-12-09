@@ -26,7 +26,7 @@ function syncTattoo(){normalizeEquipment();const d=revengeState(),g=gear.grudgeT
 
 // One faction weapon, with placement-specific combat effects.
 const loyaltyChainRanks=[{atk:10,rate:1.15,bleed:2,def:3,reduce:.08,counter:2},{atk:14,rate:1.2,bleed:3,def:5,reduce:.12,counter:3},{atk:18,rate:1.25,bleed:4,def:7,reduce:.16,counter:4},{atk:23,rate:1.3,bleed:5,def:9,reduce:.20,counter:5}];
-gear.loyaltyChain={name:'의리사슬',slot:'weapon',type:'타격',kw:'출혈',placements:[['right'],['left'],['special']],price:0,atk:10};
+gear.loyaltyChain={name:'의리사슬',multiSlot:true,slot:'weapon',type:'타격',kw:'출혈',placements:[['right'],['left'],['special']],price:0,atk:10};
 function chainProfile(){return loyaltyChainRanks[s.life.social.rank]||loyaltyChainRanks[0]}
 function chainGuard(records=s.loadout){return records.some(x=>x.id==='loyaltyChain'&&x.slots.includes('special'))}
-function syncChain(){const g=gear.loyaltyChain,c=chainProfile();g.atk=c.atk;g.bleedPower=c.bleed;rates.loyaltyChain=c.rate;g.modeDescription=`손: 타격 ${c.atk}, ${c.rate}회/초, 출혈 위력 ${c.bleed} / 특수: 방어력 +${c.def}, 받는 피해 ${Math.round(c.reduce*100)}% 감소, 피격 시 출혈 ${c.counter}`;if(revengeMember())s.items.loyaltyChain=1;else{delete s.items.loyaltyChain;s.loadout=s.loadout.filter(x=>x.id!=='loyaltyChain')}}
+function syncChain(){const g=gear.loyaltyChain,c=chainProfile();g.atk=c.atk;g.bleedPower=c.bleed;rates.loyaltyChain=c.rate;g.modeDescription=`한 개로 오른손·왼손·특수 동시 장착 가능 / 손: 타격 ${c.atk}, ${c.rate}회/초, 출혈 위력 ${c.bleed} / 특수: 방어력 +${c.def}, 받는 피해 ${Math.round(c.reduce*100)}% 감소, 피격 시 출혈 ${c.counter}`;if(revengeMember())s.items.loyaltyChain=1;else{delete s.items.loyaltyChain;s.loadout=s.loadout.filter(x=>x.id!=='loyaltyChain')}}
