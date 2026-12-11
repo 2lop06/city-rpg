@@ -147,3 +147,45 @@
 :root[data-theme=light] .debug-dialog [role=status]{background:#fffefa;color:#73551f}
 /* White remains white, with a dark contour rather than a gray substitute. */
 :root[data-theme=light] .color-title[data-color=white],:root[data-theme=light] .hud-affiliation strong.color-title[data-color=white]{color:#fff;-webkit-text-stroke:.65px #50545a;text-shadow:-1px 0 #50545a,1px 0 #50545a,0 -1px #50545a,0 1px #50545a}
+
+/* Underboss appointment: cinematic independent of theme. */
+dialog.thumb-succession-scene{position:fixed;inset:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;box-sizing:border-box;border:0;padding:24px;background:#090807;color:#e7ca8a;overflow:auto;z-index:9999;animation:thumbSceneIn .45s ease both}
+.thumb-succession-scene::backdrop{background:#000}
+.thumb-succession-art{position:relative;isolation:isolate;min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:12px;overflow:hidden}
+.thumb-succession-art::before{content:'';position:absolute;z-index:-1;inset:0;background:linear-gradient(145deg,transparent 43%,#9a2828 49%,#d6ad64 50%,#9a2828 51%,transparent 57%);opacity:0;animation:thumbSlash 1s .6s ease both;pointer-events:none}
+.thumb-succession-logo{width:clamp(120px,35vw,220px);height:auto;filter:drop-shadow(0 0 22px #b68a4455);animation:thumbLogo 1.5s .3s both}
+.thumb-succession-kicker{font-size:12px;letter-spacing:.45em;color:#c5a46b;animation:thumbSceneIn .7s 1.2s both}
+.thumb-succession-scene .thumb-succession-title{color:#efd39a;font-size:clamp(34px,8vw,64px);letter-spacing:.15em;margin:0;border:0;animation:thumbTitle .8s 1.5s both;text-shadow:0 0 24px #b68a4466}
+.thumb-succession-sub{color:#c5a46b;letter-spacing:.25em;animation:thumbSceneIn .7s 2s both}
+.thumb-succession-scene .thumb-succession-continue{background:#19130f;color:#efd39a;border:1px solid #a8864e;min-width:130px;margin-top:18px;animation:thumbSceneIn .5s 2.5s both}
+@keyframes thumbSceneIn{from{opacity:0}to{opacity:1}}
+@keyframes thumbLogo{from{opacity:0;transform:scale(1.16)}to{opacity:1;transform:scale(1)}}
+@keyframes thumbSlash{0%{opacity:0;transform:translateX(-90%)}45%{opacity:.65}100%{opacity:0;transform:translateX(90%)}}
+@keyframes thumbTitle{from{opacity:0;transform:translateY(12px);letter-spacing:.4em}to{opacity:1;transform:translateY(0);letter-spacing:.15em}}
+@media(prefers-reduced-motion:reduce){.thumb-succession-scene,.thumb-succession-scene *,.thumb-succession-art::before{animation:none!important}}
+
+/* Sequential emblem assembly; original artwork resolves at the end. */
+.thumb-assembly{position:relative;width:clamp(120px,35vw,220px);aspect-ratio:200/215;filter:drop-shadow(0 0 18px #b68a4444)}
+.thumb-assembly svg{width:100%;height:100%;display:block;animation:thumbVectorOut .22s 2.35s both}
+.thumb-assembly .thumb-succession-logo{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;animation:thumbSceneIn .22s 2.35s both}
+.thumb-piece{transform-box:fill-box;transform-origin:center;animation-fill-mode:both}
+.thumb-shield{animation:thumbShield .5s .15s both}
+.thumb-gun{animation:thumbGun .32s .7s both}
+.thumb-grip{animation:thumbGrip .19s both}
+.thumb-grip-1{animation-delay:1.08s}.thumb-grip-2{animation-delay:1.30s}.thumb-grip-3{animation-delay:1.52s}.thumb-grip-4{animation-delay:1.74s}.thumb-grip-5{animation-delay:1.96s}
+.thumb-succession-art::before{animation-delay:2.25s}
+.thumb-succession-kicker{animation-delay:2.6s}.thumb-succession-scene .thumb-succession-title{animation-delay:2.8s}.thumb-succession-sub{animation-delay:3.3s}.thumb-succession-scene .thumb-succession-continue{animation-delay:3.7s}
+@keyframes thumbShield{from{opacity:0;transform:scale(1.3)}to{opacity:1;transform:scale(1)}}
+@keyframes thumbGun{from{opacity:0;transform:translate(-55px,35px)}to{opacity:1;transform:translate(0,0)}}
+@keyframes thumbGrip{0%{opacity:0;transform:translate(16px,10px) rotate(-15deg)}65%{opacity:1;transform:translate(-2px,-1px) rotate(2deg)}100%{opacity:1;transform:translate(0,0) rotate(0)}}
+@keyframes thumbVectorOut{from{opacity:1}to{opacity:0}}
+@media(prefers-reduced-motion:reduce){.thumb-assembly svg{display:none}.thumb-assembly .thumb-succession-logo{opacity:1}}
+
+/* Original textured emblem layers, aligned to the supplied artwork. */
+.thumb-assembly{width:clamp(150px,42vw,270px)}
+.thumb-assembly svg{animation:thumbVectorOut .24s 2.55s both}
+.thumb-assembly .thumb-succession-logo{animation:thumbSceneIn .24s 2.55s both}
+.thumb-grip{transform-origin:85% 10%;animation-name:thumbGripDetail}
+@keyframes thumbGripDetail{0%{opacity:0;transform:translate(9px,13px) rotate(-18deg)}65%{opacity:1;transform:translate(-1px,-1px) rotate(2deg)}100%{opacity:1;transform:none}}
+.thumb-succession-art::before{animation-delay:2.7s}
+.thumb-succession-kicker{animation-delay:2.9s}.thumb-succession-scene .thumb-succession-title{animation-delay:3.1s}.thumb-succession-sub{animation-delay:3.5s}.thumb-succession-scene .thumb-succession-continue{animation-delay:4s}
