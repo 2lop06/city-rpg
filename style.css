@@ -79,3 +79,71 @@
 .fixer-filters{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.fixer-filters select,.management-book input:not([type=checkbox]){min-width:0;width:100%;padding:9px;border:1px solid #74654d;border-radius:6px;background:#292c31;color:#eee}.management-book .mg-card input:not([type=checkbox]){margin:8px 0}
 
 .color-title,.hud-affiliation strong.color-title{color:var(--color-dark,var(--gold));overflow-wrap:anywhere;font-weight:800}.color-title[data-color=black]{text-shadow:0 0 2px #eee,0 0 5px #aaa;-webkit-text-stroke:.35px #aaa}.color-title[data-color=white]{text-shadow:0 0 3px #aaa}:root[data-theme=light] .color-title,:root[data-theme=light] .hud-affiliation strong.color-title{color:var(--color-light,#795a24);text-shadow:none;-webkit-text-stroke:0}
+
+/* Light theme: paper surfaces, restrained brass accents, readable semantic colors. */
+:root[data-theme=light]{--gold:#73551f;--theme-0:#f1f0ec;--theme-1:#fffefa;--theme-2:#f3f1eb;--theme-3:#eae0cc;--theme-4:#292b2e;--theme-5:#62656a;--theme-6:#d5d4ce;--theme-7:#a99a7e;--theme-8:#c9c2b4;--theme-9:#50545a;--theme-10:#eeefed;--theme-11:#73551f;--theme-12:#89682e;--theme-13:#73551f;--theme-14:#49371b;--theme-15:#e9dfca;--theme-16:#fffefa;--theme-17:#fffefa;--theme-18:#eae0cc;--theme-19:#f6f5f1;--theme-20:#ede7d9;--theme-21:#292b2e;--theme-22:#292b2e;--theme-23:#73551f;--theme-24:#73551f;--theme-25:#62656a;--theme-26:#62656a;--theme-27:#e7e6e0;--theme-28:#f2f1ed;--theme-29:#f8f7f3;--theme-30:#eeefed;--theme-31:#fffefa;--theme-32:#50545a;--theme-33:#d7d9d8;--theme-34:#c9c2b4;--theme-35:#292b2e18}
+:root[data-theme=light] :is(input:not([type=checkbox]):not([type=radio]),select,textarea){background:#fffefa;color:#292b2e;border:1px solid #a99a7e;border-radius:4px;padding:8px;font:inherit}
+:root[data-theme=light] :is(button,input,select,textarea):focus-visible{outline:2px solid #89682e;outline-offset:2px}
+:root[data-theme=light] .current{background:#eae0cc;border-color:#89682e}
+:root[data-theme=light] :is(.title-card,.citizen-id,.zone-confirm,.equip-tooltip,.item-context,.realtime){box-shadow:0 12px 40px #34302a26}
+:root[data-theme=light] :is(.title-card button,.zone-confirm-actions .zone-confirm-yes,.management-book .mg-primary,.mg-tabs .mg-active){background:#795b27;color:#fffefa;border-color:#795b27}
+:root[data-theme=light] :is(.title-card button,.zone-confirm-actions .zone-confirm-yes,.management-book .mg-primary,.mg-tabs .mg-active):hover:not(:disabled){background:#63471b;color:#fffefa}
+:root[data-theme=light] :is(.item-card,.skill-card,.eq-candidate,.inv-detail,.equip-tooltip,.item-context){background:#fffefa;color:#292b2e;border-color:#c9c2b4}
+:root[data-theme=light] :is(.slot-column h3,.placement-info>small,.equip-tooltip strong,.inv-equipped,.inv-favorite){color:#73551f}
+:root[data-theme=light] :is(.skill-card small,.placement-option>small){color:#62656a}
+:root[data-theme=light] .body-preview{background:#eeefed}
+:root[data-theme=light] .eq-silhouette{fill:#c3c9cc;stroke:#6b7278}
+:root[data-theme=light] .eq-silhouette [data-part=eyes]{fill:#727e87}
+:root[data-theme=light] :is(.body-slot.occupied,.inv-cell.selected,.eq-hotspot.occupied){background:#eae0cc;border-color:#89682e}
+:root[data-theme=light] .eq-hotspot{background:#f8f7f3;color:#292b2e;border-color:#879096}
+:root[data-theme=light] :is(.eq-hotspot.current,.body-slot.current,.linked-hover){background:#dfcfac!important;outline-color:#89682e!important}
+:root[data-theme=light] .eq-region:is(:hover,:focus-visible,.current,.linked-hover){fill:#c6aa70;stroke:#795b27}
+:root[data-theme=light] .placement-chip{background:#f2ede2;color:#73551f;border-color:#c9b99b}
+:root[data-theme=light] :is(.eq-good,.mg-good){color:#216b46}
+:root[data-theme=light] :is(.eq-bad,.mg-bad,.action-reason,.item-context .context-danger){color:#a03535}
+:root[data-theme=light] .inv-grid{border-color:#c9c2b4}
+:root[data-theme=light] .inv-cell{background:#f0f1ef;border-color:#cdd0ce}
+:root[data-theme=light] .inv-cell.inv-empty{background:#e4e6e4}
+:root[data-theme=light] .inv-cell.selected{background:#eae0cc;outline-color:#89682e}
+:root[data-theme=light] .inv-cell.equipped{border-color:#89682e}
+:root[data-theme=light] .inv-icon{color:#535b64}
+:root[data-theme=light] .inv-weapon{color:#805a22}
+:root[data-theme=light] .inv-body{color:#405e87}
+:root[data-theme=light] .inv-clothes{color:#48634d}
+:root[data-theme=light] .inv-consumable{color:#216b56}
+:root[data-theme=light] .inv-ego{color:#754a98}
+:root[data-theme=light] .inv-other{color:#6c6044}
+:root[data-theme=light] .inv-qty{color:#292b2e;text-shadow:0 0 2px #fff}
+:root[data-theme=light] .body-slot.drag-over{background:#d0e9d9!important}
+:root[data-theme=light] .battle-overlay{background:#45423c99}
+:root[data-theme=light] .arena{background:linear-gradient(0deg,#d0d3d2 0 22%,#e9edee 23%);border-color:#b8c0c3}
+:root[data-theme=light] .realtime-arena{background:linear-gradient(0deg,#c8cecd 0 20%,transparent 21%),repeating-linear-gradient(90deg,#e2e7e8 0 44px,#d2d9db 45px 49px,#edf0ef 50px 64px);box-shadow:inset 0 0 30px #64707822}
+:root[data-theme=light] .fighter{color:#355e4b;text-shadow:none}
+:root[data-theme=light] .foe{color:#a13e3a}
+:root[data-theme=light] .versus{color:#73551f}
+:root[data-theme=light] :is(.kw,.status-chips){color:#974c16}
+:root[data-theme=light] .realtime .battle-log{border-color:#c9c2b4}
+:root[data-theme=light] .damage-float{color:#292b2e;text-shadow:0 1px 2px #fff,0 0 3px #fff}
+:root[data-theme=light] .damage-float.burn{color:#a84b00}
+:root[data-theme=light] .damage-float.bleed{color:#b42328}
+:root[data-theme=light] :is(.damage-float.critical,.damage-float.skill){color:#805a00}
+:root[data-theme=light] :is(.damage-float.rupture,.damage-float.stagger){color:#7436a5}
+:root[data-theme=light] .city-map{background:radial-gradient(ellipse,#f4e9df,#e2e5e4 75%);border-color:#b6a6a1}
+:root[data-theme=light] .city-district{fill:#d7aaa5;stroke:#945957}
+:root[data-theme=light] .city-district.locked{fill:#e0d9d7;stroke:#a99b9b}
+:root[data-theme=light] .city-district.on-route{fill:#a9cfc1}
+:root[data-theme=light] .city-district.here{fill:#d8bf83;stroke:#795b27}
+:root[data-theme=light] .city-district:is(:hover,:focus){fill:#c78e84;stroke:#795b27}
+:root[data-theme=light] .city-district:is(.target,.selected),:root[data-theme=light] .city-route{stroke:#24735e}
+:root[data-theme=light] :is(.city-label,.city-number){fill:#473331;stroke:#fffefa}
+:root[data-theme=light] .zone-gold [data-area]:not([aria-disabled=true]):is(:hover,:focus-visible){color:#a16c17}
+:root[data-theme=light] .management-book{background:#f6f5f1;border-color:#a99a7e}
+:root[data-theme=light] .management-book :is(.mg-card,.mg-metrics>div){background:#fffefa;border-color:#d5d4ce}
+:root[data-theme=light] .management-book :is(.mg-tabs,.mg-person,.mg-toggle){background:#eeefed;border-color:#cdd0ce}
+:root[data-theme=light] .management-book .mg-person:has(input:checked){background:#eae0cc;border-color:#89682e}
+:root[data-theme=light] .management-book .mg-metrics strong{color:#73551f}
+:root[data-theme=light] .debug-dialog{background:#fffefa;color:#292b2e;border-color:#a99a7e}
+:root[data-theme=light] .debug-dialog section{border-color:#d5d4ce}
+:root[data-theme=light] .debug-dialog [role=status]{background:#fffefa;color:#73551f}
+/* White remains white, with a dark contour rather than a gray substitute. */
+:root[data-theme=light] .color-title[data-color=white],:root[data-theme=light] .hud-affiliation strong.color-title[data-color=white]{color:#fff;-webkit-text-stroke:.65px #50545a;text-shadow:-1px 0 #50545a,1px 0 #50545a,0 -1px #50545a,0 1px #50545a}
