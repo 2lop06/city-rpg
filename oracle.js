@@ -2,7 +2,8 @@
 const oracleIds=['caduceus','thyrsus','aegis'];
 const oracleNames=['카두세우스','티르소스','아이기스'];
 const oracleChance=.001;
-const caduceusForms=[['검','참격',1,'출혈'],['창','관통',1.1,'파열'],['망치','타격',1.25,'진동'],['단검','관통',.8,'출혈'],['낫','참격',1.15,'침잠'],['도끼','참격',1.2,'출혈'],['철퇴','타격',1.1,'진동'],['세검','관통',.9,'파열'],['건틀릿','타격',.95,'충전']];
+const caduceusForms=[['손도끼','참격',1,'출혈',.8],['스틸레토','관통',.8,'파열',.45],['바스타드 소드','참격',1.15,'출혈',1.05],['레이피어','관통',.9,'파열',.6],['망치','타격',1.25,'진동',1.3],['대검','참격',1.4,'출혈',1.55],['랜스','관통',1.3,'파열',1.4],['채찍','타격',.95,'출혈',.7],['대낫','참격',1.35,'침잠',1.2]];
+const caduceusBurstTimes=caduceusForms.map((_,i)=>2*caduceusForms.slice(0,i+1).reduce((sum,f)=>sum+f[4],0)/caduceusForms.reduce((sum,f)=>sum+f[4],0));
 const furiosoName='Furioso [Lacrimosa-Cresendo]';
 for(let i=0;i<3;i++)gear[oracleIds[i]]={name:oracleNames[i],slot:'weapon',atk:25,type:'타격',price:0,factionIssue:true,placements:[['right','left']],skill:skill('지령',5,'auto','공격력 25% 증가 · 최대 5회',{directiveBoost:.25,maxUses:5}),modeDescription:i===0?'아홉 형태의 무작위 공격 · 모든 형태 사용 시 '+furiosoName+' 자동 발동':'신탁단말기 · 고유 기능은 추후 추가'};
 function oracleState(){return s.life.oracle??={terminal:null};}
@@ -13,7 +14,9 @@ for(const id of oracleIds)put({id:'oracle_offer_'+id,title:'신탁단말기',sto
 function syncOracle(){const id=isIndex()&&s.life.social.rank===2?oracleState().terminal:null;for(const k of oracleIds){gear[k].atk=25+Math.floor(indexGrowth(2,directiveSuccesses()).applied/2);if(k===id)s.items[k]=1;else if(!s.battle){delete s.items[k];s.loadout=s.loadout.filter(x=>x.id!==k);}}}
 function caduceusState(b){return b.caduceus??={next:Math.floor(Math.random()*9),used:[],bursts:0};}
 function caduceusAttack(b,form){const [name,type,mult,kw]=caduceusForms[form];blog(b,'카두세우스 · '+name);attack(b,b.p,b.q,'caduceus',{type,mult,kw});}
-function caduceusNormal(b){const c=caduceusState(b),i=c.next;caduceusAttack(b,i);if(!b.p.hp||!b.q.hp)return;if(!c.used.includes(i))c.used.push(i);c.next=Math.floor(Math.random()*9);if(c.used.length===9){c.used=[];c.bursts++;blog(b,furiosoName);for(let j=0;j<9;j++){if(!b.p.hp||!b.q.hp)break;caduceusAttack(b,j);}}}
-function caduceusPanel(b,parent){if(!b.weapons.includes('caduceus'))return null;const box=el('div',null,parent,'oracle-combat');el('strong',furiosoName,box);const next=el('p','',box);const row=el('div',null,box,'oracle-forms');const chips=caduceusForms.map(f=>el('span',f[0],row));return {next,chips};}
-function updateCaduceus(b){if(!view?.oracle)return;const c=caduceusState(b);view.oracle.next.textContent=`다음 형태: ${caduceusForms[c.next][0]} · ${c.used.length}/9 · 연격 ${c.bursts}회`;view.oracle.chips.forEach((x,i)=>x.classList.toggle('used',c.used.includes(i)));}
+function caduceusRate(b){return 1/caduceusForms[caduceusState(b).next][4];}
+function caduceusNormal(b){const c=caduceusState(b),i=c.next;caduceusAttack(b,i);if(!b.p.hp||!b.q.hp)return;if(!c.used.includes(i))c.used.push(i);c.next=Math.floor(Math.random()*9);if(c.used.length===9){c.burst={elapsed:0,hit:0};c.bursts++;blog(b,furiosoName);}}
+function caduceusBurst(b,dt){const c=caduceusState(b),f=c.burst;if(!f)return false;f.elapsed+=dt;while(f.hit<9&&f.elapsed+1e-9>=caduceusBurstTimes[f.hit]){caduceusAttack(b,f.hit++);if(outcome(b))return true;}if(f.hit===9){c.used=[];delete c.burst;}return true;}
+function caduceusPanel(b,parent){if(!b.weapons.includes('caduceus'))return null;const box=el('div',null,parent,'oracle-combat');el('strong',furiosoName,box);const row=el('div',null,box,'oracle-forms');const chips=caduceusForms.map(()=>el('span','',row));return {chips};}
+function updateCaduceus(b){if(!view?.oracle)return;const c=caduceusState(b);view.oracle.chips.forEach((x,i)=>x.classList.toggle('used',c.used.includes(i)));}
 enemies.oracleDummy={name:'신탁단말기 테스트 표적',hp:100000,atk:0};
