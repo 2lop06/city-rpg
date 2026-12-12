@@ -19,9 +19,8 @@ function syncBalance(){
   const g=gear[id];if(id.startsWith('thumb')){const target=[20,50,133.3][r]||20;const shot=Math.round(target*.25*p[3]);g.atk=Math.round(target*.75/p[2]);g.skill=skill('제식 사격',p[3],'auto',`관통 ${shot} 피해`,{damage:shot,type:'관통'});}
   else{const target=[20,66.7,133.3][r]||20;const progress=Math.min(1,n/([60,160,160][r]||60));g.atk=Math.round(target*(.55+.18*progress)/p[2]);g.modeDescription='지령 수행 '+n+'회 · 성장 반영 '+Math.round(progress*100)+'%';}
  }
- const chain=chainProfile(), target=[300,450,750,2000][r]||300;
- chain.atk=Math.round(target/15*.65/(2*chain.rate));chain.def=Math.round(target/45);gear.loyaltyChain.atk=chain.atk;gear.loyaltyChain.modeDescription=`손: 타격 ${chain.atk}, ${chain.rate}회/초 · 특수: 방어력 +${chain.def}, 피해 감소 ${Math.round(chain.reduce*100)}%`;
- gear.grudgeTattoo.combat={...gear.grudgeTattoo.combat,hp:target-100+(revengeState().points>=120?30:0)};
+ // Middle budget is defined in revenge.js, shared by UI and combat.
+ syncMiddleBalance();
  for(const id of oracleIds)gear[id].atk=Math.round((id==='chrysolyre'?80:90)*(.8+.2*Math.min(1,n/160)));
  // 2000 HP / 15 s; 1.2 attacks/s, mean directive 1.25, card multiplier ~1.05, reserve 10 DPS.
  gear.thyrsus.atk=Math.round(78*(.8+.2*Math.min(1,n/160)));
