@@ -1,12 +1,12 @@
 // Rare Index terminal succession and Caduceus combat forms.
-const oracleIds=['caduceus','thyrsus','aegis'];
-const oracleNames=['카두세우스','티르소스','아이기스'];
+const oracleIds=['caduceus','thyrsus','chrysolyre'];
+const oracleNames=['카두세우스','티르소스','크뤼소뤼르'];
 const oracleChance=.001;
 const caduceusForms=[['손도끼','참격',1,'출혈',.8],['스틸레토','관통',.8,'파열',.45],['바스타드 소드','참격',1.15,'출혈',1.05],['레이피어','관통',.9,'파열',.6],['망치','타격',1.25,'진동',1.3],['대검','참격',1.4,'출혈',1.55],['랜스','관통',1.3,'파열',1.4],['채찍','타격',.95,'출혈',.7],['대낫','참격',1.35,'침잠',1.2]];
 const caduceusBurstTimes=caduceusForms.map((_,i)=>2*caduceusForms.slice(0,i+1).reduce((sum,f)=>sum+f[4],0)/caduceusForms.reduce((sum,f)=>sum+f[4],0));
 const furiosoName='Furioso [Lacrimosa-Cresendo]';
 for(let i=0;i<3;i++)gear[oracleIds[i]]={name:oracleNames[i],slot:'weapon',atk:25,type:'타격',price:0,factionIssue:true,placements:[['right','left']],skill:skill('지령',5,'auto','공격력 25% 증가 · 최대 5회',{directiveBoost:.25,maxUses:5}),modeDescription:i===0?'아홉 형태의 무작위 공격 · 모든 형태 사용 시 '+furiosoName+' 자동 발동':'신탁단말기 · 고유 기능은 추후 추가'};
-function oracleState(){return s.life.oracle??={terminal:null};}
+function oracleState(){const o=s.life.oracle??={terminal:null};if(o.terminal==='aegis'){o.terminal='chrysolyre';if(s.items.aegis){s.items.chrysolyre=s.items.aegis;delete s.items.aegis;}for(const x of s.loadout)if(x.id==='aegis')x.id='chrysolyre';}return o;}
 function oracleEligible(){return isIndex()&&s.life.social.rank===1&&directiveSuccesses()>50&&!oracleState().terminal;}
 function oracleAdvance(){if(!oracleEligible()||Math.random()>=oracleChance)return false;start('oracle_offer_'+oracleIds[Math.floor(Math.random()*3)]);return true;}
 function oracleGrant(id){if(!oracleEligible()||!oracleIds.includes(id))return false;oracleState().terminal=id;s.life.social.rank=2;record('검지 · 신탁대행자가 됨');journalAdd('검지 · 신탁대행자가 됨 · '+gear[id].name);return true;}
