@@ -23,7 +23,8 @@ function syncBalance(){
  chain.atk=Math.round(target/15*.65/(2*chain.rate));chain.def=Math.round(target/45);gear.loyaltyChain.atk=chain.atk;gear.loyaltyChain.modeDescription=`손: 타격 ${chain.atk}, ${chain.rate}회/초 · 특수: 방어력 +${chain.def}, 피해 감소 ${Math.round(chain.reduce*100)}%`;
  gear.grudgeTattoo.combat={...gear.grudgeTattoo.combat,hp:target-100+(revengeState().points>=120?30:0)};
  for(const id of oracleIds)gear[id].atk=Math.round(90*(.8+.2*Math.min(1,n/160)));
- gear.thyrsus.atk=Math.round(gear.thyrsus.atk*.85);
+ // 2000 HP / 15 s; 1.2 attacks/s, mean directive 1.25, card multiplier ~1.05, reserve 10 DPS.
+ gear.thyrsus.atk=Math.round(78*(.8+.2*Math.min(1,n/160)));
  for(const [id,p] of Object.entries(starProfiles)){const g=gear[id];g.atk=Math.round(65/p[4]);if(g.skill){const damage=Math.round(20*p[7]);g.skill={...g.skill,description:`${p[3]} ${damage} 피해 · ${p[5]} 강화`,fx:{...g.skill.fx,damage}};}}
  // Ring special equipment adds no weapon attack; rank-issued weapon is separate.
  const rg=gear.ringWeapon;rg.atk=Math.round(([20,50,133.3][r]||20)*.82);if(s.life.social.member==='ring')s.items.ringWeapon=1;else if(!s.battle){delete s.items.ringWeapon;s.loadout=s.loadout.filter(x=>x.id!=='ringWeapon');}

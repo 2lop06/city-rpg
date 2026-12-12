@@ -1,7 +1,7 @@
 function battleStartValue(max,real){return Math.round(max*(1-(1-clamp(real,0,100)/100)/2));}
 gear.unarmed={name:'맨손',atk:2,type:'타격'};
 const selfKeywords=['호흡','충전'];
-const rates={syncBlade:1.05,neuralKnife:1.8,impactCannon:.45,powerBlade:.9,bioBlade:1.2,knife:1.6,blade:1,hammer:.6,fire:1.1,shock:1.2,rapier:1.8,mind:.9};
+const rates={thyrsus:1.2,syncBlade:1.05,neuralKnife:1.8,impactCannon:.45,powerBlade:.9,bioBlade:1.2,knife:1.6,blade:1,hammer:.6,fire:1.1,shock:1.2,rapier:1.8,mind:.9};
 const enemyRates={thug:1.1,guard:.75,agent:1,echo:.85,iron:.65,flame:1.2,shi:1.6};
 Object.assign(gear.hammer,{atk:22});Object.assign(gear.rapier,{atk:10});Object.assign(gear.mind,{atk:12});
 function unit(hp,sp){return {hp,max:hp,sp,k:{},gauge:0,stun:0,attacks:0}}
