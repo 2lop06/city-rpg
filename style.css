@@ -209,3 +209,4 @@ dialog.thumb-succession-scene{position:fixed;inset:0;margin:0;width:100%;height:
 .index-proxy-logo svg{overflow:visible}
 @keyframes indexGlowPulse80{0%,100%{filter:brightness(1)}45%{filter:brightness(1.65)}}
 @media(prefers-reduced-motion:reduce){.index-proxy-logo{animation:none!important}}
+.oracle-combat{padding:12px;border:1px solid #547eb4;border-radius:8px;margin-top:8px}.oracle-combat p{margin:6px 0}.oracle-forms{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}.oracle-forms span{padding:5px;text-align:center;border:1px solid #718096;border-radius:4px;opacity:.65}.oracle-forms span.used{background:#245b91;color:#fff;opacity:1;border-color:#83caff}
