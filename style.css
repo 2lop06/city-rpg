@@ -236,7 +236,7 @@ dialog.thumb-succession-scene{position:fixed;inset:0;margin:0;width:100%;height:
 .distinct-hit.smash{color:#ffd078}.distinct-hit.smash svg{animation:smashExpand var(--fx-time) var(--delay) ease-out both}.distinct-hit .ring{fill:none;stroke:currentColor;stroke-width:3}.distinct-hit .outer{stroke-width:1;opacity:.5}
 .distinct-hit .cinematic-spark{background:linear-gradient(90deg,currentColor,transparent);box-shadow:none}.distinct-hit.stab .cinematic-spark{height:1px}.distinct-hit.smash .cinematic-spark{height:4px}.distinct-hit.heavy svg{filter:drop-shadow(0 0 9px currentColor)}
 @keyframes distinctFade{0%{opacity:0}12%,35%{opacity:1}100%{opacity:0}}
-@keyframes cutSweep{0%{transform:scaleX(var(--direction)) rotate(-30deg) scale(.65)}45%{transform:scaleX(var(--direction)) rotate(12deg) scale(1.1)}100%{transform:scaleX(var(--direction)) rotate(25deg) scale(1.2)}}
+@keyframes cutSweep{0%{transform:scaleX(var(--direction)) rotate(150deg) scale(.65)}45%{transform:scaleX(var(--direction)) rotate(192deg) scale(1.1)}100%{transform:scaleX(var(--direction)) rotate(205deg) scale(1.2)}}
 @keyframes stabThrust{0%{transform:scaleX(var(--direction)) translateX(-45px) scaleX(.5)}35%{transform:scaleX(var(--direction)) translateX(10px) scaleX(1.15)}100%{transform:scaleX(var(--direction)) translateX(25px) scaleY(.25)}}
 @keyframes smashExpand{0%{transform:scale(.25)}35%{transform:scale(1)}100%{transform:scale(1.55)}}
 @media(prefers-reduced-motion:reduce){.distinct-hit{display:none!important}}
