@@ -1,3 +1,4 @@
+const enemyRates={thug:1.1,guard:.75,agent:1,echo:.85,iron:.65,flame:1.2,shi:1.6};
 const factions=['사무소','협회','조직','날개'];
 const gear={knife:{name:'낡은 단검',atk:3,price:0},blade:{name:'공방제 장검',atk:9,price:12000},hammer:{name:'충격 망치',atk:15,price:26000},coat:{name:'낡은 코트',def:1,price:0},armor:{name:'강화 방호복',def:6,price:15000},implant:{name:'근력 강화 시술',atk:5,price:22000},med:{name:'회복제',price:2500},tea:{name:'안정제',price:2000},pass:{name:'구역 통행증',price:0}};
 const enemies={thug:{name:'골목의 습격자',hp:32,atk:8},guard:{name:'무장 경비',hp:48,atk:12},agent:{name:'회수 담당자',hp:65,atk:15},echo:{name:'기록의 잔향',hp:90,atk:18}};

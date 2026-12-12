@@ -2,7 +2,6 @@ function battleStartValue(max,real){return Math.round(max*(1-(1-clamp(real,0,100
 gear.unarmed={name:'맨손',atk:2,type:'타격'};
 const selfKeywords=['호흡','충전'];
 const rates={chrysolyre:1.39,thyrsus:1.2,syncBlade:1.05,neuralKnife:1.8,impactCannon:.45,powerBlade:.9,bioBlade:1.2,knife:1.6,blade:1,hammer:.6,fire:1.1,shock:1.2,rapier:1.8,mind:.9};
-const enemyRates={thug:1.1,guard:.75,agent:1,echo:.85,iron:.65,flame:1.2,shi:1.6};
 Object.assign(gear.hammer,{atk:22});Object.assign(gear.rapier,{atk:10});Object.assign(gear.mind,{atk:12});
 function unit(hp,sp){return {hp,max:hp,sp,k:{},gauge:0,stun:0,attacks:0}}
 function newBattle(c){syncBalance();const e=enemies[c.battle];const b={version:9,id:c.battle,choice:c,p:unit(battleStartValue(statEffects().hp,s.hp),battleStartValue(statEffects().sp,s.sp)),q:unit(e.hp,100),speed:1,paused:false,logs:[],done:null,time:0,burnClock:0};b.stats=totalStats();b.attributes=statEffects();b.p.max=b.attributes.hp;b.p.spMax=b.attributes.sp;b.q.spMax=100;initSkills(b);b.mods.speed*=b.attributes.speed;b.weapons=weaponIds();if(!b.weapons.length)b.weapons=["unarmed"];b.weaponGauges=b.weapons.map(()=>0);b.defense=defense();b.ringArt=ringCombat();b.chainCounter=chainGuard()?chainProfile().counter:0;if(b.weapons.includes("thyrsus"))thyrsusState(b);if(b.weapons.includes("chrysolyre"))chrysoState(b);return b}
