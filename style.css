@@ -179,3 +179,16 @@ dialog.thumb-succession-scene{position:fixed;inset:0;margin:0;width:100%;height:
 @keyframes thumbFinalGrip{0%{opacity:0;transform:translate(-8px,-16px) rotate(-22deg)}70%{opacity:1;transform:rotate(3deg)}100%{opacity:1;transform:none}}
 .thumb-succession-art::before{animation-delay:2.7s}
 .thumb-succession-kicker{animation-delay:2.9s}.thumb-succession-scene .thumb-succession-title{animation-delay:3.1s}.thumb-succession-sub{animation-delay:3.5s}.thumb-succession-scene .thumb-succession-continue{animation-delay:4s}
+/* Developer console navigation */
+.debug-dialog{width:min(860px,94vw);padding:clamp(12px,3vw,24px)}
+.debug-dialog .debug-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.debug-dialog .debug-tabs button{flex:1 1 110px;border:1px solid #65563d;background:#292c31;color:#e8e2d6}
+.debug-dialog .debug-tabs button[aria-pressed=true]{background:#b99a60;color:#17130e;font-weight:700}
+.debug-dialog section{background:#25282c;border:1px solid #41444a;border-radius:8px;padding:14px;margin:10px 0;gap:10px}
+.debug-dialog section[hidden]{display:none!important}
+.debug-dialog .debug-summary{font-size:.85em;opacity:.8}
+.debug-dialog .debug-close{width:100%;margin-top:12px}
+.debug-dialog [role=status]{min-height:1.4em;z-index:1}
+:root[data-theme=light] .debug-dialog section{background:#f3f1eb;border-color:#d5d4ce}
+:root[data-theme=light] .debug-dialog .debug-tabs button{background:#fffefa;color:#73551f}
+:root[data-theme=light] .debug-dialog .debug-tabs button[aria-pressed=true]{background:#e3d1a7;color:#38290f}
