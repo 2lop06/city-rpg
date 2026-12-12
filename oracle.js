@@ -20,3 +20,6 @@ function caduceusBurst(b,dt){const c=caduceusState(b),f=c.burst;if(!f)return fal
 function caduceusPanel(b,parent){if(!b.weapons.includes('caduceus'))return null;const box=el('div',null,parent,'oracle-combat');el('strong',furiosoName,box);const row=el('div',null,box,'oracle-forms');const chips=caduceusForms.map(()=>el('span','',row));return {chips};}
 function updateCaduceus(b){if(!view?.oracle)return;const c=caduceusState(b);view.oracle.chips.forEach((x,i)=>x.classList.toggle('used',c.used.includes(i)));}
 enemies.oracleDummy={name:'신탁단말기 테스트 표적',hp:100000,atk:0};
+
+// Equipment combat bonuses are independent of character attributes.
+for(const [id,combat] of Object.entries({implant:{attackMultiplier:.15},arm:{attackMultiplier:.20},legs:{speed:.16},reflex:{speed:.12},lens:{cd:.06},armor:{hp:20},fullArmor:{hp:40},fullBody:{hp:50,attackMultiplier:.30,speed:.20},mind:{sp:20},charm:{sp:20},helmet:{hp:10},rapier:{speed:.04},egoCore:{sp:30},nestSense:{speed:.08,cd:.03},nestCoat:{speed:.04}})){if(gear[id])gear[id].combat=combat;}
