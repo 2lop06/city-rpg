@@ -203,3 +203,9 @@ dialog.thumb-succession-scene{position:fixed;inset:0;margin:0;width:100%;height:
 @keyframes indexFlower79{0%{opacity:0;transform:translateY(-42px) scale(.85)}75%{opacity:1;transform:translateY(2px)}100%{opacity:1;transform:none}}
 @keyframes indexHand79{0%{opacity:0;transform:translateY(38px) rotate(-7deg)}75%{opacity:1;transform:translateY(-2px)}100%{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.index-proxy-scene *{animation:none!important}}
+
+/* Index: light emitted by the actual vector strokes, no filled silhouette. */
+.index-proxy-logo{filter:none;animation:indexGlowPulse80 .85s 2.8s both}
+.index-proxy-logo svg{overflow:visible}
+@keyframes indexGlowPulse80{0%,100%{filter:brightness(1)}45%{filter:brightness(1.65)}}
+@media(prefers-reduced-motion:reduce){.index-proxy-logo{animation:none!important}}
