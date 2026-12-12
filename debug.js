@@ -40,6 +40,7 @@ function debugMode(){
  const preview=el('button','엄지 · 언더보스 승계 연출',scenes);preview.type='button';preview.onclick=()=>{try{thumbSuccessionScene();}catch(e){msg.textContent=e.message;}};
  const impactPreview=el('button','전투 · 참격·관통·타격 비교',scenes);impactPreview.type='button';impactPreview.onclick=()=>previewBattleImpact();
  const ip=el('button','검지 · 대행자 연출',scenes);ip.type='button';ip.onclick=()=>indexProxyScene();
+ for(const id of oracleIds){const ob=el('button','신탁대행자 · '+gear[id].name+' 연출',scenes);ob.type='button';ob.onclick=()=>oracleAscensionScene(id);}
  const summary=el('p','',d,'debug-summary');d.insertBefore(summary,nav);function updateSummary(){summary.textContent=`${lifeDate()} · ${s.life.name} · ${s.life.social.member?affiliations[s.life.social.member]?.name||'무소속':'무소속'} · ${s.grade}급 · ${s.money.toLocaleString()}안`;}
  const groups=[['기본',['저장 데이터','캐릭터','시간 및 연간 결산']],['소속',['소속 및 직위','엄지 · 언더보스','검지 · 대행자','소지 테스트']],['해결사',['해결사 및 특색','사무소 테스트','의뢰 테스트']],['인카운트·전투',['인카운트 및 장비']],['연출',['연출 미리보기']]];
  let active=0;const tabs=groups.map(([name],i)=>{const b=el('button',name,nav);b.type='button';b.onclick=()=>{active=i;finder.value='';show();};return b;});

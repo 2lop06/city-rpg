@@ -9,7 +9,7 @@ for(let i=0;i<3;i++)gear[oracleIds[i]]={name:oracleNames[i],slot:'weapon',atk:25
 function oracleState(){const o=s.life.oracle??={terminal:null};if(o.terminal==='aegis'){o.terminal='chrysolyre';if(s.items.aegis){s.items.chrysolyre=s.items.aegis;delete s.items.aegis;}for(const x of s.loadout)if(x.id==='aegis')x.id='chrysolyre';}return o;}
 function oracleEligible(){return isIndex()&&s.life.social.rank===1&&directiveSuccesses()>50&&!oracleState().terminal;}
 function oracleAdvance(){if(!oracleEligible()||Math.random()>=oracleChance)return false;start('oracle_offer_'+oracleIds[Math.floor(Math.random()*3)]);return true;}
-function oracleGrant(id){if(!oracleEligible()||!oracleIds.includes(id))return false;oracleState().terminal=id;s.life.social.rank=2;record('검지 · 신탁대행자가 됨');journalAdd('검지 · 신탁대행자가 됨 · '+gear[id].name);return true;}
+function oracleGrant(id){if(!oracleEligible()||!oracleIds.includes(id))return false;oracleState().terminal=id;s.life.social.rank=2;record('검지 · 신탁대행자가 됨');journalAdd('검지 · 신탁대행자가 됨 · '+gear[id].name);oracleAscensionScene(id);return true;}
 for(const id of oracleIds)put({id:'oracle_offer_'+id,title:'신탁단말기',story:'지령이 가리킨 장소에 봉인된 물건이 놓여 있다. 그 곁의 종이에는 '+gear[id].name+'이라는 이름과 함께 이를 지니라는 문장이 적혀 있다.',choices:[{text:'지령에 따라 단말기를 받는다',fx:{oracleGrant:id},result:'신탁단말기를 받았다.',activity:0}]});
 function syncOracle(){const id=isIndex()&&s.life.social.rank===2?oracleState().terminal:null;for(const k of oracleIds){gear[k].atk=25+Math.floor(indexGrowth(2,directiveSuccesses()).applied/2);if(k===id)s.items[k]=1;else if(!s.battle){delete s.items[k];s.loadout=s.loadout.filter(x=>x.id!==k);}}}
 function caduceusState(b){return b.caduceus??={next:Math.floor(Math.random()*9),used:[],bursts:0};}
@@ -23,3 +23,19 @@ enemies.oracleDummy={name:'신탁단말기 테스트 표적',hp:100000,atk:0};
 
 // Equipment combat bonuses are independent of character attributes.
 for(const [id,combat] of Object.entries({implant:{attackMultiplier:.15},arm:{attackMultiplier:.20},legs:{speed:.16},reflex:{speed:.12},lens:{cd:.06},armor:{hp:20},fullArmor:{hp:40},fullBody:{hp:50,attackMultiplier:.30,speed:.20},mind:{sp:20},charm:{sp:20},helmet:{hp:10},rapier:{speed:.04},egoCore:{sp:30},nestSense:{speed:.08,cd:.03},nestCoat:{speed:.04}})){if(gear[id])gear[id].combat=combat;}
+
+// Original vector emblems and independent succession cinematics.
+function oracleAscensionScene(id){
+ if(!oracleIds.includes(id)||document.querySelector('.oracle-ascension'))return;
+ const i=oracleIds.indexOf(id),d=document.createElement('dialog');d.className='oracle-ascension oracle-scene-'+id;d.setAttribute('aria-label','신탁대행자 · '+oracleNames[i]);
+ const art=el('div',null,d,'oracle-ascension-art'),logo=el('div',null,art,'oracle-ascension-logo');
+ const frame='<circle cx="120" cy="120" r="104" class="oa-ring"/><circle cx="120" cy="120" r="94" class="oa-ring oa-inner"/>';
+ const shapes=[
+ `<g class="oa-staff"><path d="M120 34L128 51V191L120 207L112 191V51Z" fill="currentColor"/><path d="M120 25L127 34L120 43L113 34Z" fill="currentColor"/></g><g class="oa-wing"><path d="M115 62Q78 20 30 46Q47 82 110 83L79 60L105 68M125 62Q162 20 210 46Q193 82 130 83L161 60L135 68" stroke-width="3"/></g><g class="oa-serpent"><path d="M72 82C35 116 170 116 170 145S89 170 120 194M168 82C205 116 70 116 70 145S151 170 120 194" stroke-width="8"/><path d="M65 80L77 74L85 86L72 91ZM175 80L163 74L155 86L168 91Z" fill="currentColor"/></g><g class="oa-seal"><path d="M120 12V23M120 217V228M12 120H23M217 120H228" stroke-width="3"/></g>`,
+ `<g class="oa-card oa-card-left"><rect x="65" y="56" width="80" height="126" rx="7" transform="rotate(-25 105 119)"/><path d="M67 105L78 87L89 105L78 123Z" fill="currentColor"/></g><g class="oa-card oa-card-right"><rect x="95" y="56" width="80" height="126" rx="7" transform="rotate(25 135 119)"/><path d="M151 106Q140 88 130 103Q120 117 151 137Q182 117 172 103Q162 88 151 106Z" fill="currentColor"/></g><g class="oa-card oa-card-center"><rect x="80" y="43" width="80" height="145" rx="6" fill="#101019"/><rect x="87" y="50" width="66" height="131" rx="3" stroke-width="1"/><path d="M94 91L104 65L120 83L136 65L146 91L139 122L120 142L101 122Z" stroke-width="3"/><path d="M104 103L114 109L104 115ZM136 103L126 109L136 115Z" fill="currentColor"/><path d="M109 126Q120 135 131 126" stroke-width="2"/><circle cx="104" cy="65" r="3" fill="currentColor"/><circle cx="136" cy="65" r="3" fill="currentColor"/><path d="M120 151L126 161L120 171L114 161Z" fill="currentColor"/></g>`,
+ `<g class="oa-lyre"><path d="M120 18L157 59L151 153L130 181H110L89 153L83 59Z M120 43L139 65L134 146L120 161L106 146L101 65Z" fill="#171820" fill-rule="evenodd" stroke-width="3"/><path d="M77 176H163L151 185H89Z M114 185H126V215L120 222L114 215Z" fill="currentColor"/></g>${[108,114,120,126,132].map((x,j)=>`<path class="oa-string" style="--n:${j}" d="M${x} ${j===2?48:65}V${j===2?159:145}" stroke-width="2.5"/>`).join('')}<g class="oa-resonance"><circle cx="120" cy="112" r="56"/><circle cx="120" cy="112" r="72"/><path d="M29 112H52M188 112H211M120 26V36" stroke-width="2"/></g>`
+ ];
+ logo.innerHTML=`<svg viewBox="0 0 240 240" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${frame}${shapes[i]}</svg>`;
+ el('div','THE INDEX / ORACLE TERMINAL',art,'oa-kicker');el('h2','신탁대행자',art,'oa-title');el('div',oracleNames[i],art,'oa-name');el('p',['지령이 무기의 형태를 정한다.','자유마저 지령의 일부였다.','대행자 또한 악기의 일부일 뿐이다.'][i],art,'oa-quote');
+ const b=el('button','계속',art,'oa-continue');b.type='button';b.onclick=()=>d.close();d.addEventListener('close',()=>d.remove(),{once:true});document.body.append(d);d.showModal();
+}
