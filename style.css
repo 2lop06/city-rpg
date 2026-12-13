@@ -265,3 +265,9 @@ dialog.thumb-succession-scene{position:fixed;inset:0;margin:0;width:100%;height:
 .enemy-special-fx[data-effect="포식"] svg g{animation:enemy-jaw var(--enemy-fx-duration) ease-in-out both;transform-origin:center;}
 @keyframes enemy-jaw{0%{scale:1 1.5}35%{scale:1 .55}65%{scale:1 .8}100%{scale:1 1.1}}
 @media(prefers-reduced-motion:reduce){.enemy-special-fx{animation-name:enemy-fx-fade!important}.enemy-special-fx svg g{animation:none!important}}@keyframes enemy-fx-fade{0%,100%{opacity:0}25%,65%{opacity:.8}}
+.weapon-special-fx{position:absolute;width:clamp(125px,43%,240px);aspect-ratio:200/170;pointer-events:none;z-index:12;filter:drop-shadow(0 0 7px currentColor);animation:weapon-skill-impact var(--weapon-fx-duration,.7s) ease-out both;transform:translate(-50%,-50%)}
+.weapon-special-fx svg{width:100%;height:100%;overflow:visible}
+@keyframes weapon-skill-impact{0%{opacity:0;transform:translate(-50%,-50%) scale(.65)}20%{opacity:1;transform:translate(-50%,-50%) scale(1.08)}55%{opacity:.95;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.15)}}
+.weapon-special-fx[data-effect="지령"]{animation-name:weapon-directive-mark}
+@keyframes weapon-directive-mark{0%{opacity:0;transform:translate(-50%,-50%) scale(1.5)}25%,65%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-50%) scale(.85)}}
+@media(prefers-reduced-motion:reduce){.weapon-special-fx{animation-name:enemy-fx-fade!important}}
