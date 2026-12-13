@@ -271,3 +271,14 @@ dialog.thumb-succession-scene{position:fixed;inset:0;margin:0;width:100%;height:
 .weapon-special-fx[data-effect="지령"]{animation-name:weapon-directive-mark}
 @keyframes weapon-directive-mark{0%{opacity:0;transform:translate(-50%,-50%) scale(1.5)}25%,65%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-50%) scale(.85)}}
 @media(prefers-reduced-motion:reduce){.weapon-special-fx{animation-name:enemy-fx-fade!important}}
+
+/* Middle pilgrimage promotion */
+.middle-ascension{--oa:#e3c7ff;--oa-glow:#9d49df;background:radial-gradient(ellipse at 50% 42%,#251333,#08060d 55%,#030306 85%);animation:ma-background 5.5s both}
+.middle-ascension-logo{width:clamp(160px,42vmin,320px);animation:ma-impact .65s 2.8s both,ma-flash .6s 3.4s both;filter:drop-shadow(0 0 9px #7532ad)}
+.middle-ascension-logo svg{display:block;width:100%;overflow:visible}.ma-book{animation:oa-rise .8s both}.ma-skull{animation:ma-drop .8s .8s both}.ma-chain{animation:ma-wrap .75s var(--delay) both}.ma-seal{animation:oa-reveal .4s 2.8s both}.ma-kicker{letter-spacing:.3em;font-size:11px;animation:oa-reveal .5s 3.6s both}.middle-ascension .ma-title{font-size:clamp(32px,7vw,58px);letter-spacing:.12em;color:var(--oa);margin:0;border:0;animation:oa-rise .65s 4s both}.ma-subtitle{font-size:clamp(18px,4vw,28px);letter-spacing:.15em;animation:oa-reveal .6s 4.45s both}.middle-ascension .ma-continue{color:var(--oa);border:1px solid var(--oa);background:#191020;min-width:130px;animation:oa-button .4s 5.1s both}
+@keyframes ma-drop{0%{opacity:0;transform:translateY(-150px)}70%{opacity:1;transform:translateY(5px)}85%{transform:translateY(-4px)}100%{opacity:1;transform:none}}
+@keyframes ma-wrap{0%{opacity:0;transform:translate(var(--dx),var(--dy))}35%{opacity:1}85%{transform:translate(calc(var(--dx)*-.025),calc(var(--dy)*-.025))}100%{opacity:1;transform:none}}
+@keyframes ma-impact{0%,100%{transform:none}20%{transform:translate(-5px,3px) scale(.98)}40%{transform:translate(5px,-3px) scale(1.02)}60%{transform:translate(-3px,2px)}80%{transform:translate(2px,-1px)}}
+@keyframes ma-flash{0%,100%{filter:drop-shadow(0 0 9px #7532ad)}40%{filter:drop-shadow(0 0 35px #ce80ff) brightness(1.8)}}
+@keyframes ma-background{0%{background-color:#030306}100%{background-color:#08060d}}
+@media(prefers-reduced-motion:reduce){.middle-ascension,.middle-ascension *{animation:none!important}}
