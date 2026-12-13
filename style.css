@@ -287,8 +287,4 @@ dialog.thumb-succession-scene{position:fixed;inset:0;margin:0;width:100%;height:
 .middle-ascension-logo{width:clamp(112px,27vmin,218px);filter:drop-shadow(0 0 7px #7532ad)}
 .middle-ascension-logo svg{height:auto;aspect-ratio:116/184}
 
-/* Reference-traced Middle emblem: no transparent color seams. */
-.middle-ascension-logo svg{aspect-ratio:110/184}
-.ma-assembly{animation:ma-assembly-out .01s 2.81s both}.ma-final-trace{animation:ma-final-in .01s 2.81s both}
-@keyframes ma-assembly-out{from{opacity:1}to{opacity:0}}@keyframes ma-final-in{from{opacity:0}to{opacity:1}}
-@media(prefers-reduced-motion:reduce){.ma-assembly{display:none}.ma-final-trace{opacity:1}}
+.middle-ascension .ma-crest{animation:ma-drop .8s .8s both}
