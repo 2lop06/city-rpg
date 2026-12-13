@@ -282,3 +282,7 @@ dialog.thumb-succession-scene{position:fixed;inset:0;margin:0;width:100%;height:
 @keyframes ma-flash{0%,100%{filter:drop-shadow(0 0 9px #7532ad)}40%{filter:drop-shadow(0 0 35px #ce80ff) brightness(1.8)}}
 @keyframes ma-background{0%{background-color:#030306}100%{background-color:#08060d}}
 @media(prefers-reduced-motion:reduce){.middle-ascension,.middle-ascension *{animation:none!important}}
+
+/* Preserve the tall, irregular Middle emblem proportions. */
+.middle-ascension-logo{width:clamp(112px,27vmin,218px);filter:drop-shadow(0 0 7px #7532ad)}
+.middle-ascension-logo svg{height:auto;aspect-ratio:116/184}

@@ -70,15 +70,30 @@ function middleAscensionScene(){
  if(document.querySelector('.middle-ascension'))return;
  const d=document.createElement('dialog');d.className='oracle-ascension middle-ascension';d.setAttribute('aria-label',rankTitle('middle',3)+' 승진 연출');
  const art=el('div',null,d,'oracle-ascension-art'),logo=el('div',null,art,'middle-ascension-logo');
- const chain=(points,dx,dy,delay)=>`<g class="ma-chain" style="--dx:${dx}px;--dy:${dy}px;--delay:${delay}s">${points.map(([x,y,a],i)=>`<g transform="translate(${x} ${y}) rotate(${a})"><rect x="-13" y="-6" width="26" height="12" rx="6" fill="none" stroke="#160b20" stroke-width="7"/><rect x="-13" y="-6" width="26" height="12" rx="6" fill="none" stroke="${i%2?'#a263d0':'#7335aa'}" stroke-width="4"/></g>`).join('')}</g>`;
- logo.innerHTML=`<svg viewBox="0 0 240 240" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
- <g class="ma-book" stroke="#201825" stroke-width="3" stroke-linejoin="round"><path d="M55 178L158 166 190 184 188 211 84 225 53 207Z" fill="#6d398c"/><path d="M63 187L88 201 181 188 180 204 87 217 63 204Z" fill="#ddd5bc"/><path d="M55 178L158 166 190 184 86 198Z" fill="#44245c"/><path d="M87 207L179 194M87 212L179 199" stroke="#8c8179" stroke-width="1.5"/><path d="M55 178L86 198V225L53 207Z" fill="#522b70"/></g>
- <g class="ma-skull" stroke="#211b23" stroke-width="3.5" stroke-linejoin="round"><path d="M73 148Q58 126 65 98Q69 65 103 58Q143 48 163 77Q184 100 173 132L160 148 154 171 139 184 102 184 85 169Z" fill="#e0dcc6"/><path d="M78 105Q95 91 112 110L105 130Q85 137 77 119ZM130 110Q145 93 162 104L164 119Q154 137 134 130Z" fill="#141019"/><path d="M120 125L110 145 121 141 130 146Z" fill="#141019"/><path d="M86 151L98 146 110 150 121 146 133 150 145 146 158 151L153 169 139 179H102L89 169Z" fill="#f0e8d2"/><path d="M89 160H154M100 148V174M111 150V178M122 148V178M134 150V178M145 148V173" fill="none" stroke-width="2"/><path d="M73 139L86 144M169 138L157 145M95 63L102 78 95 88" fill="none" stroke="#9a9089" stroke-width="2"/></g>
- ${chain([[62,88,25],[81,97,25],[100,106,25],[119,115,25],[138,124,25],[157,133,25],[176,142,25]],-170,-90,1.6)}
- ${chain([[171,69,-43],[156,83,-43],[141,97,-43],[126,111,-43],[111,125,-43],[96,139,-43],[81,153,-43],[66,167,-43]],170,-130,1.75)}
- ${chain([[59,181,10],[80,185,10],[101,189,10],[122,193,10],[143,197,10],[164,201,10],[185,205,10]],-170,120,1.95)}
- ${chain([[174,160,-22],[155,168,-22],[136,176,-22],[117,184,-22],[98,192,-22],[79,200,-22]],170,130,2.05)}
- <g class="ma-seal"><circle cx="122" cy="187" r="17" fill="#21132e" stroke="#b985e5" stroke-width="3"/><path d="M113 191L130 181M114 182L130 191" stroke="#e4d7ed" stroke-width="2"/></g></svg>`;
+ const chain=(points,dx,dy,delay)=>`<g class="ma-chain" style="--dx:${dx}px;--dy:${dy}px;--delay:${delay}s">${points.map(([x,y,a,w=15])=>`<g transform="translate(${x} ${y}) rotate(${a})"><rect x="${-w/2}" y="-4.7" width="${w}" height="9.4" rx="3.8" fill="#160b21" stroke="#110b19" stroke-width="2.8"/><rect x="${-w/2+1.4}" y="-3.3" width="${w-2.8}" height="6.6" rx="2.5" fill="none" stroke="#63309a" stroke-width="3.5"/><path d="M${-w/2+2} -3L${w/2-3} -3" stroke="#8742b1" stroke-width=".7" opacity=".7"/></g>`).join('')}</g>`;
+ logo.innerHTML=`<svg viewBox="42 8 116 184" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+ <g class="ma-book" stroke="#100d16" stroke-width="2.4" stroke-linejoin="round">
+ <path d="M62 151L77 139 131 141 147 154 149 162 145 175 149 185 136 181 78 182 60 174Z" fill="#251533"/>
+ <path d="M62 151L76 143 126 145 146 153 145 162 132 167 75 174 61 166Z" fill="#3b2058"/>
+ <path d="M66 155L73 162 69 170 62 166Z" fill="#73349e"/><path d="M145 160Q125 167 110 169L76 174 67 168 67 174 77 179Q108 177 125 174L148 178 147 172 149 161Z" fill="#d9d5c3"/>
+ <path d="M77 179Q112 174 128 175L147 181 148 185 136 181 77 182Z" fill="#593084"/><path d="M79 175Q111 174 126 171L146 174M119 174Q135 174 147 178" fill="none" stroke-width="1.1"/>
+ <path d="M75 144L83 151 78 158 86 163 85 168M91 145L88 153 94 160 92 168M125 146L120 154 125 159 122 166M135 148L132 155 138 158 132 164" fill="none" stroke="#9142b4" stroke-width="2.3"/>
+ </g>
+ <g class="ma-skull" stroke="#100e13" stroke-width="2" stroke-linejoin="round">
+ <path d="M80 34L79 25 99 14 100 24 101 52 109 52 107 61 85 62 82 53 68 57 67 65 79 68 60 88 54 105 65 111 66 126 72 139 81 132 91 129 103 128 117 130 130 138 136 130 145 124 140 117 143 102 140 88 132 76 132 60 125 59 110 54 102 58 100 24 91 25 90 35 87 37 84 31 82 37Z" fill="#d5d1be"/>
+ <path d="M79 25L99 14 100 24 92 25 90 35 87 37 84 31 82 37 79 34Z" fill="#653098"/>
+ <path d="M68 91Q80 83 90 92L91 104Q85 109 72 116L68 108Z M111 88Q125 86 138 98Q137 105 130 109L115 103Q109 100 111 88Z" fill="#08080b"/>
+ <path d="M101 96Q99 105 95 110Q92 117 98 117L102 112 106 116Q113 117 110 110L104 98Z" fill="#08080b"/>
+ <path d="M70 128L76 124 74 130M79 128L77 135M90 87L93 94 94 89M110 86L107 93 106 88M128 114L140 120 143 118M128 118L138 124 143 122M128 124L132 131" fill="none" stroke-width="1.2"/>
+ <path d="M82 134Q84 128 90 128L93 138 84 142Z M90 128Q93 123 98 125L101 135 93 138Z M98 125Q102 121 106 124L108 134 101 135Z M106 124Q111 121 114 125L115 135 108 134Z M114 125Q120 124 122 128L123 137 115 135Z M122 128Q127 127 129 131L129 139 123 137Z" fill="#e0dcc9" stroke-width="1.6"/>
+ </g>
+ ${chain([[65,70,-23,17],[77,66,-12],[90,65,5],[103,67,17],[116,72,23],[130,78,28],[138,83,35]],-155,-75,1.6)}
+ ${chain([[66,79,-18,18],[79,76,-17],[92,73,-20],[105,68,-30],[118,62,-35]],-170,30,1.72)}
+ ${chain([[111,59,-38,22],[97,70,-42,19],[85,83,-48,18],[75,96,-58,18],[67,109,-72,17],[64,123,85,16],[67,136,65,17],[73,145,40,14]],155,-130,1.85)}
+ ${chain([[108,80,10],[121,83,20],[133,89,28],[145,96,38,13]],170,-45,1.98)}
+ ${chain([[139,135,-54,16],[132,144,-39,16],[123,149,-14,15]],155,120,2.05)}
+ ${chain([[69,149,48,14],[65,159,65,13],[75,169,20,13]],-155,120,2.12)}
+ <g class="ma-seal" transform="rotate(-9 104 151)" stroke="#130f1b" stroke-linejoin="round"><ellipse cx="104" cy="151" rx="21" ry="14" fill="#2a173b" stroke-width="2.5"/><ellipse cx="104" cy="151" rx="18.5" ry="11.5" fill="#dedac6" stroke-width="1.8"/><ellipse cx="104" cy="151" rx="15.2" ry="9" fill="#d2cfbc" stroke-width="1"/><path d="M110 142L103 149 106 146M92 158L111 151 99 156M92 152L114 154" fill="none" stroke-width=".9"/></g></svg>`;
  el('div','THE MIDDLE',art,'ma-kicker');el('h2',rankTitle('middle',3),art,'ma-title');el('div','이어지는 원한',art,'ma-subtitle');
  const b=el('button','계속',art,'ma-continue');b.type='button';b.onclick=()=>d.close();d.addEventListener('close',()=>d.remove(),{once:true});document.body.append(d);d.showModal();
 }
