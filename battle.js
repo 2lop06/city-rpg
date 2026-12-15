@@ -18,7 +18,9 @@ function combatImpact(arena,attacker,target,type,critical=false,speed=1,burst=fa
  const dir=ar.left<tr.left?1:-1, distance=Math.abs((tr.left+tr.width/2)-(ar.left+ar.width/2));
  const reach=Math.max(0,distance-Math.min(ar.width,tr.width)*.58), push=Math.min(28,rr.width*.065)*(critical?1.4:1), duration=(burst?205:440)/Math.sqrt(speed);
  const x=dir*reach, y=dir*push;
- motion(attacker,[{translate:'0px 0px',offset:0},{translate:`${x}px -4px`,offset:.18},{translate:`${x}px -4px`,offset:.30},{translate:`${x*.65}px 0px`,offset:.56},{translate:'0px 0px',offset:1}],{duration,easing:'ease-out'});
+ const dragging=!!attacker.querySelector('.player-drag-pose');
+ if(dragging)motion(attacker,[{translate:'0px 0px',offset:0},{translate:`${x*.45}px 0px`,offset:.22},{translate:`${x}px 0px`,offset:.46},{translate:`${x*.75}px 0px`,offset:.65},{translate:'0px 0px',offset:1}],{duration:duration*1.15,easing:'ease-in-out'});
+ else motion(attacker,[{translate:'0px 0px',offset:0},{translate:`${x}px -4px`,offset:.18},{translate:`${x}px -4px`,offset:.30},{translate:`${x*.65}px 0px`,offset:.56},{translate:'0px 0px',offset:1}],{duration,easing:'ease-out'});
  motion(target,[{translate:'0px 0px',offset:0},{translate:'0px 0px',offset:.18},{translate:`${y}px -5px`,offset:.30},{translate:`${y}px -5px`,offset:.40},{translate:'0px 0px',offset:1}],{duration,easing:'ease-out'});
  const kind=type==='참격'?'cut':type==='관통'?'stab':'smash';
  const hit=el('div',null,arena,'cinematic-hit distinct-hit '+kind+(critical?' heavy':''));
