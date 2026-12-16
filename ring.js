@@ -28,6 +28,7 @@ put({id:'ring_review_student',title:'갤러리 심사',story:'도슨트가 당�
 function ringGrade(scores,school,success=0){const avg=scores.reduce((n,v,i)=>n+v*ringSchools[school].weights[i],0),low=Math.min(...scores);return avg>=80&&low>=60&&success>=3?'명작':avg>=60&&low>=30&&success>=1?'수작':avg>=35?'범작':'실패';}
 function ringChance(w){return Math.round(clamp(55+(totalStats()[ringSchools[w.school].stats[w.stage]]-5)*7+(w.prep[w.stage]||0),15,95));}
 function ringEffect(f){const d=ringState();if(f.ringSchool&&s.life.social.member==='ring'&&ringSchools[f.ringSchool])d.school=f.ringSchool;if(s.life.social.member!=='ring')return;
+if(f.ringLifeChoice&&d.lifeWork&&d.school===d.lifeWork.school&&s.life.social.rank===1)ringLifeChoose(d.lifeWork,...f.ringLifeChoice);
 if(f.ringReviewCancel)d.review=null;
 if(f.ringReviewFinish){const pending=d.review;d.review=null;if(pending&&s.life.social.rank===0){const r=ringReview(d,0);for(const c of r.checks)if(!c.ok)line('비평 · '+c.label);if(r.ok){s.life.social.rank=1;d.since=d.works.length;line('도슨트는 당신의 작품에 담긴 예술적 가능성을 인정했다. 도슨트로 승진했다.');record('약지 · 도슨트 승진');journalAdd('약지 · 도슨트 승진');}else line('도슨트는 부족한 부분을 보완한 뒤 다시 전시하라고 말한다.');}}
 if(f.ringPrep&&!d.work){const [i,n]=f.ringPrep,old=d.prep[i];d.prep[i]=Math.min(20,old+n);line(`제작 준비 · ${ringStageNames[i]} 성공률 +${d.prep[i]-old}%p (누적 ${d.prep[i]}/20%p)`);}
@@ -55,7 +56,7 @@ for(const [id,themes] of Object.entries(ringThemes)){
 }
 for(const [i,title,story,stat] of [[0,'스승의 강의','스승이 작품의 구상과 주제를 설명한다.','int'],[1,'재료 연구','동료가 새로운 조형 재료의 특성을 연구하고 있다.','int'],[2,'기법 연습','작업실에서 새로운 표현 기법을 연습할 기회가 생겼다.','agi'],[3,'작품 비평','동료들이 완성된 작품의 장단점을 토론한다.','cha']])root({id:'ring_prep_'+i,title,story,gate:{member:'ring',area:'backstreet'},weight:3,choices:[{text:'차근차근 배운다',fx:{ringPrep:[i,5]},activity:10},{text:'직접 분석하고 실험한다',test:{stat,target:5,base:65,step:7},fx:{ringPrep:[i,10]},activity:15,fail:{activity:15,result:'충분한 성과를 얻지 못했다.'}},{text:'자리를 떠난다',activity:5}]});
 for(const [i,stage] of [[0,0],[1,1],[2,3]]){const e=events.find(e=>e.id===`career_ring_${i}_scene`);if(e){e.choices[0].fx.ringPrep=[stage,10];e.choices[1].fx.ringPrep=[stage,5];}}
-function ringAdvance(){if(s.life.social.member!=='ring')return false;const d=ringState();if(!d.school){start('ring_school');return true;}if(d.review&&s.zones.area==='backstreet'&&s.life.social.rank===0){start('ring_review_student');return true;}if(d.work&&s.zones.area==='backstreet'){start(ringWorkEvent(d.work));return true;}return false;}
+function ringAdvance(){if(s.life.social.member!=='ring')return false;const d=ringState();if(!d.school){start('ring_school');return true;}if(d.review&&s.zones.area==='backstreet'&&s.life.social.rank===0){start('ring_review_student');return true;}if(d.work&&s.zones.area==='backstreet'){start(ringWorkEvent(d.work));return true;}return ringLifeAdvance(d);}
 function ringPanel(parent){const d=ringState(),box=el('section',null,parent,'hud-affiliation'),reason=!safe()||s.battle||s.life.reportQueue.length?'현재 사건을 마친 뒤 가능합니다.':s.zones.area!=='backstreet'?'뒷골목에서 가능합니다.':'';el('strong','사조 · '+(ringSchools[d.school]?.name||'미선택'),box);el('small',['명작','수작','범작','실패'].map(g=>g+' '+d.works.filter(w=>w.grade===g).length).join(' · '),box);el('small',s.life.social.rank===2?'최고 직위':d.review?'갤러리 심사 대기 중':s.life.social.rank===0?'승진: 갤러리 심사':'승진: 인생작 및 마에스트로 심사',box);if(d.work){el('small',d.work.name+' · '+(ringTheme(d.work)?.[2][d.work.stage][0]||ringSchools[d.work.school].titles[d.work.stage]),box);actionButton('제작 중단',()=>{start('ring_cancel');page='story'},reason,box);}else {el('small','다음 작품 준비 · '+d.prep.map((n,i)=>ringStageNames[i]+' +'+n+'%p').join(' / '),box);actionButton(d.school?'제작을 시작한다':'사조 선택',()=>{start(d.school?'ring_theme_'+d.school:'ring_school');page='story'},reason,box);}actionButton('나의 갤러리',()=>page='ringWorks',s.battle?'전투 중입니다.':'',box);actionButton('소속 탈퇴',()=>{start('leave_ring');page='story'},reason,box);}
 let ringGalleryTab='display',ringGallerySelected=null;
 function ringCapacity(rank){return [3,6,10][rank]||3;}
@@ -67,7 +68,7 @@ function ringGalleryUI(parent,d,rank,preview=false){
  el('h2','나의 갤러리',parent);el('p',`${ringSchools[d.school]?.name||'미선택'} · ${['스튜던트','도슨트','마에스트로'][rank]} · 전시 ${d.display.length}/${cap}`,parent,'muted');
  for(const [id,label] of [['display','전시 작품'],['storage','보관 작품'],['life','인생작']]){const b=control(label,()=>{ringGalleryTab=id;ringGallerySelected=null;},false,tabs);b.setAttribute('aria-pressed',String(ringGalleryTab===id));}
  if(ringGalleryTab==='display')ringReviewPanel(parent,d,rank,preview);
- if(ringGalleryTab==='life'){el('p','아직 인생작 제작 콘텐츠는 열리지 않았습니다.',parent);return;}
+ if(ringGalleryTab==='life'){ringLifePanel(parent,d,rank,preview,control);return;}
  const grid=el('div',null,parent,'ring-gallery-grid'),ids=ringGalleryTab==='display'?d.display:d.works.map((_,i)=>i);
  for(const i of ids){const w=d.works[i];const b=control('',()=>ringGallerySelected=i,false,grid);b.className='ring-gallery-card';b.setAttribute('aria-pressed',String(ringGallerySelected===i));const art=el('div',null,b,'ring-gallery-art');const colors={point:['#293846','#c3a66d','#789cae'],beast:['#48262e','#e29b55','#b84952'],body:['#393a36','#b5a38b','#777e76']}[w.school]||['#333','#aaa','#777'];let shapes='';for(let j=0;j<60;j++){const x=8+(j*37+i*19+j*j*3)%84,y=8+(j*23+i*13+j*j*7)%84;shapes+=w.school==='beast'?`<path d="M${x} ${y}l${j%13-6} ${j%17-8}" stroke="${colors[1+j%2]}" stroke-width="4"/>`:w.school==='body'?`<ellipse cx="${x}" cy="${y}" rx="${2+j%7}" ry="${2+j%12}" fill="${colors[1+j%2]}" opacity=".45"/>`:`<circle cx="${x}" cy="${y}" r="${1+j%3}" fill="${colors[1+j%2]}"/>`;}art.innerHTML=`<svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="${colors[0]}"/>${shapes}</svg>`;el('strong',w.name,b);el('small',w.grade+(d.display.includes(i)?' · 전시 중':''),b);}
  if(ringGalleryTab==='display')for(let i=ids.length;i<cap;i++)control('＋ 빈 전시 공간',()=>{ringGalleryTab='storage';ringGallerySelected=null;},false,grid).className='ring-gallery-empty';
@@ -82,3 +83,39 @@ function previewRingProduction(school='point'){
  function draw(){body.replaceChildren();el('h2','작품 제작 미리보기 · '+ringSchools[school].name,body);const button=(label,fn)=>{const b=el('button',label,body);b.onclick=fn;};if(!w){for(const t of ringThemes[school])button(t[1],()=>{w={school,theme:t[0],stage:0,scores:[24,24,24],success:0,prep:[0,0,0,0]};draw();});return;}el('p',ringTheme(w)[1]+' · '+w.scores.join(' / '),body);if(w.stage===4){el('h3',ringGrade(w.scores,school,w.success),body);button('다시 제작',()=>{w=null;draw();});return;}const row=ringTheme(w)[2][w.stage],o=ringWorkOption(w);el('h3',row[0],body);el('p',row[1],body);for(const [label,delta,success] of [[o.safeText,o.safe,0],[o.riskText+' (성공)',o.risk,1],[o.riskText+' (실패)',[-5,-5,-5],0]])button(label,()=>{w.scores=w.scores.map((v,i)=>clamp(v+delta[i],0,100));w.success+=success;w.stage++;draw();});}
  draw();const close=el('button','닫기',dialog);close.onclick=()=>dialog.close();dialog.addEventListener('close',()=>dialog.remove());dialog.showModal();
 }
+
+// Life work: discoveries are persistent, branching and independent of ordinary production.
+const ringLifeEvents=[
+['city','영감','멀리서 바라본 도시','높은 곳에서 바라본 사람들은 작은 점에 불과하다. 무엇이 그 점에 의미를 부여하는가?',null,['개개인의 삶에 주목한다','점 하나의 가치'],['사라진 점에 주목한다','부재의 형태']],
+['faces','영감','이름 없는 군상','갤러리에는 인간을 소재로 한 작품이 놓여 있다. 명패에는 작가의 이름만 남았다.',null,['잊힌 이름을 떠올린다','이름 없는 군상'],['전체의 인상을 살핀다','집합의 질서']],
+['night','영감','꺼진 창문','밤의 도시에서 한 창문만 어둡다.',null,['어둠을 기억한다','빛의 부재'],['불빛을 기억한다','도시의 리듬']],
+['critic','탐구','냉담한 비평','마에스트로는 정교한 습작을 보고도 무엇을 말하려는지 묻는다.',null,['의도를 다시 생각한다','표현의 목적'],['기교의 한계를 인정한다','기교 너머']],
+['archive','탐구','폐기된 기록','재료로 분류된 사람들의 기록이 창고에 남아 있다.',null,['기록을 읽는다','소재의 과거'],['분류 자체를 연구한다','분류의 폭력']],
+['color','기법','빛의 거리','동료의 그림은 거리에 따라 전혀 다른 인상을 준다.',null,['거리의 효과를 연구한다','시점의 변화'],['색의 관계를 연구한다','색채의 대비']],
+['pigment','소재','안료 견본','작업실에 인간의 흔적을 담은 안료와 공방 안료가 함께 배정된다.',null,['인간 유래 안료를 선택한다','인간의 흔적'],['공방 안료를 선택한다','인공의 색']],
+['canvas','소재','버려진 캔버스','이전 전시에서 폐기된 화면이 남아 있다.',null,['흔적을 보존한다','지난 작품의 흔적'],['빈 화면을 선택한다','새로운 바탕']],
+['debate','정체성','예술가들의 논쟁','동료들은 소재의 가치와 작가의 의도를 두고 논쟁한다.',null,['소재의 이야기를 중시한다','기억의 예술'],['구성의 의미를 중시한다','관계의 예술']],
+['silence','정체성','침묵하는 관객','관객은 작품 앞에서 아무 말도 하지 않는다.',null,['침묵을 존중한다','침묵의 의미'],['불편함을 질문한다','불편한 진실']],
+['absence','탐구','비어 있는 자리','이전에 발견한 점의 의미를 다시 생각한다. 동료의 작품에서 여백이 눈에 들어온다.','city',['여백을 중심에 둔다','여백의 탐구'],['흔적과 여백을 비교한다','흔적과 여백']],
+['names','탐구','작품의 명패','군상의 소재였던 사람들과 작가의 이름 사이에 간극이 있다.','faces',['간극을 기록한다','이름의 간극'],['익명성을 연구한다','익명의 의미']],
+['shadow','기법','새벽의 잔상','밤의 관찰을 바탕으로 색이 사라지는 인상을 연구한다.','night',['잔상을 강조한다','잔상의 기법'],['대비를 강조한다','명암의 기법']],
+['revision','기법','비평 이후','지난 비평을 떠올리며 습작을 다시 바라본다.','critic',['구도를 바꾼다','구도의 재해석'],['표현을 절제한다','절제의 기법']],
+['ledger','정체성','번호와 이름','창고에서 본 기록이 계속 마음에 남는다.','archive',['기록을 작품에 남긴다','기억의 기록'],['번호의 의미를 묻는다','번호의 의미']],
+['distance','기법','두 개의 시선','가까이서 본 점과 멀리서 본 그림을 비교한다.','color',['두 시점을 연결한다','이중 시점'],['차이를 유지한다','시점의 단절']],
+['sample','탐구','색의 출처','선택한 안료의 출처가 작품의 의미에 영향을 주는지 고민한다.','pigment',['출처를 드러낸다','색의 기억'],['색 자체에 집중한다','색의 독립성']],
+['trace','기법','겹쳐진 시간','선택한 바탕 위에서 과거와 현재의 관계를 연구한다.','canvas',['과거를 남긴다','시간의 중첩'],['새로운 화면을 만든다','시간의 단절']],
+['answer','정체성','나의 대답','지난 논쟁에서 내린 판단을 동료가 다시 묻는다.','debate',['관점을 지킨다','예술관의 확립'],['관점을 넓힌다','예술관의 확장']],
+['audience','정체성','두 번째 관객','다른 관객이 전혀 다른 감상을 남긴다.','silence',['차이를 받아들인다','해석의 다양성'],['의도를 돌아본다','작가의 의도']],
+['compose','기법','흩어진 점들','지금까지의 발견을 하나의 구도로 모아 본다.','absence',['여백을 살린다','여백의 구성'],['점의 관계를 살린다','관계의 구성']],
+['palette','소재','마지막 색상표','작품에 필요한 색의 범위를 결정한다.','sample',['제한된 색을 택한다','절제된 팔레트'],['다양한 색을 택한다','다채로운 팔레트']],
+['study','탐구','습작의 벽','여러 습작을 나란히 놓고 공통된 의도를 찾는다.','revision',['공통점을 찾는다','습작의 통일성'],['차이를 찾는다','습작의 다양성']],
+['statement','정체성','작가의 선언','작품을 통해 말하고자 하는 것을 정리한다.','answer',['기억을 중심에 둔다','기억의 선언'],['관계를 중심에 둔다','관계의 선언']],
+['finalstudy','기법','마지막 습작','완성작에 앞서 마지막 구도를 검토한다.','distance',['전체를 정돈한다','최종 구도'],['세부를 강조한다','최종 세부']]
+];
+function ringLifeNew(school,date){return {school,date,findings:[],complete:false,name:''};}
+function ringLifeAvailable(w){return ringLifeEvents.filter(e=>!w.findings.some(f=>f.id===e[0])&&(!e[4]||w.findings.some(f=>f.id===e[4])));}
+function ringLifeReady(w){return !!w&&!w.complete&&['영감','탐구','기법','소재','정체성'].every(k=>w.findings.filter(f=>f.kind===k).length>=2)&&w.findings.some(f=>['compose','palette','study','statement','finalstudy'].includes(f.id));}
+function ringLifeChoose(w,id,i){const e=ringLifeAvailable(w).find(e=>e[0]===id);if(!e||!e[5+i]||w.complete)return false;w.findings.push({id,kind:e[1],name:e[5+i][1]});return true;}
+for(const e of ringLifeEvents)put({id:'ring_life_'+e[0],title:e[2],story:e[3],choices:[...e.slice(5).map((c,i)=>({text:c[0],fx:{ringLifeChoice:[e[0],i]},activity:10,result:'발견 · '+c[1]})),{text:'지금은 지나친다',activity:5}]});
+function ringLifeAdvance(d){const w=d.lifeWork;if(!w||w.complete||w.school!=='point'||d.school!==w.school||s.life.social.rank!==1||s.zones.area!=='backstreet'||s.zones.pending||Math.random()>=.25)return false;const pool=ringLifeAvailable(w);if(!pool.length)return false;start('ring_life_'+pool[Math.floor(Math.random()*pool.length)][0]);return true;}
+function ringLifePanel(parent,d,rank,preview,control){const w=d.lifeWork;if(!w){el('p',rank!==1?'도슨트가 된 뒤 인생작을 제작할 수 있습니다.':d.school!=='point'?'이 유파의 인생작은 아직 준비 중입니다.':'도시에서 얻은 발견을 하나의 작품으로 모으세요.',parent);control('인생작 제작 시작',()=>{d.lifeWork=ringLifeNew(d.school,preview?'23세 2분기':lifeDate());},rank!==1||d.school!=='point'||(!preview&&(!safe()||s.battle||s.life.reportQueue.length)));return;}el('h3',w.complete?w.name:'제작 중인 인생작',parent);el('p','제작 시작 · '+w.date,parent);for(const k of ['영감','탐구','기법','소재','정체성']){el('h4',k,parent);const fs=w.findings.filter(f=>f.kind===k);if(!fs.length)el('p','아직 발견하지 못했다.',parent,'muted');for(const f of fs)el('p',f.name,parent);}if(w.complete){el('p','대표 작품으로 전시 중 · 마에스트로 심사는 후속 업데이트에서 열립니다.',parent);return;}if(ringLifeReady(w)){const input=el('input',null,parent);input.placeholder='인생작 이름';input.maxLength=40;control('인생작 완성 및 전시',()=>{const name=input.value.trim();if(!name)return;w.name=name;w.complete=true;if(!preview){w.finished=lifeDate();journalAdd('인생작 완성 · '+name);}},!preview&&(!safe()||s.battle||s.life.reportQueue.length));}else el('p','아직 발견들을 하나의 작품으로 묶기에는 부족하다.',parent,'muted');if(preview){for(const e of ringLifeAvailable(w)){el('h4',e[2],parent);el('p',e[3],parent);e.slice(5).forEach((c,i)=>control(c[0],()=>ringLifeChoose(w,e[0],i)));}}}
