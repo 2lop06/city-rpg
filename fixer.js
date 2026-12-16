@@ -34,18 +34,18 @@ function fixerQuest(trigger){
  const dialog=el('dialog',null,document.body,'zone-confirm revenge-book fixer-book');
  dialog.setAttribute('aria-label','의뢰 게시판');
  dialog.addEventListener('close',()=>{dialog.remove();if(trigger?.isConnected)trigger.focus();});
- const reason=()=>!fixerActive()?'해결사로 활동 중일 때 가능합니다.':!safe()||s.battle||s.ending||s.life.reportQueue.length?'현재 사건을 먼저 마치세요.':'';
+ const reason=()=>!fixerActive()?'해결사로 활동 중일 때 가능합니다.':currentTaskReason('fixer_');
  function button(text,fn,parent,disabled=false){const b=el('button',text,parent);b.disabled=disabled;b.onclick=fn;return b;}
  let typeFilter=-1,dangerFilter=-1;
  function refresh(){
-  const f=fixerState(),board=fixerBoard();dialog.replaceChildren();
+  const scroll=dialog.scrollTop;const f=fixerState(),board=fixerBoard();dialog.replaceChildren();
   el('h3','의뢰 게시판',dialog);button('닫기',()=>dialog.close(),dialog);
   el('p',`${fixerRankName()} · 실적 ${f.merit}${s.grade>1?' / '+fixerCost():''} · ${lifeDate()}`,dialog,'muted');
   if(f.active&&!f.active.managed){const a=f.active,b=el('section',null,dialog,'revenge-entry');el('strong','진행 중 · '+fixerTypes[a.type][1],b);el('p',`${fixerDanger[a.d]} · ${a.place} · ${a.stage?'현장 임무':'현장 탐색'} 대기`,b);button('의뢰 포기',()=>{if(reason()||f.active!==a)return;const item=f.board.find(x=>x.id===a.id);if(item)item.status='failed';f.history.push({...a,ok:false,gain:0,date:lifeDate()});f.active=null;dialog.close();save();render();},b,!!reason());}
   const filters=el('div',null,dialog,'fixer-filters');for(const [label,values,current,change] of [['의뢰 종류',fixerTypes.map(t=>t[0]),typeFilter,v=>typeFilter=v],['재해 등급',fixerDanger,dangerFilter,v=>dangerFilter=v]]){const sel=el('select',null,filters);sel.setAttribute('aria-label',label);for(const [i,t] of [[-1,label+' 전체'],...values.map((t,i)=>[i,t])]){const o=el('option',t,sel);o.value=i;}sel.value=current;sel.onchange=()=>{change(Number(sel.value));fixerPage=0;refresh();};}const filtered=board.filter(a=>(typeFilter<0||a.type===typeFilter)&&(dangerFilter<0||a.d===dangerFilter));const pages=Math.max(1,Math.ceil(filtered.length/5));fixerPage=clamp(fixerPage,0,pages-1);const nav=el('div',null,dialog,'fixer-pages');button('‹',()=>{fixerPage--;refresh();},nav,fixerPage===0);el('strong',`${fixerPage+1} / ${pages}`,nav);button('›',()=>{fixerPage++;refresh();},nav,fixerPage===pages-1);
   if(!filtered.length)el('p','조건에 맞는 의뢰가 없습니다.',dialog);
   for(const a of filtered.slice(fixerPage*5,fixerPage*5+5)){const t=fixerTypes[a.type],b=el('article',null,dialog,'revenge-entry fixer-contract');el('small',fixerDanger[a.d]+' · '+t[0],b,'fixer-danger');el('h3',a.place+' · '+t[1],b);el('p',t[2],b);el('p',`보수 ${a.money.toLocaleString()}안 · 예상 실적 +${fixerGain(a.d)}`,b);const why=a.status!=='open'?({done:'완료',failed:'실패',accepted:'수락됨'}[a.status]):!managementBoss()&&f.active?'이미 진행 중인 의뢰가 있습니다.':reason();button(a.status==='open'?'의뢰 수락':why,()=>{if(reason()||(!managementBoss()&&f.active)||a.status!=='open')return;a.status='accepted';if(managementBoss())management().jobs.push({...a,team:[]});else f.active={...a,stage:0,due:s.day+1};page='story';dialog.close();save();render();},b,!!why);if(why&&a.status==='open')el('small',why,b,'muted');}
-  el('p','게시판은 매 분기 갱신됩니다. 수락한 의뢰는 유지됩니다.',dialog,'muted');
+  el('p','게시판은 매 분기 갱신됩니다. 수락한 의뢰는 유지됩니다.',dialog,'muted');dialog.scrollTop=scroll;
  }
  refresh();save();dialog.showModal();
 }
