@@ -289,3 +289,7 @@ dialog.thumb-succession-scene{position:fixed;inset:0;margin:0;width:100%;height:
 
 .middle-ascension .ma-crest{animation:ma-drop .8s .8s both}
 .enemy-gallery-grid .enemy-gallery-card svg{display:block;width:100%;max-width:120px;height:auto;margin:auto}.enemy-gallery-grid .enemy-gallery-card strong{display:block;text-align:center;font-size:.8rem}
+
+/* Heavy weapon stance: restrained ground-level advance; no idle locomotion. */
+.enemy-gallery-card .player-drag-pose{overflow:visible;}
+.ring-gallery-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.ring-gallery-tabs [aria-pressed=true],.ring-gallery-card[aria-pressed=true]{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}.ring-gallery-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:10px;margin:16px 0}.ring-gallery-card{display:flex;flex-direction:column;gap:5px;min-width:0;overflow-wrap:anywhere;padding:8px}.ring-gallery-art{width:100%;border:4px solid #9c8050;line-height:0}.ring-gallery-art svg{width:100%;height:auto}.ring-gallery-empty{min-height:120px;text-align:center;opacity:.65;border-style:dashed}.ring-gallery-detail{border:1px solid var(--theme-7,#67563d);padding:12px;margin:12px 0}.ring-gallery-detail input{max-width:100%;font:inherit;margin:8px 4px 8px 0}.ring-score{display:grid;grid-template-columns:55px 1fr 35px;align-items:center;gap:8px}.ring-score progress{width:100%}
