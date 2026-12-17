@@ -22,7 +22,7 @@ const indexCombat=[
 for(const [id,text,name,hp,atk] of indexCombat){const battle='index_'+id;enemies[battle]={name,hp,atk};directives.push({id,text,delay:1,battle,combat:true,rank:['executor','proxy'].includes(id)?1:0,merit:4,story:'지령에 적힌 장소에 도착했다. '+name+'이 길을 막고 있다.',act:'지령을 수행한다',result:'지령을 완수했다.'});}
 const indexPromotionId='proxy_first';
 enemies.indexFirstTarget={name:'지령 미수행자 · 라온',hp:320,atk:40};
-directives.push({id:indexPromotionId,text:'지령을 수행하지 않은 라온의 후두엽을 으깨라.',delay:1,battle:'indexFirstTarget',merit:5,story:'지령에 적힌 이름의 주인을 찾았다. 그는 검을 뽑으며 물러선다.',act:'지령을 수행한다',result:'지령을 완수했다.'});
+directives.push({id:indexPromotionId,text:'지령을 수행하지 않은 라온의 후두엽을 으깨라.',delay:1,battle:'indexFirstTarget',merit:5,story:'지령에 적힌 이름의 주인이 당신 앞에 있다. 그는 당신이 내민 종이를 보지도 않고 한 걸음 물러선다. 검집에서 칼날이 빠져나오는 소리가 좁은 공간에 울린다. 그가 무엇을 알고 있는지는 알 수 없지만, 순순히 응할 생각이 없다는 것만은 분명하다.',act:'지령을 수행한다',result:'지령을 완수했다.'});
 function indexPromotionReady(){return isIndex()&&s.life.social.rank===0&&s.life.social.merit>=indexPromotionMerit&&directiveState().pending.length===0;}
 function directiveState(){return s.life.directives??={failed:0,pending:[],last:null,expelled:false,hunt:false,history:[]};}
 function isIndex(){return s.life.social.member==='index';}

@@ -17,13 +17,13 @@ events.push({id:'zoneEnterNest',title:'둥지의 검문소',story:'높은 장벽
 function zonePool(){return s.zones.area==='nest'?['nestMarket','nestInspection','nestWork','nestResearch','nestRest',...districtPool()]:['ambush','rest',...districtPool(),'backstreetTrade','backstreetNeighbor'];}
 function zoneAffiliationAllowed(id){return id==='company'?s.zones.area==='nest':(id==='gang'||Object.hasOwn(fingers,id))?s.zones.area==='backstreet':true;}
 events.push(
-{id:'nestMarket',title:'상업 거리',story:'정돈된 상점가에서 상인이 물품 정리를 부탁한다.',choices:[{text:'일을 돕는다',fx:{money:2200},activity:15,result:'보수를 받았다.'},{text:'거리를 둘러본다',activity:5,result:'상점가를 지나쳤다.'}]},
-{id:'nestInspection',title:'정기 검문',story:'경비원이 방문 허가를 확인한다.',choices:[{text:'허가를 제시한다',activity:5,result:'검문을 통과했다.'}]},
-{id:'nestWork',title:'기업의 단기 일자리',story:'사무 직원이 자료 정리를 부탁한다.',choices:[{text:'자료를 정리한다',fx:{money:3200},activity:20,result:'업무를 마쳤다.'},{text:'거절한다',activity:5,result:'자리를 떠났다.'}]},
-{id:'nestResearch',title:'봉인된 연구 시설',story:'연구 시설 앞에서 직원이 봉인된 서류의 운반을 제안한다.',choices:[{text:'서류를 운반한다',fx:{money:4500,sp:-8},activity:20,result:'서류를 전달했지만 불길한 기분이 남았다.'},{text:'거절한다',activity:5,result:'시설에서 멀어졌다.'}]},
-{id:'nestRest',title:'작은 휴식',story:'조용한 광장에 앉아 잠시 숨을 고른다.',choices:[{text:'휴식한다',fx:{hp:12,sp:18},activity:10,result:'마음이 한결 편안해졌다.'}]},
-{id:'backstreetTrade',title:'골목의 노점',story:'노점상이 물건을 옮길 사람을 찾고 있다.',choices:[{text:'도와준다',fx:{money:1500},activity:10,result:'작은 보수를 받았다.'},{text:'지나간다',activity:5,result:'길을 계속 걸었다.'}]},
-{id:'backstreetNeighbor',title:'이웃의 식사',story:'주민이 남은 음식을 나누어 준다.',choices:[{text:'감사히 받는다',fx:{hp:8,sp:10},activity:5,result:'따뜻한 식사를 마쳤다.'}]});
+{id:'nestMarket',title:'상업 거리',story:'상점가의 유리창에는 같은 간격으로 조명이 반사된다. 한 상인이 진열대 아래의 상자를 끌어내다가 당신에게 말을 건다. 개점 전에 물건을 정리해야 하는데 혼자서는 시간이 모자란 모양이다. 그는 일의 범위와 보수를 차분히 설명한다.',choices:[{text:'일을 돕는다',fx:{money:2200},activity:15,result:'보수를 받았다.'},{text:'거리를 둘러본다',activity:5,result:'상점가를 지나쳤다.'}]},
+{id:'nestInspection',title:'정기 검문',story:'거리의 흐름이 검문 지점에서 잠시 끊긴다. 경비원은 사람들을 한 명씩 세우고 방문 허가를 확인한다. 앞사람이 통과하자 그의 시선이 당신에게 향한다. 익숙한 절차라는 듯 주변 사람들은 말없이 차례를 기다린다.',choices:[{text:'허가를 제시한다',activity:5,result:'검문을 통과했다.'}]},
+{id:'nestWork',title:'기업의 단기 일자리',story:'책상 위에 쌓인 서류가 창문에서 들어오는 빛을 가린다. 사무 직원은 분류되지 않은 자료를 가리키며 단기 업무를 제안한다. 종이마다 다른 번호가 찍혀 있고, 그는 같은 번호끼리 정리하는 것이 오늘의 일이라고 설명한다.',choices:[{text:'자료를 정리한다',fx:{money:3200},activity:20,result:'업무를 마쳤다.'},{text:'거절한다',activity:5,result:'자리를 떠났다.'}]},
+{id:'nestResearch',title:'봉인된 연구 시설',story:'연구 시설의 문에는 내부를 들여다볼 수 있는 창이 없다. 직원은 봉인된 서류를 품에 안고 나와 지정된 곳까지 운반해 달라고 한다. 서류의 내용에 대해서는 아무 설명도 하지 않는다. 그는 봉인이 훼손되지 않는 것이 중요하다는 말만 되풀이한다.',choices:[{text:'서류를 운반한다',fx:{money:4500,sp:-8},activity:20,result:'서류를 전달했지만 불길한 기분이 남았다.'},{text:'거절한다',activity:5,result:'시설에서 멀어졌다.'}]},
+{id:'nestRest',title:'작은 휴식',story:'광장의 벤치에는 오후의 빛이 따뜻하게 내려앉아 있다. 일정한 간격으로 물을 뿜는 분수 소리가 먼 거리의 소음을 가린다. 아무것도 하지 않는 시간이 낯설게 느껴진다. 잠시 앉아 있는다고 해서 당장 무언가를 잃지는 않을 것 같다.',choices:[{text:'휴식한다',fx:{hp:12,sp:18},activity:10,result:'마음이 한결 편안해졌다.'}]},
+{id:'backstreetTrade',title:'골목의 노점',story:'노점의 천막이 바람에 펄럭인다. 주인은 한 손으로 천막을 붙잡고 다른 손으로 상자를 밀어 보다가 지나가는 당신을 부른다. 물건을 옮기는 데 잠깐 손을 빌려 달라는 부탁이다. 그는 상자 위에 놓인 동전 몇 개를 가리킨다.',choices:[{text:'도와준다',fx:{money:1500},activity:10,result:'작은 보수를 받았다.'},{text:'지나간다',activity:5,result:'길을 계속 걸었다.'}]},
+{id:'backstreetNeighbor',title:'이웃의 식사',story:'골목의 작은 창문에서 따뜻한 음식 냄새가 흘러나온다. 한 주민이 그릇을 들고 나와 오늘은 양을 잘못 맞췄다며 당신에게 내민다. 거창한 호의도 약속도 아니다. 식기 전에 먹으라는 짧은 말이 오히려 오래 남는다.',choices:[{text:'감사히 받는다',fx:{hp:8,sp:10},activity:5,result:'따뜻한 식사를 마쳤다.'}]});
 for(let i=1;i<=25;i++)events.push({id:'nestDistrict'+i,title:i+'구 둥지의 일상',story:i+'구의 정돈된 거리에서 주민이 배달을 부탁한다.',choices:[{text:'배달을 돕는다',fx:{money:1800+i*100},activity:15,result:'배달을 마쳤다.'},{text:'지나간다',activity:5,result:'거리를 계속 걸었다.'}]});
 
 function zoneConfirm(message,onConfirm,trigger){
