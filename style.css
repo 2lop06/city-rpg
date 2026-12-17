@@ -314,3 +314,6 @@ dialog.thumb-succession-scene{position:fixed;inset:0;margin:0;width:100%;height:
 
 .typing-story{min-height:1.5em;cursor:pointer;white-space:pre-wrap;}
 .typing-story:empty::after{content:"▏";opacity:.6;}
+
+/* Selected encounter action */
+.story.selected-story-choice{color:var(--gold,#b99a60);font-weight:600;text-align:center;margin:18px 0;padding:8px 12px;border-left:2px solid var(--gold,#b99a60);background:color-mix(in srgb,var(--gold,#b99a60) 8%,transparent);}
