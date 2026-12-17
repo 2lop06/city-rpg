@@ -6,7 +6,7 @@ function debugMode(){
  const heading=el('h2','개발자 모드',d);el('p','테스트 조작은 실제 저장에 반영됩니다. 백업 후 사용하세요.',d,'muted');
  const nav=el('nav',null,d,'debug-tabs');const finder=el('input',null,d,'debug-search');finder.placeholder='기능 검색 (예: 특색, 승계, 전투)';finder.setAttribute('aria-label','개발자 기능 검색');const msg=el('p','',d);msg.setAttribute('role','status');
  const sections=[];function section(name){const p=el('section',null,d);el('h3',name,p);sections.push({name,p});return p;}
- const eqPreview=section('장비 미리보기');const eqPick=el('select',null,eqPreview);for(const [id,g] of Object.entries(gear).filter(([id,g])=>g.placements)){const o=el('option',g.name,eqPick);o.value=id}const eqView=el('div',null,eqPreview,'inv-detail');const eqDraw=()=>{eqView.replaceChildren();const g=gear[eqPick.value];if(g){el('h3',g.name,eqView);placementInfo(g,eqView);renderItemDetails(g,eqView,true)}};eqPick.onchange=eqDraw;eqDraw();
+ const eqPreview=section('장비 미리보기');const marketPreview=el('button','공방거리 미리보기',eqPreview);marketPreview.onclick=previewWorkshopMarket;const eqPick=el('select',null,eqPreview);for(const [id,g] of Object.entries(gear).filter(([id,g])=>g.placements)){const o=el('option',g.name,eqPick);o.value=id}const eqView=el('div',null,eqPreview,'inv-detail');const eqDraw=()=>{eqView.replaceChildren();const g=gear[eqPick.value];if(g){el('h3',g.name,eqView);placementInfo(g,eqView);renderItemDetails(g,eqView,true)}};eqPick.onchange=eqDraw;eqDraw();
 
  function select(p,label,options){const l=el('label',label,p);const x=el('select',null,l);for(const [v,t] of options){const o=el('option',t,x);o.value=v;}return x;}
  function num(p,label,value,min,max){const l=el('label',label,p),x=el('input',null,l);x.type='number';x.min=min;x.max=max;x.step=1;x.value=value;return x;}
