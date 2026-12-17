@@ -293,3 +293,13 @@ dialog.thumb-succession-scene{position:fixed;inset:0;margin:0;width:100%;height:
 /* Heavy weapon stance: restrained ground-level advance; no idle locomotion. */
 .enemy-gallery-card .player-drag-pose{overflow:visible;}
 .ring-gallery-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.ring-gallery-tabs [aria-pressed=true],.ring-gallery-card[aria-pressed=true]{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}.ring-gallery-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:10px;margin:16px 0}.ring-gallery-card{display:flex;flex-direction:column;gap:5px;min-width:0;overflow-wrap:anywhere;padding:8px}.ring-gallery-art{width:100%;border:4px solid #9c8050;line-height:0}.ring-gallery-art svg{width:100%;height:auto}.ring-gallery-empty{min-height:120px;text-align:center;opacity:.65;border-style:dashed}.ring-gallery-detail{border:1px solid var(--theme-7,#67563d);padding:12px;margin:12px 0}.ring-gallery-detail input{max-width:100%;font:inherit;margin:8px 4px 8px 0}.ring-score{display:grid;grid-template-columns:55px 1fr 35px;align-items:center;gap:8px}.ring-score progress{width:100%}
+
+.ring-ascension{--oa:#f4dda1;--oa-glow:#c3a35b;background:radial-gradient(ellipse at 50% 42%,#30251c,#100d0c 52%,#050405 85%);animation:ra-background 5.6s both}
+.ring-ascension-logo{width:clamp(180px,65vmin,430px);filter:drop-shadow(0 0 5px #b99b5266);animation:ra-glow .7s 3.35s both}.ring-ascension-logo svg{display:block;width:100%;overflow:visible}
+.ra-brush{animation:ra-brush 3.3s both}.ra-paint-track{stroke-dasharray:1;stroke-dashoffset:0;animation:ra-paint 2.65s .65s both}
+@keyframes ra-brush{0%{opacity:0;transform:translate(-27px,-315px) rotate(-5deg)}15%{opacity:1;transform:translate(-27px,-295px)}34%{transform:translate(-28px,-230px)}51%{transform:translate(2px,-170px)}67%{transform:translate(-34px,-115px)}85%{transform:translate(16px,-43px)}100%{opacity:1;transform:translate(0,0)}}
+@keyframes ra-paint{from{stroke-dashoffset:1;opacity:0}8%{opacity:1}to{stroke-dashoffset:0;opacity:1}}
+@keyframes ra-glow{45%{filter:drop-shadow(0 0 22px #ffe6a0) brightness(1.55)}}
+@keyframes ra-background{64%{background-color:#fff1bd}70%{background-color:#080605}}
+.ra-kicker{letter-spacing:.35em;font-size:11px;animation:oa-reveal .5s 3.7s both}.ring-ascension .ra-title{color:#f4dda1;font-size:clamp(32px,7vw,58px);letter-spacing:.13em;margin:0;border:0;animation:oa-rise .65s 3.85s both}.ra-subtitle{font-size:clamp(17px,4vw,25px);letter-spacing:.16em;animation:oa-reveal .6s 4.3s both}.ring-ascension .ra-continue{color:#f4dda1;background:#17120e;border:1px solid #b99b52;min-width:130px;animation:oa-button .5s 5s both}
+@media(prefers-reduced-motion:reduce){.ring-ascension,.ring-ascension *{animation:none!important}}

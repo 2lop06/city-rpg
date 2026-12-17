@@ -47,6 +47,7 @@ function debugMode(){
  const enemyFxPreview=el('button','적 고유 스킬 연출 미리보기',scenes);enemyFxPreview.type='button';enemyFxPreview.onclick=previewEnemyEffects;const weaponFxPreview=el('button','장비 고유 스킬 연출 미리보기',scenes);weaponFxPreview.type='button';weaponFxPreview.onclick=previewWeaponEffects;
  const impactPreview=el('button','전투 · 참격·관통·타격 비교',scenes);impactPreview.type='button';impactPreview.onclick=()=>previewBattleImpact();
  const mp=el('button','중지 · 큰형님/큰누님 승진 연출',scenes);mp.type='button';mp.onclick=()=>middleAscensionScene();
+ const rp=el('button','약지 · 마에스트로 승진 연출',scenes);rp.type='button';rp.onclick=ringMaestroScene;
  const ip=el('button','검지 · 대행자 연출',scenes);ip.type='button';ip.onclick=()=>indexProxyScene();
  for(const id of oracleIds){const ob=el('button','신탁대행자 · '+gear[id].name+' 연출',scenes);ob.type='button';ob.onclick=()=>oracleAscensionScene(id);}
  const summary=el('p','',d,'debug-summary');d.insertBefore(summary,nav);function updateSummary(){summary.textContent=`${lifeDate()} · ${s.life.name} · ${s.life.social.member?affiliations[s.life.social.member]?.name||'무소속':'무소속'} · ${s.grade}급 · ${s.money.toLocaleString()}안`;}
