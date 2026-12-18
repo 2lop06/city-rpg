@@ -1,58 +1,1000 @@
-// Developer tools: deliberately opened only through the browser console.
-function debugMode(){
- if(!inGame||s.phase==='create'){console.warn('먼저 캐릭터를 생성하고 게임에 들어가세요.');return;}
- document.getElementById('debug-dialog')?.remove();
- const d=el('dialog',null,document.body,'debug-dialog');d.id='debug-dialog';
- const heading=el('h2','개발자 모드',d);el('p','테스트 조작은 실제 저장에 반영됩니다. 백업 후 사용하세요.',d,'muted');
- const nav=el('nav',null,d,'debug-tabs');const finder=el('input',null,d,'debug-search');finder.placeholder='기능 검색 (예: 특색, 승계, 전투)';finder.setAttribute('aria-label','개발자 기능 검색');const msg=el('p','',d);msg.setAttribute('role','status');
- const sections=[];function section(name){const p=el('section',null,d);el('h3',name,p);sections.push({name,p});return p;}
- const eqPreview=section('장비 미리보기');const marketPreview=el('button','공방거리 미리보기',eqPreview);marketPreview.onclick=previewWorkshopMarket;const eqPick=el('select',null,eqPreview);for(const [id,g] of Object.entries(gear).filter(([id,g])=>g.placements)){const o=el('option',g.name,eqPick);o.value=id}const eqView=el('div',null,eqPreview,'inv-detail');const eqDraw=()=>{eqView.replaceChildren();const g=gear[eqPick.value];if(g){el('h3',g.name,eqView);placementInfo(g,eqView);renderItemDetails(g,eqView,true)}};eqPick.onchange=eqDraw;eqDraw();
+// ============================================================
+// debug.js — 개발자 모드
+// 콘솔 debugMode()에서 실행. 인카운트·아이템·적 선택 목록은 실제 데이터에서 만들기 때문에 새 콘텐츠도 자동 표시된다.
+// 제작용 안내: CREATOR_GUIDE.md 참고
+// ============================================================
 
- function select(p,label,options){const l=el('label',label,p);const x=el('select',null,l);for(const [v,t] of options){const o=el('option',t,x);o.value=v;}return x;}
- function num(p,label,value,min,max){const l=el('label',label,p),x=el('input',null,l);x.type='number';x.min=min;x.max=max;x.step=1;x.value=value;return x;}
- function val(x){const n=Number(x.value);if(x.value===''||!Number.isInteger(n)||n<Number(x.min)||n>Number(x.max))throw Error('입력 범위를 확인하세요.');return n;}
- function action(p,label,fn,{battle=false,close=false}={}){const b=el('button',label,p);b.type='button';b.onclick=()=>{try{if(!inGame)throw Error('게임을 먼저 시작하세요.');if(s.battle&&!battle)throw Error('전투를 먼저 종료하세요.');fn();render();save();msg.textContent='완료: '+label;if(close)d.close();else{staffList();jobList();updateSummary();}}catch(e){msg.textContent=e.message;}};return b;}
- const ux=section('화면 및 사건 테스트');const typingPreview=el('button','이야기 타이핑 미리보기',ux);typingPreview.onclick=previewStoryTyping;const choicePreview=el('button','선택 기록 미리보기',ux);choicePreview.onclick=previewStoryChoices;const birthPreview=el("button","출생별 첫 이야기 미리보기",ux);birthPreview.onclick=previewBirthStories;action(ux,'현재 화면 및 제한 진단',()=>{console.table(uiTestStatus());});action(ux,'현재 화면 다시 그리기',()=>{console.log('갱신 전',uiTestStatus());requestAnimationFrame(()=>console.log('갱신 후',uiTestStatus()));});const backup=section('저장 데이터');action(backup,'테스트 전 백업',()=>localStorage.setItem(key+'-debug-backup',JSON.stringify(s)),{battle:true});action(backup,'백업 복원',()=>{const raw=localStorage.getItem(key+'-debug-backup');if(!raw)throw Error('백업이 없습니다.');if(!confirm('현재 진행을 백업으로 교체할까요?'))throw Error('취소됨');s=JSON.parse(raw);page='story';},{battle:true,close:true});
- const c=section('캐릭터');const money=num(c,'추가할 돈',1000000,0,100000000);action(c,'돈 추가',()=>s.money+=val(money));action(c,'체력·정신력 회복',()=>{s.hp=100;s.sp=100;});action(c,'활동량 초기화',()=>s.life.activity=0);const stat=select(c,'능력치',mentalStats.map(k=>[k,statNames[k]]));const amount=num(c,'기본 능력치',10,1,100);action(c,'능력치 설정',()=>{s.stats[stat.value]=val(amount);s.growth[stat.value]=0;});action(c,'성장 포인트 +3',()=>{normalizeStats();s.life.statPoints+=3;});action(c,'다음 해 성장 테스트',()=>{const n=4-s.life.quarter%4;for(let i=0;i<n;i++)closeQuarter();});
- const f=section('소속 및 직위');const member=select(f,'소속',[['','무소속'],...Object.entries(affiliations).filter(([k])=>!['pinky','gang',...inactiveRecruitment].includes(k)||k===s.life.social.member).map(([k,v])=>[k,v.name])]);member.value=s.life.social.member||'';const rank=select(f,'직위',[]);function ranks(){rank.replaceChildren();(member.value==='thumb'?affiliations.thumb.ranks.slice(0,3):member.value==='index'?affiliations.index.ranks.slice(0,2):(affiliations[member.value]?.ranks||['없음'])).forEach((t,i)=>{const o=el('option',t,rank);o.value=i;});}member.onchange=ranks;ranks();rank.value=s.life.social.rank;const school=select(f,'약지 사조',[['point','점묘파'],['beast','야수파'],['body','신체파']]);school.value=ringState().school||'point';action(f,'소속·직위 적용',()=>{const id=member.value;if(id!==s.life.social.member){if(s.life.social.member)leaveAffiliation();if(id){s.zones.area=id==='company'?'nest':'backstreet';s.zones.pending=null;if(id==='index'){directiveState().expelled=false;directiveState().hunt=false;}joinAffiliation(id);if(s.life.social.member!==id)throw Error(joinReason(id));}}s.life.social.rank=Number(rank.value);if(id==='index'&&s.life.social.rank<2)oracleState().terminal=null;if(id==='ring')ringState().school=school.value;});const merit=num(f,'공적',100,0,100000);action(f,'공적 설정',()=>s.life.social.merit=val(merit));const grade=select(f,'해결사 등급',Array.from({length:9},(_,i)=>[9-i,(9-i)+'급']));grade.value=s.grade;action(f,'해결사 자격·등급 설정',()=>{s.life.social.license=true;s.grade=Number(grade.value);if(s.grade!==1)delete fixerState().colorTitle;syncOccupation();});
- function ready(){if(s.ending||s.life.reportQueue.length)throw Error('결말 또는 분기 보고를 먼저 처리하세요.');page='story';}
- const time=section('시간 및 연간 결산');const quarters=num(time,'넘길 분기 수',1,1,40);action(time,'분기 진행',()=>{ready();if(!safe())throw Error('인카운트를 먼저 종료하세요.');for(let i=0;i<val(quarters);i++)spendLife(50-s.life.activity);},{close:true});const activity=num(time,'현재 활동량',0,0,49);action(time,'활동량 설정',()=>s.life.activity=val(activity));
- const fx=section('해결사 및 특색');function requireFixer(){if(!fixerActive())throw Error('해결사로 활동 중이어야 합니다.');}const fm=num(fx,'개인 실적',100,0,100000);action(fx,'해결사 실적 설정',()=>{requireFixer();fixerState().merit=val(fm);});action(fx,'승급 인카운트',()=>{ready();requireFixer();if(s.grade<=1)throw Error('이미 1급 이상입니다.');fixerState().merit=Math.max(fixerState().merit,fixerCost());start('fixer_promotion');},{close:true});action(fx,'특색 부여 인카운트',()=>{ready();requireFixer();if(colorTitle())throw Error('이미 특색입니다. 먼저 초기화하세요.');s.grade=1;fixerState().merit=Math.max(colorMeritCost,fixerState().merit);start('fixer_color_offer');},{close:true});const alias=el('input',null,fx);alias.placeholder='특색 별호';alias.maxLength=24;alias.value=colorTitle();action(fx,'특색 직접 설정',()=>{requireFixer();const name=alias.value.trim();if(!name)throw Error('별호를 입력하세요.');s.grade=1;fixerState().colorTitle=name;});action(fx,'특색 초기화',()=>{requireFixer();delete fixerState().colorTitle;});
- const office=section('사무소 테스트');const target=select(office,'가입할 사무소',officeCatalog.map(o=>[o.id,o.name+' · '+o.grade+'급']));function officeClear(){ready();if(fixerState().active||management().jobs.length)throw Error('진행 중이거나 미처리된 의뢰를 먼저 정리하세요.');if(s.life.social.member)leaveAffiliation();s.life.social.license=true;syncOccupation();s.life.management={key:null,boss:false,staff:[],jobs:[],results:[],serial:management().serial};}action(office,'1인 사무소 개설',()=>{officeClear();managementSync();});action(office,'선택 사무소 가입',()=>{officeClear();const o=officeCatalog.find(o=>o.id===target.value);s.zones.area='backstreet';s.zones.pending=null;s.life.social.officeId=o.id;s.grade=o.grade;joinAffiliation('office');managementSync();});action(office,'사장 승계 테스트',()=>{const o=officeCatalog.find(o=>o.id===target.value);if(o.grade===1)throw Error('2급 이하 사무소를 선택하세요.');officeClear();s.zones.area='backstreet';s.zones.pending=null;s.life.social.officeId=o.id;s.grade=o.grade;joinAffiliation('office');managementSync();s.grade=o.grade-1;managementSync();});const sg=num(office,'직원 등급',9,1,9);const focus=select(office,'특화 분야',[['random','무작위'],...managementFields.map((x,i)=>[i,x])]);action(office,'직원 1명 생성',()=>{requireFixer();managementSync();const m=management();if(!managementBoss())throw Error('정식 사무소의 사장이 되어야 합니다.');if(m.staff.length>=12)throw Error('직원 정원 초과');m.staff.push(managementHire(Math.max(s.grade,val(sg)),focus.value==='random'?undefined:Number(focus.value)));});const staff=select(office,'직원',[]);function staffList(){staff.replaceChildren();for(const p of management().staff){const o=el('option',p.name+' · '+p.grade+'급',staff);o.value=p.id;}}staffList();const sm=num(office,'직원 실적',100,0,100000);action(office,'직원 실적 설정 및 승급',()=>{requireFixer();const p=management().staff.find(p=>p.id===staff.value);if(!p)throw Error('직원을 선택하세요.');p.merit=val(sm);managementPromote(p);staffList();});action(office,'직원 목록 갱신',staffList);
- const jobs=section('의뢰 테스트');const jt=select(jobs,'의뢰 종류',fixerTypes.map((x,i)=>[i,x[0]]));const jd=select(jobs,'재해 등급',fixerDanger.map((x,i)=>[i,x]));const jp=select(jobs,'장소',fixerPlaces.map(x=>[x,x]));action(jobs,'게시판에 테스트 의뢰 추가',()=>{requireFixer();const f=fixerState();fixerBoard();const d=Number(jd.value);f.board.unshift({id:'debug-'+s.life.quarter+'-'+Date.now(),d,type:Number(jt.value),place:jp.value,money:[1800,5000,12000,30000,100000,250000][d],status:'open'});});const job=select(jobs,'수행 중인 직원 의뢰',[]);function jobList(){job.replaceChildren();for(const j of management().jobs.filter(j=>!j.completed&&j.team?.length&&!j.team.includes('self'))){const o=el('option',j.place+' · '+fixerTypes[j.type][1],job);o.value=j.id;}}jobList();action(jobs,'의뢰 목록 갱신',jobList);for(const ok of [true,false])action(jobs,ok?'직원 의뢰 성공 처리':'직원 의뢰 실패 처리',()=>{const j=management().jobs.find(j=>j.id===job.value&&!j.completed&&j.team?.length&&!j.team.includes('self'));if(!j)throw Error('수행 중인 직원 의뢰를 선택하세요.');managementComplete(j,ok);jobList();});action(jobs,'개인 의뢰 인카운트 진행',()=>{ready();requireFixer();const a=fixerState().active;if(!a)throw Error('개인 의뢰를 먼저 수락하거나 자신을 배정하세요.');a.due=s.day;fixerAdvance();},{close:true});
- const p=section('소지 테스트');const star=select(p,'별',Object.entries(starProfiles).map(([k,v])=>[k,v[0]]));function starReady(){ready();if(pinkyState().star)throw Error('이미 소지입니다. 백업 복원 후 계승을 테스트하세요.');}action(p,'검객 전투 인카운트',()=>{starReady();pinkyState().pending=null;pinkyState().stage=null;start('star_duel_'+star.value);},{close:true});action(p,'직접 계승 제안',()=>{starReady();pinkyState().pending=star.value;pinkyState().stage='offer';start('star_offer_'+star.value);},{close:true});action(p,'계승 후속 인카운트',()=>{ready();const x=pinkyState();if(x.stage!=='claim'||!x.pending)throw Error('먼저 검객 전투에서 승리하세요.');start('star_claim_'+x.pending);},{close:true});action(p,'소집 발생',()=>{ready();if(!pinkyState().star)throw Error('먼저 소지에 가입하세요.');start('star_call');},{close:true});const mission=select(p,'소집 임무',starMissions.map((v,i)=>[i,v[0]]));action(p,'소집 임무 실행',()=>{ready();if(!pinkyState().star)throw Error('먼저 소지에 가입하세요.');pinkyState().stage='mission';start('star_mission_'+mission.value);},{close:true});
- const e=section('인카운트 및 장비');const search=el('input',null,e);search.placeholder='인카운트 이름 또는 ID 검색';const ev=select(e,'인카운트',[]);function filter(){ev.replaceChildren();const q=search.value.toLowerCase();for(const x of events.filter(x=>!inactiveRecruitment.some(k=>x.id==='join_'+k)).filter(x=>(x.title+' '+x.id).toLowerCase().includes(q))){const o=el('option',x.title+' · '+x.id,ev);o.value=x.id;}}search.oninput=filter;filter();action(e,'인카운트 강제 실행',()=>{ready();if(!event(ev.value))throw Error('인카운트를 선택하세요.');start(ev.value);},{close:true});el('small','일반 강제 실행은 선행 상태를 자동 설정하지 않습니다. 소지는 위 전용 버튼을 사용하세요.',e);const item=select(e,'장비·아이템',Object.entries(gear).filter(([k,v])=>k!=='unarmed'&&!v.factionIssue).map(([k,v])=>[k,v.name+' · '+k]));action(e,'아이템 지급',()=>add(item.value));const balancePreview=el('button','현재 장비 · 예상 기본 DPS',e);balancePreview.onclick=()=>{const a=statEffects(),m=mods();msg.textContent='전투 체력 '+a.hp+' / 기본 DPS '+weaponIds().reduce((n,id)=>n+gear[id].atk*(rates[id]||1)*(a.attackMultiplier+m.attackMultiplier)*a.speed*m.speed,0).toFixed(1)+' (스킬·내성 제외)';};const dummy=el('button','무한 허수아비 · DPS 측정',e);dummy.onclick=()=>{if(s.battle){msg.textContent='전투를 먼저 종료하세요.';return;}s.battle=newBattle({battle:'oracleDummy'});s.battle.training=true;s.battle.damageTotal=0;s.battle.damageWindow=[];d.close();renderBattle();};const tc=select(e,'티르소스 테스트 카드',Array.from({length:54},(_,i)=>[i,thyrsusLabel(i)+(i<52?' · '+thyrsusRule(i)[0]:' · 지령 없음')]));const tp=el('button','티르소스 지령 미리보기',e);tp.onclick=()=>{const c=Number(tc.value);msg.textContent=thyrsusSpeech(c,{history:c>=52?[0,1,2,3]:[],prep:0,received:0});};const jokerPick=select(e,'조커 기술 테스트',[['0','예정된 참극'],['1','허락된 기적'],['2','각본 없는 연극'],['3','필연의 일격'],['4','바쿠스의 연회']]);const tj=el('button','티르소스 허수아비 · 지정 카드',e);tj.onclick=()=>{if(s.battle||!weaponIds().includes('thyrsus')){msg.textContent='전투 종료 후 티르소스를 장착하세요.';return;}const b=newBattle({battle:'oracleDummy'});b.training=true;b.damageTotal=0;b.damageWindow=[];const t=thyrsusState(b);t.current=Number(tc.value);if(t.current>=52){const k=Number(jokerPick.value);t.history=k===4?[0,1,13,14,26,27,39,40]:Array.from({length:6},(_,i)=>k*13+i);t.prep=k===3?18:0;t.received=k===1?300:0;}s.battle=b;d.close();renderBattle();};const cs=select(e,'크뤼소뤼르 악보',chrysoScores.map((x,i)=>[i,x.name]));el('small','조율 개편: 가상 적 공격 1초 간격 · 실제 전투에서는 적 공격으로 수행',e);const cb=el('button','크뤼소뤼르 · 지정 악보 허수아비',e);cb.onclick=()=>{if(s.battle||!weaponIds().includes('chrysolyre')){msg.textContent='전투 종료 후 크뤼소뤼르를 장착하세요.';return;}const b=newBattle({battle:'oracleDummy'});b.training=true;chrysoState(b).score=Number(cs.value);s.battle=b;d.close();renderBattle();};const enemy=select(e,'적',Object.entries(enemies).map(([k,v])=>[k,v.name+' · '+k]));action(e,'테스트 전투 시작',()=>{ready();s.story=[];s.life.cost=0;s.battle=newBattle({battle:enemy.value,result:'테스트 전투 종료.'});s.phase='battle';},{close:true});action(e,'현재 전투 승리 처리',()=>{if(!s.battle)throw Error('진행 중인 전투가 없습니다.');resolveBattle(s.battle,'win');},{battle:true,close:true});action(e,'현재 전투 패배 처리',()=>{if(!s.battle)throw Error('진행 중인 전투가 없습니다.');resolveBattle(s.battle,'lose');},{battle:true,close:true});
- const th=section('엄지 · 언더보스');
- function thumbDebugReady(){ready();if(!safe())throw Error('현재 사건을 먼저 마치세요.');if(!thumbActive()||s.life.social.rank!==1)throw Error('소속 탭에서 엄지 카포로 설정하세요.');s.zones.area='backstreet';s.zones.pending=null;}
- const special=select(th,'특별 명령',thumbSpecial.map(t=>[t.id,t.title]));
- const trust=num(th,'신의 개수',0,0,3);trust.value=thumbActive()?thumbState().trust:0;
- action(th,'신의 설정',()=>{thumbDebugReady();const t=thumbState();if(t.pending)throw Error('진행 중인 명령을 먼저 마치세요.');t.trust=val(trust);t.completed=thumbSpecial.slice(0,t.trust).map(x=>x.id);s.life.social.merit=Math.max(30,s.life.social.merit);});
- action(th,'특별 명령 수령',()=>{thumbDebugReady();const t=thumbState();if(t.pending||t.trust>=3||t.completed.includes(special.value))throw Error('이미 수행한 명령이거나 새 명령을 받을 수 없습니다.');s.life.social.merit=Math.max(30,s.life.social.merit);start('order_'+special.value);},{close:true});
- action(th,'현재 명령 진행',()=>{thumbDebugReady();const t=thumbState();if(!t.pending)throw Error('먼저 명령을 수령하세요.');t.pending.due=s.day;thumbAdvance();},{close:true});
- action(th,'특별 명령 성공 보고 테스트',()=>{thumbDebugReady();const t=thumbState();if(!t.pending||!thumbSpecial.some(x=>x.id===t.pending.id))throw Error('특별 명령을 먼저 수령하세요.');t.pending.stage='report';t.pending.success=true;t.pending.due=s.day;thumbAdvance();},{close:true});
- action(th,'후계 인카운트 준비 및 실행',()=>{thumbDebugReady();const t=thumbState();if(t.pending)throw Error('진행 중인 명령을 먼저 마치세요.');s.life.social.merit=Math.max(30,s.life.social.merit);t.trust=3;t.completed=thumbSpecial.slice(0,3).map(x=>x.id);start('thumb_succession');},{close:true});
- const ix=section('검지 · 대행자');
- function indexDebugReady(){ready();if(!safe()||!isIndex())throw Error('검지 소속으로 사건을 먼저 종료하세요.');}
- const successes=num(ix,'지령 성공 횟수',60,0,160);action(ix,'지령 성장 설정',()=>{indexDebugReady();const d=directiveState();d.history=d.history.filter(x=>!x.ok);for(let i=0;i<val(successes);i++)d.history.push({id:'bridge',ok:true,quarter:s.life.quarter});});
- const it=select(ix,'지령',directives.filter(t=>t.id!==indexPromotionId).map(t=>[t.id,t.text]));action(ix,'선택 지령 수령',()=>{indexDebugReady();const t=directives.find(t=>t.id===it.value);if((t.rank||0)>s.life.social.rank||directiveState().pending.length>=2||directiveState().pending.some(p=>p.id===t.id))throw Error('현재 수령할 수 없는 지령입니다.');start('directive_receive_'+t.id);},{close:true});
- action(ix,'대행자 지령 발생',()=>{indexDebugReady();if(s.life.social.rank!==0||directiveState().pending.length)throw Error('수행자이며 대기 지령이 없어야 합니다.');s.life.social.merit=Math.max(indexPromotionMerit,s.life.social.merit);start('directive_receive_'+indexPromotionId);},{close:true});
- action(ix,'현재 지령 진행',()=>{indexDebugReady();const p=directiveState().pending[0];if(!p)throw Error('받은 지령이 없습니다.');p.day=s.day;p.quarter=s.life.quarter;const t=directives.find(t=>t.id===p.id);if(t.area)s.zones.area=t.area;directiveAdvance();},{close:true});
- const terminal=select(ix,'신탁단말기',oracleIds.map(id=>[id,gear[id].name]));action(ix,'신탁단말기 획득 인카운트',()=>{indexDebugReady();s.life.social.rank=1;oracleState().terminal=null;const d=directiveState();while(directiveSuccesses()<=50)d.history.push({id:'bridge',ok:true,quarter:s.life.quarter});start('oracle_offer_'+terminal.value);},{close:true});action(ix,'카두세우스 2초 가변 간격 연격 테스트 준비',()=>{indexDebugReady();if(s.life.social.rank!==2||oracleState().terminal!=='caduceus')throw Error('카두세우스를 먼저 획득하세요.');syncOracle();if(!equipAt('caduceus',['right','left']))throw Error('장착 실패');s.battle=newBattle({battle:'oracleDummy',result:'테스트 종료'});s.phase='battle';s.battle.caduceus={next:8,used:[0,1,2,3,4,5,6,7],bursts:0};},{close:true});
- const rg=section('약지 · 갤러리');const gr=select(rg,'미리보기 직위',[[0,'스튜던트'],[1,'도슨트'],[2,'마에스트로']]);const gs=select(rg,'미리보기 유파',Object.entries(ringSchools).map(([id,v])=>[id,v.name]));const gb=el('button','갤러리 미리보기 (저장 변경 없음)',rg);gb.onclick=()=>previewRingGallery(Number(gr.value),gs.value);const gp=el('button','작품 제작 미리보기 (저장 변경 없음)',rg);gp.onclick=()=>previewRingProduction(gs.value);
- const ra=section('약지 · 예술품 생성');el('p','실제 갤러리에 지급됩니다. 승진 실적 및 예술성에 반영됩니다.',ra);const ras=select(ra,'유파',Object.entries(ringSchools).map(([id,v])=>[id,v.name]));ras.value=ringState().school||'point';const ran=el('input',null,ra);ran.placeholder='작품명 (비우면 테스트 작품)';ran.maxLength=40;const rac=num(ra,'완성도',90,0,100),rao=num(ra,'독창성',90,0,100),rae=num(ra,'표현력',90,0,100),rar=num(ra,'위험 선택 성공 횟수',3,0,4),raq=num(ra,'지급 수량',1,1,30);const rap=select(ra,'등급 프리셋',[['fail','실패'],['normal','범작'],['good','수작'],['master','명작']]);rap.value='master';const preset=el('button','프리셋 점수 적용',ra);preset.onclick=()=>{const [n,r]=({fail:[10,0],normal:[45,0],good:[70,1],master:[90,3]})[rap.value];rac.value=rao.value=rae.value=n;rar.value=r;drawGrade();};const rag=el('p','',ra);function drawGrade(){try{rag.textContent='예상 등급 · '+ringGrade([val(rac),val(rao),val(rae)],ras.value,val(rar));}catch(e){rag.textContent=e.message;}}for(const x of [rac,rao,rae,rar,ras])x.addEventListener('input',drawGrade);drawGrade();const raeMode=select(ra,'전시 방식',[['store','보관함에 지급'],['add','빈 전시 공간에 자동 전시'],['replace','기존 전시를 교체 (작품은 보관)']]);action(ra,'예술품 지급',()=>{ready();if(!safe()||s.life.social.member!=='ring')throw Error('약지 소속으로 현재 사건을 먼저 마치세요.');const scores=[val(rac),val(rao),val(rae)],success=val(rar),count=val(raq),school=ras.value,grade=ringGrade(scores,school,success),rd=ringState(),name=ran.value.trim()||'테스트 작품',gain=({'실패':0,'범작':1,'수작':3,'명작':6})[grade];if(raeMode.value==='replace')rd.display=[];for(let i=0;i<count;i++){const index=rd.works.length;rd.works.push({name:count===1?name:name+' '+(i+1),school,grade,date:lifeDate(),scores:[...scores],success,debug:true});rd.art+=gain;if(raeMode.value!=='store')ringExhibit(rd,index,s.life.social.rank);}});
- const rl=section('약지 · 인생작 테스트');const rs=select(rl,'유파',Object.entries(ringSchools).map(([id,v])=>[id,v.name]));const rb=el('button','인생작 테스트실 열기 (저장 변경 없음)',rl);rb.onclick=()=>previewRingLife(rs.value);const mb=el('button','마에스트로 최종 심사 테스트',rl);mb.onclick=()=>previewRingMaster(rs.value);
- const mid=section('중지 · 의리 순례');const reactive=el('button','의리사슬 · 반격 허수아비',mid);reactive.onclick=()=>{if(s.battle||!chainGuard()){msg.textContent='전투 종료 후 특수 슬롯에 의리사슬을 장착하세요.';return;}enemies.chainDummy={name:'반격 테스트 표적',hp:100000,atk:Math.round(([300,450,750,2000][s.life.social.rank]||300)/15)};enemyRates.chainDummy=1;const b=newBattle({battle:'chainDummy'});b.training=true;b.reactiveTraining=true;b.damageTotal=0;b.damageWindow=[];s.battle=b;d.close();renderBattle();};const grudge=num(mid,'누적 앙갚음 수치',revengeState().points,0,1000000);action(mid,'앙갚음 수치 설정',()=>{ready();if(!revengeMember())throw Error('중지 소속에서 설정하세요.');revengeState().points=val(grudge);syncTattoo();});action(mid,'순례 진행 상태 진단',()=>{const p=pilgrimageState(),id='pilgrimage_'+p.active+'_'+p.stage;console.log({eligible:pilgrimageEligible(),day:s.day,pilgrimage:p,eventId:id,eventRegistered:!!event(id),advanceSource:advance.toString()});});function pilgrimageDebugReady(){ready();if(!safe()||!pilgrimageEligible())throw Error('작은형님/누님 상태에서 사건을 먼저 마치세요.');s.zones.area='backstreet';s.zones.pending=null;}action(mid,'의리 순례 수령 인카운트',()=>{pilgrimageDebugReady();if(pilgrimageState().accepted||revengeState().active)throw Error('진행 중인 과업을 확인하세요.');s.life.social.merit=Math.max(s.life.social.merit,pilgrimageMerit);start('pilgrimage_offer');},{close:true});const pt=select(mid,'순례 과업',pilgrimageTasks.map((t,i)=>[i,t.name]));action(mid,'선택 과업 보스 전투 테스트',()=>{ready();if(s.battle)throw Error('전투를 먼저 종료하세요.');s.battle=newBattle({battle:'pilgrimage_enemy_'+pt.value,result:'테스트 종료'});s.phase='battle';},{close:true});action(mid,'선택 과업 추적 시작',()=>{pilgrimageDebugReady();const p=pilgrimageState();if(p.accepted&&!p.done.length&&p.active===null&&!p.offered.includes(Number(pt.value)))p.offered[0]=Number(pt.value);if(!pilgrimageSelect(Number(pt.value)))throw Error('순례를 수령하고 다른 추적을 종료하세요.');pilgrimageState().due=s.day;pilgrimageAdvance();},{close:true});action(mid,'현재 과업 다음 단계',()=>{pilgrimageDebugReady();if(pilgrimageState().active===null)throw Error('과업을 먼저 선택하세요.');pilgrimageState().due=s.day;pilgrimageAdvance();},{close:true});action(mid,'순례 완료 및 승진 테스트',()=>{pilgrimageDebugReady();const p=pilgrimageState();if(!p.accepted)throw Error('순례를 먼저 수령하세요.');p.done=[p.offered[0]];p.active=null;start('pilgrimage_finish');},{close:true});
- const scenes=section('연출 미리보기');const gallery=el('button','적 SVG 전체 미리보기',scenes);gallery.type='button';gallery.onclick=previewEnemySprites;const playerGallery=el('button','아군 직위별 SVG 미리보기',scenes);playerGallery.type='button';playerGallery.onclick=previewPlayerSprites;const weaponGallery=el("button","아군 무기 SVG 미리보기",scenes);weaponGallery.type="button";weaponGallery.onclick=previewPlayerWeapons;el('small','실제 승진이나 저장 데이터 변경 없이 재생합니다.',scenes);
- const preview=el('button','엄지 · 언더보스 승계 연출',scenes);preview.type='button';preview.onclick=()=>{try{thumbSuccessionScene();}catch(e){msg.textContent=e.message;}};
- const enemyFxPreview=el('button','적 고유 스킬 연출 미리보기',scenes);enemyFxPreview.type='button';enemyFxPreview.onclick=previewEnemyEffects;const weaponFxPreview=el('button','장비 고유 스킬 연출 미리보기',scenes);weaponFxPreview.type='button';weaponFxPreview.onclick=previewWeaponEffects;
- const impactPreview=el('button','전투 · 참격·관통·타격 비교',scenes);impactPreview.type='button';impactPreview.onclick=()=>previewBattleImpact();
- const mp=el('button','중지 · 큰형님/큰누님 승진 연출',scenes);mp.type='button';mp.onclick=()=>middleAscensionScene();
- const rp=el('button','약지 · 마에스트로 승진 연출',scenes);rp.type='button';rp.onclick=ringMaestroScene;
- const ip=el('button','검지 · 대행자 연출',scenes);ip.type='button';ip.onclick=()=>indexProxyScene();
- for(const id of oracleIds){const ob=el('button','신탁대행자 · '+gear[id].name+' 연출',scenes);ob.type='button';ob.onclick=()=>oracleAscensionScene(id);}
- const summary=el('p','',d,'debug-summary');d.insertBefore(summary,nav);function updateSummary(){summary.textContent=`${lifeDate()} · ${s.life.name} · ${s.life.social.member?affiliations[s.life.social.member]?.name||'무소속':'무소속'} · ${s.grade}급 · ${s.money.toLocaleString()}안`;}
- const groups=[['기본',['저장 데이터','캐릭터','시간 및 연간 결산','화면 및 사건 테스트']],['소속',['소속 및 직위','엄지 · 언더보스','검지 · 대행자','중지 · 의리 순례','약지 · 갤러리','약지 · 예술품 생성','약지 · 인생작 테스트','소지 테스트']],['해결사',['해결사 및 특색','사무소 테스트','의뢰 테스트']],['인카운트·전투',['인카운트 및 장비']],['연출',['연출 미리보기']]];
- let active=0;const tabs=groups.map(([name],i)=>{const b=el('button',name,nav);b.type='button';b.onclick=()=>{active=i;finder.value='';show();};return b;});
- function show(){const q=finder.value.trim().toLowerCase();for(const {name,p} of sections){p.hidden=q?!((name+' '+p.textContent+' '+Array.from(p.querySelectorAll('input')).map(x=>x.placeholder).join(' ')).toLowerCase().includes(q)):!groups[active][1].includes(name);}tabs.forEach((b,i)=>b.setAttribute('aria-pressed',String(!q&&i===active)));}finder.oninput=show;show();updateSummary();
- const close=el('button','닫기',d);close.classList.add('debug-close');close.onclick=()=>d.close();d.addEventListener('close',()=>d.remove());d.showModal();
+// Developer tools: deliberately opened only through the browser console.
+
+// 브라우저 F12 콘솔에서 호출. 실제 저장에 영향을 주는 조작이 있으므로 별도 테스트 캐릭터 권장.
+function debugMode() {
+    if (!inGame || s.phase === 'create') {
+        console.warn('먼저 캐릭터를 생성하고 게임에 들어가세요.');
+        return;
+    }
+    document.getElementById('debug-dialog')?.remove();
+    const d = el('dialog', null, document.body, 'debug-dialog');
+    d.id = 'debug-dialog';
+    const heading = el('h2', '개발자 모드', d);
+    el('p', '테스트 조작은 실제 저장에 반영됩니다. 백업 후 사용하세요.', d, 'muted');
+    const nav = el('nav', null, d, 'debug-tabs');
+    const finder = el('input', null, d, 'debug-search');
+    finder.placeholder = '기능 검색 (예: 특색, 승계, 전투)';
+    finder.setAttribute('aria-label', '개발자 기능 검색');
+    const msg = el('p', '', d);
+    msg.setAttribute('role', 'status');
+    const sections = [];
+    function section(name) {
+        const p = el('section', null, d);
+        el('h3', name, p);
+        sections.push({name, p});
+        return p;
+    }
+    // 장비 상세 및 공방 미리보기. gear에 추가된 신규 장비도 자동 목록에 포함된다.
+    const eqPreview = section('장비 미리보기');
+    const marketPreview = el('button', '공방거리 미리보기', eqPreview);
+    marketPreview.onclick = previewWorkshopMarket;
+    const eqPick = el('select', null, eqPreview);
+    for (const[id, g] of Object.entries(gear).filter(([id, g]) => g.placements)) {
+        const o = el('option', g.name, eqPick);
+        o.value = id
+    }
+    const eqView = el('div', null, eqPreview, 'inv-detail');
+    const eqDraw = () => {
+        eqView.replaceChildren();
+        const g = gear[eqPick.value];
+        if (g) {
+            el('h3', g.name, eqView);
+            placementInfo(g, eqView);
+            renderItemDetails(g, eqView, true)
+        }
+    };
+    eqPick.onchange = eqDraw;
+    eqDraw();
+
+    function select(p, label, options) {
+        const l = el('label', label, p);
+        const x = el('select', null, l);
+        for (const[v, t] of options) {
+            const o = el('option', t, x);
+            o.value = v;
+        }
+        return x;
+    }
+    function num(p, label, value, min, max) {
+        const l = el('label', label, p), x = el('input', null, l);
+        x.type = 'number';
+        x.min = min;
+        x.max = max;
+        x.step = 1;
+        x.value = value;
+        return x;
+    }
+    function val(x) {
+        const n = Number(x.value);
+        if (x.value === '' || !Number.isInteger(n) || n < Number(x.min) || n > Number(x.max)) throw Error('입력 범위를 확인하세요.');
+        return n;
+    }
+    function action(p, label, fn, {battle = false, close = false} = {}) {
+        const b = el('button', label, p);
+        b.type = 'button';
+        b.onclick = () => {
+            try {
+                if (!inGame) throw Error('게임을 먼저 시작하세요.');
+                if (s.battle && !battle) throw Error('전투를 먼저 종료하세요.');
+                fn();
+                render();
+                save();
+                msg.textContent = '완료: ' + label;
+                if (close) d.close();
+                else {
+                    staffList();
+                    jobList();
+                    updateSummary();
+                }
+            } catch (e) {
+                msg.textContent = e.message;
+            }
+        };
+        return b;
+    }
+    const ux = section('화면 및 사건 테스트');
+    const typingPreview = el('button', '이야기 타이핑 미리보기', ux);
+    typingPreview.onclick = previewStoryTyping;
+    const choicePreview = el('button', '선택 기록 미리보기', ux);
+    choicePreview.onclick = previewStoryChoices;
+    const birthPreview = el("button", "출생별 첫 이야기 미리보기", ux);
+    birthPreview.onclick = previewBirthStories;
+    action(ux, '현재 화면 및 제한 진단',() => {
+        console.table(uiTestStatus());
+    });
+    action(ux, '현재 화면 다시 그리기',() => {
+        console.log('갱신 전', uiTestStatus());
+        requestAnimationFrame(() => console.log('갱신 후', uiTestStatus()));
+    });
+    const backup = section('저장 데이터');
+    action(backup, '테스트 전 백업',() => localStorage.setItem(key + '-debug-backup', JSON.stringify(s)), {battle: true});
+    action(
+        backup,
+        '백업 복원',
+        () => {
+            const raw = localStorage.getItem(key + '-debug-backup');
+            if (!raw) throw Error('백업이 없습니다.');
+            if (!confirm('현재 진행을 백업으로 교체할까요?')) throw Error('취소됨');
+            s = JSON.parse(raw);
+            page = 'story';
+        },
+        {battle: true, close: true}
+    );
+    const c = section('캐릭터');
+    const money = num(c, '추가할 돈', 1000000, 0, 100000000);
+    action(c, '돈 추가',() => s.money += val(money));
+    action(c, '체력·정신력 회복',() => {
+        s.hp = 100;
+        s.sp = 100;
+    });
+    action(c, '활동량 초기화',() => s.life.activity = 0);
+    const stat = select(c, '능력치', mentalStats.map(k => [k, statNames[k]]));
+    const amount = num(c, '기본 능력치', 10, 1, 100);
+    action(c, '능력치 설정',() => {
+        s.stats[stat.value] = val(amount);
+        s.growth[stat.value] = 0;
+    });
+    action(c, '성장 포인트 +3',() => {
+        normalizeStats();
+        s.life.statPoints += 3;
+    });
+    action(c, '다음 해 성장 테스트',() => {
+        const n = 4 - s.life.quarter % 4;
+        for (let i = 0; i < n; i++) closeQuarter();
+    });
+    const f = section('소속 및 직위');
+    const member = select(
+        f,
+        '소속',
+        [
+            ['', '무소속'],
+            ...Object.entries(affiliations).filter(([k]) => !['pinky', 'gang', ...inactiveRecruitment].includes(k) || k === s.life.social.member).map(([k, v]) => [k, v.name])
+        ]
+    );
+    member.value = s.life.social.member || '';
+    const rank = select(f, '직위', []);
+    function ranks() {
+        rank.replaceChildren();
+        (member.value === 'thumb' ? affiliations.thumb.ranks.slice(0, 3): member.value === 'index' ? affiliations.index.ranks.slice(0, 2):(affiliations[member.value]?.ranks || ['없음'])).forEach((t, i) => {
+            const o = el('option', t, rank);
+            o.value = i;
+        });
+    }
+    member.onchange = ranks;
+    ranks();
+    rank.value = s.life.social.rank;
+    const school = select(f, '약지 사조', [['point', '점묘파'], ['beast', '야수파'], ['body', '신체파']]);
+    school.value = ringState().school || 'point';
+    action(
+        f,
+        '소속·직위 적용',
+        () => {
+            const id = member.value;
+            if (id !== s.life.social.member) {
+                if (s.life.social.member) leaveAffiliation();
+                if (id) {
+                    s.zones.area = id === 'company' ? 'nest': 'backstreet';
+                    s.zones.pending = null;
+                    if (id === 'index') {
+                        directiveState().expelled = false;
+                        directiveState().hunt = false;
+                    }
+                    joinAffiliation(id);
+                    if (s.life.social.member !== id) throw Error(joinReason(id));
+                }
+            }
+            s.life.social.rank = Number(rank.value);
+            if (id === 'index' && s.life.social.rank < 2) oracleState().terminal = null;
+            if (id === 'ring') ringState().school = school.value;
+        }
+    );
+    const merit = num(f, '공적', 100, 0, 100000);
+    action(f, '공적 설정',() => s.life.social.merit = val(merit));
+    const grade = select(f, '해결사 등급', Array.from({length: 9},(_, i) => [9 - i,(9 - i) + '급']));
+    grade.value = s.grade;
+    action(
+        f,
+        '해결사 자격·등급 설정',
+        () => {
+            s.life.social.license = true;
+            s.grade = Number(grade.value);
+            if (s.grade !== 1) delete fixerState().colorTitle;
+            syncOccupation();
+        }
+    );
+    function ready() {
+        if (s.ending || s.life.reportQueue.length) throw Error('결말 또는 분기 보고를 먼저 처리하세요.');
+        page = 'story';
+    }
+    const time = section('시간 및 연간 결산');
+    const quarters = num(time, '넘길 분기 수', 1, 1, 40);
+    action(
+        time,
+        '분기 진행',
+        () => {
+            ready();
+            if (!safe()) throw Error('인카운트를 먼저 종료하세요.');
+            for (let i = 0; i < val(quarters); i++) spendLife(50 - s.life.activity);
+        },
+        {close: true}
+    );
+    const activity = num(time, '현재 활동량', 0, 0, 49);
+    action(time, '활동량 설정',() => s.life.activity = val(activity));
+    const fx = section('해결사 및 특색');
+    function requireFixer() {
+        if (!fixerActive()) throw Error('해결사로 활동 중이어야 합니다.');
+    }
+    const fm = num(fx, '개인 실적', 100, 0, 100000);
+    action(fx, '해결사 실적 설정',() => {
+        requireFixer();
+        fixerState().merit = val(fm);
+    });
+    action(
+        fx,
+        '승급 인카운트',
+        () => {
+            ready();
+            requireFixer();
+            if (s.grade <= 1) throw Error('이미 1급 이상입니다.');
+            fixerState().merit = Math.max(fixerState().merit, fixerCost());
+            start('fixer_promotion');
+        },
+        {close: true}
+    );
+    action(
+        fx,
+        '특색 부여 인카운트',
+        () => {
+            ready();
+            requireFixer();
+            if (colorTitle()) throw Error('이미 특색입니다. 먼저 초기화하세요.');
+            s.grade = 1;
+            fixerState().merit = Math.max(colorMeritCost, fixerState().merit);
+            start('fixer_color_offer');
+        },
+        {close: true}
+    );
+    const alias = el('input', null, fx);
+    alias.placeholder = '특색 별호';
+    alias.maxLength = 24;
+    alias.value = colorTitle();
+    action(
+        fx,
+        '특색 직접 설정',
+        () => {
+            requireFixer();
+            const name = alias.value.trim();
+            if (!name) throw Error('별호를 입력하세요.');
+            s.grade = 1;
+            fixerState().colorTitle = name;
+        }
+    );
+    action(fx, '특색 초기화',() => {
+        requireFixer();
+        delete fixerState().colorTitle;
+    });
+    const office = section('사무소 테스트');
+    const target = select(office, '가입할 사무소', officeCatalog.map(o => [o.id, o.name + ' · ' + o.grade + '급']));
+    function officeClear() {
+        ready();
+        if (fixerState().active || management().jobs.length) throw Error('진행 중이거나 미처리된 의뢰를 먼저 정리하세요.');
+        if (s.life.social.member) leaveAffiliation();
+        s.life.social.license = true;
+        syncOccupation();
+        s.life.management = {
+            key: null,
+            boss: false,
+            staff: [],
+            jobs: [],
+            results: [],
+            serial: management().serial
+        };
+    }
+    action(office, '1인 사무소 개설',() => {
+        officeClear();
+        managementSync();
+    });
+    action(
+        office,
+        '선택 사무소 가입',
+        () => {
+            officeClear();
+            const o = officeCatalog.find(o => o.id === target.value);
+            s.zones.area = 'backstreet';
+            s.zones.pending = null;
+            s.life.social.officeId = o.id;
+            s.grade = o.grade;
+            joinAffiliation('office');
+            managementSync();
+        }
+    );
+    action(
+        office,
+        '사장 승계 테스트',
+        () => {
+            const o = officeCatalog.find(o => o.id === target.value);
+            if (o.grade === 1) throw Error('2급 이하 사무소를 선택하세요.');
+            officeClear();
+            s.zones.area = 'backstreet';
+            s.zones.pending = null;
+            s.life.social.officeId = o.id;
+            s.grade = o.grade;
+            joinAffiliation('office');
+            managementSync();
+            s.grade = o.grade - 1;
+            managementSync();
+        }
+    );
+    const sg = num(office, '직원 등급', 9, 1, 9);
+    const focus = select(office, '특화 분야', [['random', '무작위'], ...managementFields.map((x, i) => [i, x])]);
+    action(
+        office,
+        '직원 1명 생성',
+        () => {
+            requireFixer();
+            managementSync();
+            const m = management();
+            if (!managementBoss()) throw Error('정식 사무소의 사장이 되어야 합니다.');
+            if (m.staff.length >= 12) throw Error('직원 정원 초과');
+            m.staff.push(managementHire(Math.max(s.grade, val(sg)), focus.value === 'random' ? undefined: Number(focus.value)));
+        }
+    );
+    const staff = select(office, '직원', []);
+    function staffList() {
+        staff.replaceChildren();
+        for (const p of management().staff) {
+            const o = el('option', p.name + ' · ' + p.grade + '급', staff);
+            o.value = p.id;
+        }
+    }
+    staffList();
+    const sm = num(office, '직원 실적', 100, 0, 100000);
+    action(
+        office,
+        '직원 실적 설정 및 승급',
+        () => {
+            requireFixer();
+            const p = management().staff.find(p => p.id === staff.value);
+            if (!p) throw Error('직원을 선택하세요.');
+            p.merit = val(sm);
+            managementPromote(p);
+            staffList();
+        }
+    );
+    action(office, '직원 목록 갱신', staffList);
+    const jobs = section('의뢰 테스트');
+    const jt = select(jobs, '의뢰 종류', fixerTypes.map((x, i) => [i, x[0]]));
+    const jd = select(jobs, '재해 등급', fixerDanger.map((x, i) => [i, x]));
+    const jp = select(jobs, '장소', fixerPlaces.map(x => [x, x]));
+    action(
+        jobs,
+        '게시판에 테스트 의뢰 추가',
+        () => {
+            requireFixer();
+            const f = fixerState();
+            fixerBoard();
+            const d = Number(jd.value);
+            f.board.unshift({
+                id: 'debug-' + s.life.quarter + '-' + Date.now(),
+                d,
+                type: Number(jt.value),
+                place: jp.value,
+                money: [1800, 5000, 12000, 30000, 100000, 250000][d],
+                status: 'open'
+            });
+        }
+    );
+    const job = select(jobs, '수행 중인 직원 의뢰', []);
+    function jobList() {
+        job.replaceChildren();
+        for (const j of management().jobs.filter(j => !j.completed && j.team?.length && !j.team.includes('self'))) {
+            const o = el('option', j.place + ' · ' + fixerTypes[j.type][1], job);
+            o.value = j.id;
+        }
+    }
+    jobList();
+    action(jobs, '의뢰 목록 갱신', jobList);
+    for (const ok of [true, false]) action(
+        jobs,
+        ok ? '직원 의뢰 성공 처리': '직원 의뢰 실패 처리',
+        () => {
+            const j = management().jobs.find(j => j.id === job.value && !j.completed && j.team?.length && !j.team.includes('self'));
+            if (!j) throw Error('수행 중인 직원 의뢰를 선택하세요.');
+            managementComplete(j, ok);
+            jobList();
+        }
+    );
+    action(
+        jobs,
+        '개인 의뢰 인카운트 진행',
+        () => {
+            ready();
+            requireFixer();
+            const a = fixerState().active;
+            if (!a) throw Error('개인 의뢰를 먼저 수락하거나 자신을 배정하세요.');
+            a.due = s.day;
+            fixerAdvance();
+        },
+        {close: true}
+    );
+    const p = section('소지 테스트');
+    const star = select(p, '별', Object.entries(starProfiles).map(([k, v]) => [k, v[0]]));
+    function starReady() {
+        ready();
+        if (pinkyState().star) throw Error('이미 소지입니다. 백업 복원 후 계승을 테스트하세요.');
+    }
+    action(p, '검객 전투 인카운트',() => {
+        starReady();
+        pinkyState().pending = null;
+        pinkyState().stage = null;
+        start('star_duel_' + star.value);
+    }, {close: true});
+    action(
+        p,
+        '직접 계승 제안',
+        () => {
+            starReady();
+            pinkyState().pending = star.value;
+            pinkyState().stage = 'offer';
+            start('star_offer_' + star.value);
+        },
+        {close: true}
+    );
+    action(
+        p,
+        '계승 후속 인카운트',
+        () => {
+            ready();
+            const x = pinkyState();
+            if (x.stage !== 'claim' || !x.pending) throw Error('먼저 검객 전투에서 승리하세요.');
+            start('star_claim_' + x.pending);
+        },
+        {close: true}
+    );
+    action(p, '소집 발생',() => {
+        ready();
+        if (!pinkyState().star) throw Error('먼저 소지에 가입하세요.');
+        start('star_call');
+    }, {close: true});
+    const mission = select(p, '소집 임무', starMissions.map((v, i) => [i, v[0]]));
+    action(
+        p,
+        '소집 임무 실행',
+        () => {
+            ready();
+            if (!pinkyState().star) throw Error('먼저 소지에 가입하세요.');
+            pinkyState().stage = 'mission';
+            start('star_mission_' + mission.value);
+        },
+        {close: true}
+    );
+    // 신규 인카운트, 장비, 적, 허수아비를 실제 데이터 목록에서 선택하는 테스트 영역.
+    const e = section('인카운트 및 장비');
+    const search = el('input', null, e);
+    search.placeholder = '인카운트 이름 또는 ID 검색';
+    const ev = select(e, '인카운트', []);
+    function filter() {
+        ev.replaceChildren();
+        const q = search.value.toLowerCase();
+        for (const x of events.filter(x => !inactiveRecruitment.some(k => x.id === 'join_' + k)).filter(x => (x.title + ' ' + x.id).toLowerCase().includes(q))) {
+            const o = el('option', x.title + ' · ' + x.id, ev);
+            o.value = x.id;
+        }
+    }
+    search.oninput = filter;
+    filter();
+    action(e, '인카운트 강제 실행',() => {
+        ready();
+        if (!event(ev.value)) throw Error('인카운트를 선택하세요.');
+        start(ev.value);
+    }, {close: true});
+    el('small', '일반 강제 실행은 선행 상태를 자동 설정하지 않습니다. 소지는 위 전용 버튼을 사용하세요.', e);
+    const item = select(e, '장비·아이템', Object.entries(gear).filter(([k, v]) => k !== 'unarmed' && !v.factionIssue).map(([k, v]) => [k, v.name + ' · ' + k]));
+    action(e, '아이템 지급',() => add(item.value));
+    const balancePreview = el('button', '현재 장비 · 예상 기본 DPS', e);
+    balancePreview.onclick = () => {
+        const a = statEffects(), m = mods();
+        msg.textContent = '전투 체력 ' + a.hp + ' / 기본 DPS ' + weaponIds().reduce((n, id) => n + gear[id].atk * (rates[id] || 1) * (a.attackMultiplier + m.attackMultiplier) * a.speed * m.speed, 0).toFixed(1) + ' (스킬·내성 제외)';
+    };
+    const dummy = el('button', '무한 허수아비 · DPS 측정', e);
+    dummy.onclick = () => {
+        if (s.battle) {
+            msg.textContent = '전투를 먼저 종료하세요.';
+            return;
+        }
+        s.battle = newBattle({battle: 'oracleDummy'});
+        s.battle.training = true;
+        s.battle.damageTotal = 0;
+        s.battle.damageWindow = [];
+        d.close();
+        renderBattle();
+    };
+    const tc = select(e, '티르소스 테스트 카드', Array.from({length: 54},(_, i) => [i, thyrsusLabel(i) + (i < 52 ? ' · ' + thyrsusRule(i)[0]: ' · 지령 없음')]));
+    const tp = el('button', '티르소스 지령 미리보기', e);
+    tp.onclick = () => {
+        const c = Number(tc.value);
+        msg.textContent = thyrsusSpeech(c, {history: c >= 52 ? [0, 1, 2, 3]: [], prep: 0, received: 0});
+    };
+    const jokerPick = select(e, '조커 기술 테스트', [['0', '예정된 참극'], ['1', '허락된 기적'], ['2', '각본 없는 연극'], ['3', '필연의 일격'], ['4', '바쿠스의 연회']]);
+    const tj = el('button', '티르소스 허수아비 · 지정 카드', e);
+    tj.onclick = () => {
+        if (s.battle || !weaponIds().includes('thyrsus')) {
+            msg.textContent = '전투 종료 후 티르소스를 장착하세요.';
+            return;
+        }
+        const b = newBattle({battle: 'oracleDummy'});
+        b.training = true;
+        b.damageTotal = 0;
+        b.damageWindow = [];
+        const t = thyrsusState(b);
+        t.current = Number(tc.value);
+        if (t.current >= 52) {
+            const k = Number(jokerPick.value);
+            t.history = k === 4 ? [0, 1, 13, 14, 26, 27, 39, 40]: Array.from({length: 6},(_, i) => k * 13 + i);
+            t.prep = k === 3 ? 18: 0;
+            t.received = k === 1 ? 300: 0;
+        }
+        s.battle = b;
+        d.close();
+        renderBattle();
+    };
+    const cs = select(e, '크뤼소뤼르 악보', chrysoScores.map((x, i) => [i, x.name]));
+    el('small', '조율 개편: 가상 적 공격 1초 간격 · 실제 전투에서는 적 공격으로 수행', e);
+    const cb = el('button', '크뤼소뤼르 · 지정 악보 허수아비', e);
+    cb.onclick = () => {
+        if (s.battle || !weaponIds().includes('chrysolyre')) {
+            msg.textContent = '전투 종료 후 크뤼소뤼르를 장착하세요.';
+            return;
+        }
+        const b = newBattle({battle: 'oracleDummy'});
+        b.training = true;
+        chrysoState(b).score = Number(cs.value);
+        s.battle = b;
+        d.close();
+        renderBattle();
+    };
+    const enemy = select(e, '적', Object.entries(enemies).map(([k, v]) => [k, v.name + ' · ' + k]));
+    action(
+        e,
+        '테스트 전투 시작',
+        () => {
+            ready();
+            s.story = [];
+            s.life.cost = 0;
+            s.battle = newBattle({battle: enemy.value, result: '테스트 전투 종료.'});
+            s.phase = 'battle';
+        },
+        {close: true}
+    );
+    action(e, '현재 전투 승리 처리',() => {
+        if (!s.battle) throw Error('진행 중인 전투가 없습니다.');
+        resolveBattle(s.battle, 'win');
+    }, {battle: true, close: true});
+    action(e, '현재 전투 패배 처리',() => {
+        if (!s.battle) throw Error('진행 중인 전투가 없습니다.');
+        resolveBattle(s.battle, 'lose');
+    }, {battle: true, close: true});
+    const th = section('엄지 · 언더보스');
+    function thumbDebugReady() {
+        ready();
+        if (!safe()) throw Error('현재 사건을 먼저 마치세요.');
+        if (!thumbActive() || s.life.social.rank !== 1) throw Error('소속 탭에서 엄지 카포로 설정하세요.');
+        s.zones.area = 'backstreet';
+        s.zones.pending = null;
+    }
+    const special = select(th, '특별 명령', thumbSpecial.map(t => [t.id, t.title]));
+    const trust = num(th, '신의 개수', 0, 0, 3);
+    trust.value = thumbActive() ? thumbState().trust: 0;
+    action(
+        th,
+        '신의 설정',
+        () => {
+            thumbDebugReady();
+            const t = thumbState();
+            if (t.pending) throw Error('진행 중인 명령을 먼저 마치세요.');
+            t.trust = val(trust);
+            t.completed = thumbSpecial.slice(0, t.trust).map(x => x.id);
+            s.life.social.merit = Math.max(30, s.life.social.merit);
+        }
+    );
+    action(
+        th,
+        '특별 명령 수령',
+        () => {
+            thumbDebugReady();
+            const t = thumbState();
+            if (t.pending || t.trust >= 3 || t.completed.includes(special.value)) throw Error('이미 수행한 명령이거나 새 명령을 받을 수 없습니다.');
+            s.life.social.merit = Math.max(30, s.life.social.merit);
+            start('order_' + special.value);
+        },
+        {close: true}
+    );
+    action(
+        th,
+        '현재 명령 진행',
+        () => {
+            thumbDebugReady();
+            const t = thumbState();
+            if (!t.pending) throw Error('먼저 명령을 수령하세요.');
+            t.pending.due = s.day;
+            thumbAdvance();
+        },
+        {close: true}
+    );
+    action(
+        th,
+        '특별 명령 성공 보고 테스트',
+        () => {
+            thumbDebugReady();
+            const t = thumbState();
+            if (!t.pending || !thumbSpecial.some(x => x.id === t.pending.id)) throw Error('특별 명령을 먼저 수령하세요.');
+            t.pending.stage = 'report';
+            t.pending.success = true;
+            t.pending.due = s.day;
+            thumbAdvance();
+        },
+        {close: true}
+    );
+    action(
+        th,
+        '후계 인카운트 준비 및 실행',
+        () => {
+            thumbDebugReady();
+            const t = thumbState();
+            if (t.pending) throw Error('진행 중인 명령을 먼저 마치세요.');
+            s.life.social.merit = Math.max(30, s.life.social.merit);
+            t.trust = 3;
+            t.completed = thumbSpecial.slice(0, 3).map(x => x.id);
+            start('thumb_succession');
+        },
+        {close: true}
+    );
+    const ix = section('검지 · 대행자');
+    function indexDebugReady() {
+        ready();
+        if (!safe() || !isIndex()) throw Error('검지 소속으로 사건을 먼저 종료하세요.');
+    }
+    const successes = num(ix, '지령 성공 횟수', 60, 0, 160);
+    action(
+        ix,
+        '지령 성장 설정',
+        () => {
+            indexDebugReady();
+            const d = directiveState();
+            d.history = d.history.filter(x => !x.ok);
+            for (let i = 0; i < val(successes); i++) d.history.push({id: 'bridge', ok: true, quarter: s.life.quarter});
+        }
+    );
+    const it = select(ix, '지령', directives.filter(t => t.id !== indexPromotionId).map(t => [t.id, t.text]));
+    action(
+        ix,
+        '선택 지령 수령',
+        () => {
+            indexDebugReady();
+            const t = directives.find(t => t.id === it.value);
+            if ((t.rank || 0) > s.life.social.rank || directiveState().pending.length >= 2 || directiveState().pending.some(p => p.id === t.id)) throw Error('현재 수령할 수 없는 지령입니다.');
+            start('directive_receive_' + t.id);
+        },
+        {close: true}
+    );
+    action(
+        ix,
+        '대행자 지령 발생',
+        () => {
+            indexDebugReady();
+            if (s.life.social.rank !== 0 || directiveState().pending.length) throw Error('수행자이며 대기 지령이 없어야 합니다.');
+            s.life.social.merit = Math.max(indexPromotionMerit, s.life.social.merit);
+            start('directive_receive_' + indexPromotionId);
+        },
+        {close: true}
+    );
+    action(
+        ix,
+        '현재 지령 진행',
+        () => {
+            indexDebugReady();
+            const p = directiveState().pending[0];
+            if (!p) throw Error('받은 지령이 없습니다.');
+            p.day = s.day;
+            p.quarter = s.life.quarter;
+            const t = directives.find(t => t.id === p.id);
+            if (t.area) s.zones.area = t.area;
+            directiveAdvance();
+        },
+        {close: true}
+    );
+    const terminal = select(ix, '신탁단말기', oracleIds.map(id => [id, gear[id].name]));
+    action(
+        ix,
+        '신탁단말기 획득 인카운트',
+        () => {
+            indexDebugReady();
+            s.life.social.rank = 1;
+            oracleState().terminal = null;
+            const d = directiveState();
+            while (directiveSuccesses() <= 50) d.history.push({id: 'bridge', ok: true, quarter: s.life.quarter});
+            start('oracle_offer_' + terminal.value);
+        },
+        {close: true}
+    );
+    action(
+        ix,
+        '카두세우스 2초 가변 간격 연격 테스트 준비',
+        () => {
+            indexDebugReady();
+            if (s.life.social.rank !== 2 || oracleState().terminal !== 'caduceus') throw Error('카두세우스를 먼저 획득하세요.');
+            syncOracle();
+            if (!equipAt('caduceus', ['right', 'left'])) throw Error('장착 실패');
+            s.battle = newBattle({battle: 'oracleDummy', result: '테스트 종료'});
+            s.phase = 'battle';
+            s.battle.caduceus = {next: 8, used: [0, 1, 2, 3, 4, 5, 6, 7], bursts: 0};
+        },
+        {close: true}
+    );
+    const rg = section('약지 · 갤러리');
+    const gr = select(rg, '미리보기 직위', [[0, '스튜던트'], [1, '도슨트'], [2, '마에스트로']]);
+    const gs = select(rg, '미리보기 유파', Object.entries(ringSchools).map(([id, v]) => [id, v.name]));
+    const gb = el('button', '갤러리 미리보기 (저장 변경 없음)', rg);
+    gb.onclick = () => previewRingGallery(Number(gr.value), gs.value);
+    const gp = el('button', '작품 제작 미리보기 (저장 변경 없음)', rg);
+    gp.onclick = () => previewRingProduction(gs.value);
+    const ra = section('약지 · 예술품 생성');
+    el('p', '실제 갤러리에 지급됩니다. 승진 실적 및 예술성에 반영됩니다.', ra);
+    const ras = select(ra, '유파', Object.entries(ringSchools).map(([id, v]) => [id, v.name]));
+    ras.value = ringState().school || 'point';
+    const ran = el('input', null, ra);
+    ran.placeholder = '작품명 (비우면 테스트 작품)';
+    ran.maxLength = 40;
+    const rac = num(ra, '완성도', 90, 0, 100), rao = num(ra, '독창성', 90, 0, 100), rae = num(ra, '표현력', 90, 0, 100), rar = num(ra, '위험 선택 성공 횟수', 3, 0, 4), raq = num(ra, '지급 수량', 1, 1, 30);
+    const rap = select(ra, '등급 프리셋', [['fail', '실패'], ['normal', '범작'], ['good', '수작'], ['master', '명작']]);
+    rap.value = 'master';
+    const preset = el('button', '프리셋 점수 적용', ra);
+    preset.onclick = () => {
+        const[n, r] = ({fail: [10, 0], normal: [45, 0], good: [70, 1], master: [90, 3]})[rap.value];
+        rac.value = rao.value = rae.value = n;
+        rar.value = r;
+        drawGrade();
+    };
+    const rag = el('p', '', ra);
+    function drawGrade() {
+        try {
+            rag.textContent = '예상 등급 · ' + ringGrade([val(rac), val(rao), val(rae)], ras.value, val(rar));
+        } catch (e) {
+            rag.textContent = e.message;
+        }
+    }
+    for (const x of [rac, rao, rae, rar, ras]) x.addEventListener('input', drawGrade);
+    drawGrade();
+    const raeMode = select(ra, '전시 방식', [['store', '보관함에 지급'], ['add', '빈 전시 공간에 자동 전시'], ['replace', '기존 전시를 교체 (작품은 보관)']]);
+    action(
+        ra,
+        '예술품 지급',
+        () => {
+            ready();
+            if (!safe() || s.life.social.member !== 'ring') throw Error('약지 소속으로 현재 사건을 먼저 마치세요.');
+            const scores = [val(rac), val(rao), val(rae)], success = val(rar), count = val(raq), school = ras.value, grade = ringGrade(scores, school, success), rd = ringState(), name = ran.value.trim() || '테스트 작품', gain = ({'실패': 0, '범작': 1, '수작': 3, '명작': 6})[grade];
+            if (raeMode.value === 'replace') rd.display = [];
+            for (let i = 0; i < count; i++) {
+                const index = rd.works.length;
+                rd.works.push({
+                    name: count === 1 ? name: name + ' ' + (i + 1),
+                    school,
+                    grade,
+                    date: lifeDate(),
+                    scores: [...scores],
+                    success,
+                    debug: true
+                });
+                rd.art += gain;
+                if (raeMode.value !== 'store') ringExhibit(rd, index, s.life.social.rank);
+            }
+        }
+    );
+    const rl = section('약지 · 인생작 테스트');
+    const rs = select(rl, '유파', Object.entries(ringSchools).map(([id, v]) => [id, v.name]));
+    const rb = el('button', '인생작 테스트실 열기 (저장 변경 없음)', rl);
+    rb.onclick = () => previewRingLife(rs.value);
+    const mb = el('button', '마에스트로 최종 심사 테스트', rl);
+    mb.onclick = () => previewRingMaster(rs.value);
+    const mid = section('중지 · 의리 순례');
+    const reactive = el('button', '의리사슬 · 반격 허수아비', mid);
+    reactive.onclick = () => {
+        if (s.battle || !chainGuard()) {
+            msg.textContent = '전투 종료 후 특수 슬롯에 의리사슬을 장착하세요.';
+            return;
+        }
+        enemies.chainDummy = {
+            name: '반격 테스트 표적',
+            hp: 100000,
+            atk: Math.round(([300, 450, 750, 2000][s.life.social.rank] || 300) / 15)
+        };
+        enemyRates.chainDummy = 1;
+        const b = newBattle({battle: 'chainDummy'});
+        b.training = true;
+        b.reactiveTraining = true;
+        b.damageTotal = 0;
+        b.damageWindow = [];
+        s.battle = b;
+        d.close();
+        renderBattle();
+    };
+    const grudge = num(mid, '누적 앙갚음 수치', revengeState().points, 0, 1000000);
+    action(mid, '앙갚음 수치 설정',() => {
+        ready();
+        if (!revengeMember()) throw Error('중지 소속에서 설정하세요.');
+        revengeState().points = val(grudge);
+        syncTattoo();
+    });
+    action(
+        mid,
+        '순례 진행 상태 진단',
+        () => {
+            const p = pilgrimageState(), id = 'pilgrimage_' + p.active + '_' + p.stage;
+            console.log({
+                eligible: pilgrimageEligible(),
+                day: s.day,
+                pilgrimage: p,
+                eventId: id,
+                eventRegistered: !!event(id),
+                advanceSource: advance.toString()
+            });
+        }
+    );
+    function pilgrimageDebugReady() {
+        ready();
+        if (!safe() || !pilgrimageEligible()) throw Error('작은형님/누님 상태에서 사건을 먼저 마치세요.');
+        s.zones.area = 'backstreet';
+        s.zones.pending = null;
+    }
+    action(
+        mid,
+        '의리 순례 수령 인카운트',
+        () => {
+            pilgrimageDebugReady();
+            if (pilgrimageState().accepted || revengeState().active) throw Error('진행 중인 과업을 확인하세요.');
+            s.life.social.merit = Math.max(s.life.social.merit, pilgrimageMerit);
+            start('pilgrimage_offer');
+        },
+        {close: true}
+    );
+    const pt = select(mid, '순례 과업', pilgrimageTasks.map((t, i) => [i, t.name]));
+    action(
+        mid,
+        '선택 과업 보스 전투 테스트',
+        () => {
+            ready();
+            if (s.battle) throw Error('전투를 먼저 종료하세요.');
+            s.battle = newBattle({battle: 'pilgrimage_enemy_' + pt.value, result: '테스트 종료'});
+            s.phase = 'battle';
+        },
+        {close: true}
+    );
+    action(
+        mid,
+        '선택 과업 추적 시작',
+        () => {
+            pilgrimageDebugReady();
+            const p = pilgrimageState();
+            if (p.accepted && !p.done.length && p.active === null && !p.offered.includes(Number(pt.value))) p.offered[0] = Number(pt.value);
+            if (!pilgrimageSelect(Number(pt.value))) throw Error('순례를 수령하고 다른 추적을 종료하세요.');
+            pilgrimageState().due = s.day;
+            pilgrimageAdvance();
+        },
+        {close: true}
+    );
+    action(
+        mid,
+        '현재 과업 다음 단계',
+        () => {
+            pilgrimageDebugReady();
+            if (pilgrimageState().active === null) throw Error('과업을 먼저 선택하세요.');
+            pilgrimageState().due = s.day;
+            pilgrimageAdvance();
+        },
+        {close: true}
+    );
+    action(
+        mid,
+        '순례 완료 및 승진 테스트',
+        () => {
+            pilgrimageDebugReady();
+            const p = pilgrimageState();
+            if (!p.accepted) throw Error('순례를 먼저 수령하세요.');
+            p.done = [p.offered[0]];
+            p.active = null;
+            start('pilgrimage_finish');
+        },
+        {close: true}
+    );
+    const scenes = section('연출 미리보기');
+    const gallery = el('button', '적 SVG 전체 미리보기', scenes);
+    gallery.type = 'button';
+    gallery.onclick = previewEnemySprites;
+    const playerGallery = el('button', '아군 직위별 SVG 미리보기', scenes);
+    playerGallery.type = 'button';
+    playerGallery.onclick = previewPlayerSprites;
+    const weaponGallery = el("button", "아군 무기 SVG 미리보기", scenes);
+    weaponGallery.type = "button";
+    weaponGallery.onclick = previewPlayerWeapons;
+    el('small', '실제 승진이나 저장 데이터 변경 없이 재생합니다.', scenes);
+    const preview = el('button', '엄지 · 언더보스 승계 연출', scenes);
+    preview.type = 'button';
+    preview.onclick = () => {
+        try {
+            thumbSuccessionScene();
+        } catch (e) {
+            msg.textContent = e.message;
+        }
+    };
+    const enemyFxPreview = el('button', '적 고유 스킬 연출 미리보기', scenes);
+    enemyFxPreview.type = 'button';
+    enemyFxPreview.onclick = previewEnemyEffects;
+    const weaponFxPreview = el('button', '장비 고유 스킬 연출 미리보기', scenes);
+    weaponFxPreview.type = 'button';
+    weaponFxPreview.onclick = previewWeaponEffects;
+    const impactPreview = el('button', '전투 · 참격·관통·타격 비교', scenes);
+    impactPreview.type = 'button';
+    impactPreview.onclick = () => previewBattleImpact();
+    const mp = el('button', '중지 · 큰형님/큰누님 승진 연출', scenes);
+    mp.type = 'button';
+    mp.onclick = () => middleAscensionScene();
+    const rp = el('button', '약지 · 마에스트로 승진 연출', scenes);
+    rp.type = 'button';
+    rp.onclick = ringMaestroScene;
+    const ip = el('button', '검지 · 대행자 연출', scenes);
+    ip.type = 'button';
+    ip.onclick = () => indexProxyScene();
+    for (const id of oracleIds) {
+        const ob = el('button', '신탁대행자 · ' + gear[id].name + ' 연출', scenes);
+        ob.type = 'button';
+        ob.onclick = () => oracleAscensionScene(id);
+    }
+    const summary = el('p', '', d, 'debug-summary');
+    d.insertBefore(summary, nav);
+    function updateSummary() {
+        summary.textContent = `${lifeDate()} · ${s.life.name} · ${s.life.social.member?affiliations[s.life.social.member]?.name||'무소속':'무소속'} · ${s.grade}급 · ${s.money.toLocaleString()}안`;
+    }
+    // 개발자 모드 탭별 섹션 이름 연결. 새 기능을 넣을 경우 해당 탭 목록에도 추가.
+    const groups = [
+        ['기본', ['저장 데이터', '캐릭터', '시간 및 연간 결산', '화면 및 사건 테스트']],
+        [
+            '소속',
+            ['소속 및 직위', '엄지 · 언더보스', '검지 · 대행자', '중지 · 의리 순례', '약지 · 갤러리', '약지 · 예술품 생성', '약지 · 인생작 테스트', '소지 테스트']
+        ],
+        ['해결사', ['해결사 및 특색', '사무소 테스트', '의뢰 테스트']],
+        ['인카운트·전투', ['인카운트 및 장비']],
+        ['연출', ['연출 미리보기']]
+    ];
+    let active = 0;
+    const tabs = groups.map(([name], i) => {
+        const b = el('button', name, nav);
+        b.type = 'button';
+        b.onclick = () => {
+            active = i;
+            finder.value = '';
+            show();
+        };
+        return b;
+    });
+    function show() {
+        const q = finder.value.trim().toLowerCase();
+        for (const {name, p} of sections) {
+            p.hidden = q ? !((name + ' ' + p.textContent + ' ' + Array.from(p.querySelectorAll('input')).map(x => x.placeholder).join(' ')).toLowerCase().includes(q)): !groups[active][1].includes(name);
+        }
+        tabs.forEach((b, i) => b.setAttribute('aria-pressed', String(!q && i === active)));
+    }
+    finder.oninput = show;
+    show();
+    updateSummary();
+    const close = el('button', '닫기', d);
+    close.classList.add('debug-close');
+    close.onclick = () => d.close();
+    d.addEventListener('close',() => d.remove());
+    d.showModal();
 }

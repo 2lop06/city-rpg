@@ -1,54 +1,605 @@
-function battleStartValue(max,real){return Math.round(max*(1-(1-clamp(real,0,100)/100)/2));}
-gear.unarmed={name:'맨손',atk:2,type:'타격'};
-const selfKeywords=['호흡','충전'];
-const rates={...marketWeaponRates,chrysolyre:1.39,thyrsus:1.2,syncBlade:1.05,neuralKnife:1.8,impactCannon:.45,powerBlade:.9,bioBlade:1.2,knife:1.6,blade:1,hammer:.6,fire:1.1,shock:1.2,rapier:1.8,mind:.9};
-Object.assign(gear.hammer,{atk:22});Object.assign(gear.rapier,{atk:10});Object.assign(gear.mind,{atk:12});
-function unit(hp,sp){return {hp,max:hp,sp,k:{},gauge:0,stun:0,attacks:0}}
-function newBattle(c){syncBalance();const e=enemies[c.battle];const b={version:9,id:c.battle,choice:c,p:unit(battleStartValue(statEffects().hp,s.hp),battleStartValue(statEffects().sp,s.sp)),q:unit(e.hp,100),speed:1,paused:false,logs:[],done:null,time:0,burnClock:0};b.stats=totalStats();b.attributes=statEffects();b.p.max=b.attributes.hp;b.p.spMax=b.attributes.sp;b.q.spMax=100;initSkills(b);b.mods.speed*=b.attributes.speed;b.weapons=weaponIds();if(!b.weapons.length)b.weapons=["unarmed"];b.weaponGauges=b.weapons.map(()=>0);b.defense=defense();b.ringArt=ringCombat();b.chainCounter=chainGuard()?chainProfile().counter:0;if(b.weapons.includes("thyrsus"))thyrsusState(b);if(b.weapons.includes("chrysolyre"))chrysoState(b);return b}
-let frame=0,last=0,lastSave=0,view=null;
-function blog(b,t){b.logs.push(t);if(b.logs.length>80)b.logs.shift();if(view?.battle===b){const l=el('div',t,view.log);while(view.log.children.length>60)view.log.firstChild.remove();view.log.scrollTop=view.log.scrollHeight}}
-function resist(b,u,k){return u===b.q?(enemies[b.id].res?.[k]??1):(b.mods?.res[k]??1)}
-function fx(b,u,n,kind){if(view?.battle!==b)return;const side=u===b.p?view.p:view.q;const node=el('span',String(n),side.effects,'damage-float '+kind);node.style.setProperty('--drift',`${Math.random()*44-22}px`);node.addEventListener('animationend',()=>node.remove(),{once:true});side.actor.classList.remove('hit-flash');void side.actor.offsetWidth;side.actor.classList.add('hit-flash');const spark=el('i',null,side.effects,'impact '+kind);spark.addEventListener('animationend',()=>spark.remove(),{once:true})}
-// Visual-only choreography. Never changes combat clocks or damage.
-const motionAnimations=new WeakMap();
-function motion(node,frames,options){if(!node?.animate)return;motionAnimations.get(node)?.cancel();const a=node.animate(frames,options);motionAnimations.set(node,a);return a;}
-function combatImpact(arena,attacker,target,type,critical=false,speed=1,burst=false){
- if(!arena||!attacker||!target||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
- const ar=attacker.getBoundingClientRect(),tr=target.getBoundingClientRect(),rr=arena.getBoundingClientRect();
- const dir=ar.left<tr.left?1:-1, distance=Math.abs((tr.left+tr.width/2)-(ar.left+ar.width/2));
- const reach=Math.max(0,distance-Math.min(ar.width,tr.width)*.58), push=Math.min(28,rr.width*.065)*(critical?1.4:1), duration=(burst?205:440)/Math.sqrt(speed);
- const x=dir*reach, y=dir*push;
- const dragging=!!attacker.querySelector('.player-drag-pose');
- if(dragging)motion(attacker,[{translate:'0px 0px',offset:0},{translate:`${x*.45}px 0px`,offset:.22},{translate:`${x}px 0px`,offset:.46},{translate:`${x*.75}px 0px`,offset:.65},{translate:'0px 0px',offset:1}],{duration:duration*1.15,easing:'ease-in-out'});
- else motion(attacker,[{translate:'0px 0px',offset:0},{translate:`${x}px -4px`,offset:.18},{translate:`${x}px -4px`,offset:.30},{translate:`${x*.65}px 0px`,offset:.56},{translate:'0px 0px',offset:1}],{duration,easing:'ease-out'});
- motion(target,[{translate:'0px 0px',offset:0},{translate:'0px 0px',offset:.18},{translate:`${y}px -5px`,offset:.30},{translate:`${y}px -5px`,offset:.40},{translate:'0px 0px',offset:1}],{duration,easing:'ease-out'});
- const kind=type==='참격'?'cut':type==='관통'?'stab':'smash';
- const hit=el('div',null,arena,'cinematic-hit distinct-hit '+kind+(critical?' heavy':''));
- hit.style.left=`${tr.left+tr.width*.5-rr.left}px`;hit.style.top=`${tr.top+tr.height*.48-rr.top}px`;hit.style.setProperty('--direction',dir);hit.style.setProperty('--delay',`${duration*.18}ms`);hit.style.setProperty('--fx-time',`${(burst?240:420)/Math.sqrt(speed)}ms`);
- const shapes={cut:'<path class="edge" d="M18 106 Q38 25 145 17 Q73 45 36 119Z"/><path class="core" d="M18 106 Q49 35 145 17"/><path class="trail" d="M10 96 Q45 15 132 12"/>',stab:'<path class="edge" d="M0 70 L116 60 L154 70 L116 80Z"/><path class="core" d="M5 70H154"/><path class="trail" d="M15 57L112 65 M15 83L112 75"/>',smash:'<path class="edge" d="M80 30L91 54L117 43L108 65L143 70L108 81L119 105L91 91L80 120L69 91L41 105L52 81L17 70L52 65L43 43L69 54Z"/><circle class="ring" cx="80" cy="70" r="40"/><circle class="ring outer" cx="80" cy="70" r="57"/><path class="core" d="M80 49V91M59 70H101"/>'};
- hit.innerHTML=`<svg viewBox="0 0 160 140" aria-hidden="true">${shapes[kind]}</svg>`;
- for(let i=0;i<(kind==='smash'?12:kind==='stab'?4:5);i++){const spark=el('i',null,hit,'cinematic-spark');spark.style.setProperty('--angle',`${kind==='stab'?(dir===1?0:180)+(i-1.5)*13:kind==='cut'?(-65+i*18)*dir:i*30}deg`);spark.style.setProperty('--length',`${kind==='stab'?38:18+Math.random()*24}px`);}
- setTimeout(()=>hit.remove(),duration+650);
- const shake=kind==='smash'?6:kind==='stab'?2:3;
- motion(arena,[{transform:'translateX(0)'},{transform:`translateX(${dir*shake*(critical?1.4:1)}px)`},{transform:`translateX(${-dir*shake*.6}px)`},{transform:'translateX(0)'}],{duration:150/Math.sqrt(speed),delay:duration*.18});
+// ============================================================
+// battle.js — 실시간 전투 엔진
+// 공속(rates), 전투 자원·타격·내성·상태이상·스킬 진행·결과 처리, 전투 화면.
+// 제작용 안내: CREATOR_GUIDE.md 참고
+// ============================================================
+
+// 일반 HP/SP 손실의 절반을 전투 시작 자원 비율에 반영.
+function battleStartValue(max, real) {
+    return Math.round(max * (1 - (1 - clamp(real, 0, 100) / 100) / 2));
 }
-function battleImpact(b,u,v,type,critical=false,burst=false){if(view?.battle!==b)return;combatImpact(view.p.actor.closest('.arena'),(u===b.p?view.p:view.q).actor,(v===b.p?view.p:view.q).actor,type,critical,b.speed,burst);}
-function previewBattleImpact(){const d=document.createElement('dialog');d.className='zone-confirm';document.body.append(d);el('h3','전투 타격 연출 미리보기',d);const arena=el('div',null,d,'arena realtime-arena');const p=fighter(arena,false),q=fighter(arena,true);for(const type of ['참격','관통','타격'])for(const reverse of [false,true]){const button=el('button',(reverse?'적':'아군')+' · '+type,d);button.onclick=()=>combatImpact(arena,reverse?q.actor:p.actor,reverse?p.actor:q.actor,type,false);}const close=el('button','닫기',d);close.onclick=()=>d.close();d.addEventListener('close',()=>d.remove(),{once:true});d.showModal();}
-function hurt(b,u,n,kind='physical'){let d=Math.max(0,Math.round(n*(u===b.p?(b.mods?.damageTaken??1):enemyDamageFactor(b))));const absorbed=Math.min(u.shield||0,d);u.shield=(u.shield||0)-absorbed;d-=absorbed;if(b.training&&u===b.q){b.damageTotal=(b.damageTotal||0)+d;(b.damageWindow??=[]).push([b.time,d]);}else u.hp=Math.max(0,u.hp-d);if(u===b.p&&b.thyrsus?.version===2){b.thyrsus.received+=d;if(b.thyrsus.expose&&d){b.thyrsus.expose=false;b.thyrsus.received+=d;}}if(d)fx(b,u,'−'+d,kind);return d}
-function applyKw(b,u,k,power=3){if(!k)return;if(k==='충전'){u.k[k]={power:Math.min(30,(u.k[k]?.power||0)+power),count:0};return;}if(u===b.q)power+=b.mods?.[{'화상':'burn','출혈':'bleed','진동':'tremor'}[k]]||0;const v=u.k[k]||{power:0,count:0};v.power=Math.min(30,v.power+power);v.count=Math.min(8,v.count+2);u.k[k]=v;if(k==='진동'&&v.power>=9){u.stun=1.1*resist(b,u,k);delete u.k[k];blog(b,'진동 폭발 · 경직!');fx(b,u,'경직','stagger')}}
-function consume(u,k){if(u.k[k]&&--u.k[k].count<=0)delete u.k[k]}
-function attack(b,u,v,weaponId,form){const player=u===b.p,e=enemies[b.id],w=form?{...gear[weaponId],type:form.type,kw:form.kw,atk:gear[weaponId].atk*form.mult}:gear[weaponId||b.weapons[0]];if(!form?.subhit)u.attacks++;if(player&&!form?.subhit&&enemyProfile(b)?.before?.(b,enemyState(b))===false)return;if(!form?.subhit&&u.k.출혈){hurt(b,u,u.k.출혈.power*resist(b,u,'출혈'),'bleed');consume(u,'출혈');if(!u.hp)return}let n=player?w.atk*attackBonus(b)*weaponHandling(w,b.stats)*directiveMultiplier(b,weaponId||b.weapons[0]):e.atk*enemyPower(b)*b.attributes.enemy*100/(100+b.defense);let crit=Math.random()<Math.min(.75,(player?b.mods.crit:0)+(u.k.호흡?.power||0)*.05);if(crit)n*=1.6;if(!form?.subhit&&u.k.호흡)consume(u,'호흡');if(player&&e.trait==='guard'&&u.attacks%3===0)n*=.65;if(!player&&e.trait==='rage'&&u.hp<u.max/2)n*=1.5;const type=player?w.type:'타격';if(player)n*=ringMultiplier(b,type);if(!player&&v.thyrsusEvade){v.thyrsusEvade=0;fx(b,v,"회피","stagger");thyrsusGesture(b,"evade");blog(b,"티르소스 · 지령에 따른 회피");return;}if(!player){const guard=chrysoDefend(b);if(guard===0)return;if(guard!==null)n*=guard;}const d=hurt(b,v,n*resist(b,v,type)*(.85+Math.random()*.3),crit?'critical':type==='참격'?'slash':type==='관통'?'pierce':'physical');battleImpact(b,u,v,type,crit,!!form&&(!!b.caduceus?.burst||!!form.burst));blog(b,`${player?'해결사':e.name} · ${crit?'치명타 ':''}${d} 피해`);if(!form?.subhit&&v.k.파열){hurt(b,v,v.k.파열.power*resist(b,v,'파열'),'rupture');consume(v,'파열')}if(!form?.subhit&&v.k.침잠){v.sp=Math.max(0,v.sp-Math.round(v.k.침잠.power*resist(b,v,'침잠')));consume(v,'침잠')}if(v.hp>0)for(const k of player?[w.kw,w.extra]:[e.kw])applyKw(b,selfKeywords.includes(k)?u:v,k,player&&k==='출혈'?(w.bleedPower??3):3);if(player&&d>0&&!form?.subhit){ringOnHit(b);enemyProfile(b)?.normalHit?.(b,enemyState(b));enemyProfile(b)?.hit?.(b,enemyState(b));}if(!player)chainRetaliate(b,d)}
-function resolveBattle(b,result){if(b.done)return;b.done=result;b.paused=true;blog(b,({win:'승리',lose:'패배 · 일반 체력 -25',escape:'도주 · 일반 체력 -5'})[result]);save();if(view?.battle===b)controls(b)}
-function outcome(b){if(b.training){b.p.hp=Math.max(1,b.p.hp);return !!b.done;}if(b.p.hp<=0)resolveBattle(b,'lose');else if(b.q.hp<=0)resolveBattle(b,'win');return !!b.done}
-function step(b,dt){b.time+=dt;enemySkillTick(b);if(outcome(b))return;b.burnClock+=dt;while(b.burnClock>=1){b.burnClock-=1;for(const u of [b.p,b.q])if(u.k.화상){const d=hurt(b,u,u.k.화상.power*resist(b,u,'화상'),'burn');consume(u,'화상');blog(b,`${u===b.p?'아군':'적'} 화상 · ${d} 피해`)}if(outcome(b))return}const bursting=b.weapons.includes('caduceus')&&caduceusBurst(b,dt);const thyrsusBursting=thyrsusSequence(b,dt);chrysoTick(b,dt);if(b.done)return;if(b.p.stun>0)b.p.stun=Math.max(0,b.p.stun-dt);else{for(let i=0;i<b.weapons.length;i++){if(b.weapons[i]==='chrysolyre')continue;if((bursting&&b.weapons[i]==='caduceus')||(thyrsusBursting&&b.weapons[i]==='thyrsus'))continue;b.weaponGauges[i]+=dt*(b.weapons[i]==='caduceus'?caduceusRate(b):rates[b.weapons[i]]||1)*b.mods.speed*enemyPlayerRate(b)*weaponHandling(gear[b.weapons[i]],b.stats);if(b.weaponGauges[i]>=1){b.weaponGauges[i]-=1;if(b.weapons[i]==='caduceus')caduceusNormal(b);else if(b.weapons[i]==='thyrsus')thyrsusAttack(b);else attack(b,b.p,b.q,b.weapons[i]);if(outcome(b))return}}b.p.gauge=Math.max(...b.weaponGauges)}if(b.training&&!b.reactiveTraining){}else if(b.q.stun>0)b.q.stun=Math.max(0,b.q.stun-dt);else if(b.time>=enemyState(b).coolUntil){b.q.gauge+=dt*(enemyRates[b.id]||1)*enemyRate(b);if(b.q.gauge>=1){b.q.gauge-=1;attack(b,b.q,b.p);if(outcome(b))return}}autoSkills(b);if(!b.training&&b.time>=180)resolveBattle(b,'escape')}
-function tick(now){frame=0;const b=s.battle;if(!b||b.done||b.paused||document.hidden){last=0;return}const dt=last?Math.min(.1,(now-last)/1000)*b.speed:0;last=now;let remain=dt;while(remain>0&&!b.done){const d=Math.min(.025,remain);step(b,d);remain-=d}updateBattle(b);if(now-lastSave>1000){save();lastSave=now}if(!b.done&&!b.paused)frame=requestAnimationFrame(tick)}
-function schedule(){cancelAnimationFrame(frame);frame=0;last=0;if(s.battle&&!s.battle.done&&!s.battle.paused&&!document.hidden)frame=requestAnimationFrame(tick)}
-document.addEventListener('visibilitychange',()=>{save();schedule()});
-function closeBattle(){const b=s.battle;if(!b?.done)return;if(b.training){s.battle=null;render();return;}const c=b.choice;s.battle=null;if(b.done==='win'){line(enemies[b.id].name+'을(를) 제압했다.');effect(c.fx);if(c.result)line(c.result);if(c.next&&!s.ending)start(c.next,true);else finish()}else{effect({hp:b.done==='lose'?-25:-5});effect(c.failFx);line(b.done==='lose'?'전투에서 패배했다. 부상을 입고 현장을 벗어났다.':'전투에서 도주했다.');finish()}check();page='story';save();render()}
-function fighter(parent,enemy,id){const wrap=el('div',null,parent,'combatant '+(enemy?'enemy':'player'));const actor=el('div',null,wrap,'actor');actor.innerHTML=enemy?enemySprite(id||'thug'):currentPlayerSprite();const effects=el('div',null,wrap,'effects');return {actor,effects}}
-function meter(parent,label,cls){const row=el('div',null,parent,'meter-label');el('span',label,row);const text=el('span','',row);const track=el('div',null,parent,'meter '+cls);const fill=el('div',null,track);return {text,fill}}
-function side(parent,name,sub,enemy,weapons=[]){const box=el('div',null,parent,'combat-card');el('strong',name,box);el('div',sub,box,'muted');return {hp:meter(box,'전투 체력',enemy?'red':'green'),sp:meter(box,'정신력','blue'),gauge:enemy?meter(box,'공격 준비','gold'):null,weaponMeters:enemy?[]:weapons.map((id,i)=>meter(box,'공격 준비 · '+(weapons.length>1?`${i+1}. `:'')+gear[id].name,'gold')),kw:el('div',null,box,'status-chips')}}
-function controls(b){const c=view.controls;c.replaceChildren();const button=(t,fn,active=false)=>{const x=el('button',t,c,active?'current':'');x.onclick=()=>{fn();save();if(s.battle===b){controls(b);updateBattle(b);schedule()}}};if(b.done){button('결과 확인 · 이야기로 돌아가기',closeBattle);return}button(b.paused?'재개':'일시정지',()=>b.paused=!b.paused);button('속도 ×'+b.speed,()=>b.speed=b.speed===1?2:b.speed===2?4:1);button(b.training?'테스트 종료':'도주',()=>resolveBattle(b,'escape'))}
-function updateBattle(b){if(view?.battle!==b)return;updateEnemySkills(b);updateSkills(b);updateCaduceus(b);updateThyrsus(b);updateChryso(b);if(b.training&&view.dps){const a=b.damageWindow??=[];while(a.length&&a[0][0]<=b.time-10)a.shift();view.dps.textContent=`최근 10초 DPS ${(a.reduce((n,x)=>n+x[1],0)/Math.max(.001,Math.min(10,b.time))).toFixed(1)} · 전체 DPS ${((b.damageTotal||0)/Math.max(.001,b.time)).toFixed(1)} · 누적 ${(b.damageTotal||0).toLocaleString()} 피해`;}view.clock.textContent=`${b.time.toFixed(1)}초 · ${b.done?({win:'승리',lose:'패배',escape:'도주'})[b.done]:b.paused?'정지':'실시간 전투'}`;for(const [u,v,rate] of [[b.p,view.p,b.weapons.reduce((n,id)=>n+(id==='caduceus'?caduceusRate(b):rates[id]||1)*weaponHandling(gear[id],b.stats),0)*b.mods.speed],[b.q,view.q,enemyRates[b.id]||1]]){for(const [m,n,max,t] of [[v.hp,u.hp,u.max,`${u.hp} / ${u.max}${u.shield?" + 보호막 "+u.shield:""}`],[v.sp,u.sp,u.spMax,`${u.sp} / ${u.spMax}`],...(v.gauge?[[v.gauge,u.gauge,1,u.stun>0?'경직':`${(rate*enemyRate(b)).toFixed(1)}회/초`]]:[])]){m.fill.style.width=`${Math.min(100,Math.max(0,n/max*100))}%`;m.text.textContent=t}if(u===b.p)v.weaponMeters.forEach((m,i)=>{const id=b.weapons[i],r=(id==='caduceus'?caduceusRate(b):rates[id]||1)*b.mods.speed*enemyPlayerRate(b)*weaponHandling(gear[id],b.stats);const g=clamp(b.weaponGauges[i]||0,0,1);m.fill.style.width=`${g*100}%`;m.text.textContent=u.stun>0?'경직':id==='chrysolyre'?'악보 진행':`${Math.max(0,(1-g)/Math.max(.001,r)).toFixed(2)}초`;});const status=Object.entries(u.k).map(([k,x])=>k==='충전'?`충전 ${x.power}/30`:`${k} ${x.power}/${x.count}`).join(' · ')||'상태 이상 없음';if(v.kw.textContent!==status)v.kw.textContent=status;v.actor.classList.toggle('burning',!!u.k.화상);v.actor.classList.toggle('fallen',u.hp<=0)}}
-function renderBattle(){let root=$('battle-overlay');if(!s.battle){cancelAnimationFrame(frame);root?.remove();view=null;return}if(s.battle.version!==9){const old=s.battle,b=newBattle(old.choice);if(old.p&&old.q){for(const k of ['p','q']){b[k].hp=clamp(Math.round(old[k].hp/Math.max(1,old[k].max||b[k].max)*b[k].max),0,b[k].max);b[k].sp=clamp(old[k].sp,0,b[k].spMax);b[k].k=old[k].k||{}}}b.done=old.done||null;b.paused=true;b.logs=old.logs||[];s.battle=b}const b=s.battle,e=enemies[b.id];if(view?.battle===b&&root){updateBattle(b);return}root?.remove();root=el('div',null,document.body,'battle-overlay');root.id='battle-overlay';root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');const panel=el('div',null,root,'battle-panel realtime');const head=el('div',null,panel,'battle-head');el('strong','COMBAT / 교전',head);const clock=el('span','',head);const sides=el('div',null,panel,'battle-sides');const p=side(sides,s.life.name,b.weapons.map(id=>gear[id].name).join(" / ")+(b.chainCounter?" · 의리사슬 방어":""),false,b.weapons),q=side(sides,e.name,Object.entries(e.res||{}).map(([k,v])=>`${k} ×${v}`).join(' · ')||'일반',true);const arena=el('div',null,panel,'arena realtime-arena');Object.assign(p,fighter(arena,false));Object.assign(q,fighter(arena,true,b.id));const log=el('div',null,panel,'battle-log');for(const t of b.logs.slice(-60))el('div',t,log);const c=el('div',null,panel,'battle-controls');view={battle:b,p,q,clock,log,controls:c,enemySkills:enemySkillPanel(b,panel),skills:skillPanel(b,panel),oracle:caduceusPanel(b,panel),thyrsus:thyrsusPanel(b,panel),chryso:chrysoPanel(b,panel),dps:b.training?el('div','',panel,'training-dps'):null};if(view.thyrsus)p.actor.parentNode.append(view.thyrsus.bubble);controls(b);updateBattle(b);schedule()}
+
+gear.unarmed = {name: '맨손', atk: 2, type: '타격'};
+const selfKeywords = ['호흡', '충전'];
+// 무기 ID별 초당 공격 횟수. 새 상점 무기의 marketWeaponRates를 이 선언에서 복사한다.
+const rates = {
+    ...marketWeaponRates,
+    chrysolyre: 1.39,
+    thyrsus: 1.2,
+    syncBlade: 1.05,
+    neuralKnife: 1.8,
+    impactCannon: .45,
+    powerBlade: .9,
+    bioBlade: 1.2,
+    knife: 1.6,
+    blade: 1,
+    hammer: .6,
+    fire: 1.1,
+    shock: 1.2,
+    rapier: 1.8,
+    mind: .9
+};
+Object.assign(gear.hammer, {atk: 22});
+Object.assign(gear.rapier, {atk: 10});
+Object.assign(gear.mind, {atk: 12});
+
+// 전투 참가자의 HP/SP/키워드/게이지 객체를 만든다.
+function unit(hp, sp) {
+    return {hp, max: hp, sp, k: {}, gauge: 0, stun: 0, attacks: 0}
+}
+
+// 적 ID로 새 전투 시작. 장비·최종 밸런스·전투 능력치와 전용 스킬 초기화.
+function newBattle(c) {
+    syncBalance();
+    const e = enemies[c.battle];
+    const b = {
+        version: 9,
+        id: c.battle,
+        choice: c,
+        p: unit(battleStartValue(statEffects().hp, s.hp), battleStartValue(statEffects().sp, s.sp)),
+        q: unit(e.hp, 100),
+        speed: 1,
+        paused: false,
+        logs: [],
+        done: null,
+        time: 0,
+        burnClock: 0
+    };
+    b.stats = totalStats();
+    b.attributes = statEffects();
+    b.p.max = b.attributes.hp;
+    b.p.spMax = b.attributes.sp;
+    b.q.spMax = 100;
+    initSkills(b);
+    b.mods.speed *= b.attributes.speed;
+    b.weapons = weaponIds();
+    if (!b.weapons.length) b.weapons = ["unarmed"];
+    b.weaponGauges = b.weapons.map(() => 0);
+    b.defense = defense();
+    b.ringArt = ringCombat();
+    b.chainCounter = chainGuard() ? chainProfile().counter: 0;
+    if (b.weapons.includes("thyrsus")) thyrsusState(b);
+    if (b.weapons.includes("chrysolyre")) chrysoState(b);
+    return b
+}
+
+let frame = 0, last = 0, lastSave = 0, view = null;
+
+function blog(b, t) {
+    b.logs.push(t);
+    if (b.logs.length > 80) b.logs.shift();
+    if (view?.battle === b) {
+        const l = el('div', t, view.log);
+        while (view.log.children.length > 60) view.log.firstChild.remove();
+        view.log.scrollTop = view.log.scrollHeight
+    }
+}
+
+// 피해 유형 또는 상태이상의 대상 내성 배율(기본 1).
+function resist(b, u, k) {
+    return u === b.q ? (enemies[b.id].res?.[k] ?? 1):(b.mods?.res[k] ?? 1)
+}
+
+function fx(b, u, n, kind) {
+    if (view?.battle !== b) return;
+    const side = u === b.p ? view.p: view.q;
+    const node = el('span', String(n), side.effects, 'damage-float ' + kind);
+    node.style.setProperty('--drift', `${Math.random()*44-22}px`);
+    node.addEventListener('animationend',() => node.remove(), {once: true});
+    side.actor.classList.remove('hit-flash');
+    void side.actor.offsetWidth;
+    side.actor.classList.add('hit-flash');
+    const spark = el('i', null, side.effects, 'impact ' + kind);
+    spark.addEventListener('animationend',() => spark.remove(), {once: true})
+}
+
+// Visual-only choreography. Never changes combat clocks or damage.
+const motionAnimations = new WeakMap();
+
+function motion(node, frames, options) {
+    if (!node?.animate) return;
+    motionAnimations.get(node)?.cancel();
+    const a = node.animate(frames, options);
+    motionAnimations.set(node, a);
+    return a;
+}
+
+function combatImpact(arena, attacker, target, type, critical = false, speed = 1, burst = false) {
+    if (!arena || !attacker || !target || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const ar = attacker.getBoundingClientRect(), tr = target.getBoundingClientRect(), rr = arena.getBoundingClientRect();
+    const dir = ar.left < tr.left ? 1: -1, distance = Math.abs((tr.left + tr.width / 2) - (ar.left + ar.width / 2));
+    const reach = Math.max(0, distance - Math.min(ar.width, tr.width) * .58), push = Math.min(28, rr.width * .065) * (critical ? 1.4: 1), duration = (burst ? 205: 440) / Math.sqrt(speed);
+    const x = dir * reach, y = dir * push;
+    const dragging = !!attacker.querySelector('.player-drag-pose');
+    if (dragging) motion(
+        attacker,
+        [
+            {translate: '0px 0px', offset: 0},
+            {translate: `${x*.45}px 0px`, offset: .22},
+            {translate: `${x}px 0px`, offset: .46},
+            {translate: `${x*.75}px 0px`, offset: .65},
+            {translate: '0px 0px', offset: 1}
+        ],
+        {duration: duration * 1.15, easing: 'ease-in-out'}
+    );
+    else motion(
+        attacker,
+        [
+            {translate: '0px 0px', offset: 0},
+            {translate: `${x}px -4px`, offset: .18},
+            {translate: `${x}px -4px`, offset: .30},
+            {translate: `${x*.65}px 0px`, offset: .56},
+            {translate: '0px 0px', offset: 1}
+        ],
+        {duration, easing: 'ease-out'}
+    );
+    motion(
+        target,
+        [
+            {translate: '0px 0px', offset: 0},
+            {translate: '0px 0px', offset: .18},
+            {translate: `${y}px -5px`, offset: .30},
+            {translate: `${y}px -5px`, offset: .40},
+            {translate: '0px 0px', offset: 1}
+        ],
+        {duration, easing: 'ease-out'}
+    );
+    const kind = type === '참격' ? 'cut': type === '관통' ? 'stab': 'smash';
+    const hit = el('div', null, arena, 'cinematic-hit distinct-hit ' + kind + (critical ? ' heavy': ''));
+    hit.style.left = `${tr.left+tr.width*.5-rr.left}px`;
+    hit.style.top = `${tr.top+tr.height*.48-rr.top}px`;
+    hit.style.setProperty('--direction', dir);
+    hit.style.setProperty('--delay', `${duration*.18}ms`);
+    hit.style.setProperty('--fx-time', `${(burst?240:420)/Math.sqrt(speed)}ms`);
+    const shapes = {
+        cut: '<path class="edge" d="M18 106 Q38 25 145 17 Q73 45 36 119Z"/><path class="core" d="M18 106 Q49 35 145 17"/><path class="trail" d="M10 96 Q45 15 132 12"/>',
+        stab: '<path class="edge" d="M0 70 L116 60 L154 70 L116 80Z"/><path class="core" d="M5 70H154"/><path class="trail" d="M15 57L112 65 M15 83L112 75"/>',
+        smash: '<path class="edge" d="M80 30L91 54L117 43L108 65L143 70L108 81L119 105L91 91L80 120L69 91L41 105L52 81L17 70L52 65L43 43L69 54Z"/><circle class="ring" cx="80" cy="70" r="40"/><circle class="ring outer" cx="80" cy="70" r="57"/><path class="core" d="M80 49V91M59 70H101"/>'
+    };
+    hit.innerHTML = `<svg viewBox="0 0 160 140" aria-hidden="true">${shapes[kind]}</svg>`;
+    for (let i = 0; i < (kind === 'smash' ? 12: kind === 'stab' ? 4: 5); i++) {
+        const spark = el('i', null, hit, 'cinematic-spark');
+        spark.style.setProperty('--angle', `${kind==='stab'?(dir===1?0:180)+(i-1.5)*13:kind==='cut'?(-65+i*18)*dir:i*30}deg`);
+        spark.style.setProperty('--length', `${kind==='stab'?38:18+Math.random()*24}px`);
+    }
+    setTimeout(() => hit.remove(), duration + 650);
+    const shake = kind === 'smash' ? 6: kind === 'stab' ? 2: 3;
+    motion(
+        arena,
+        [
+            {transform: 'translateX(0)'},
+            {transform: `translateX(${dir*shake*(critical?1.4:1)}px)`},
+            {transform: `translateX(${-dir*shake*.6}px)`},
+            {transform: 'translateX(0)'}
+        ],
+        {duration: 150 / Math.sqrt(speed), delay: duration * .18}
+    );
+}
+
+function battleImpact(b, u, v, type, critical = false, burst = false) {
+    if (view?.battle !== b) return;
+    combatImpact(view.p.actor.closest('.arena'),(u === b.p ? view.p: view.q).actor,(v === b.p ? view.p: view.q).actor, type, critical, b.speed, burst);
+}
+
+function previewBattleImpact() {
+    const d = document.createElement('dialog');
+    d.className = 'zone-confirm';
+    document.body.append(d);
+    el('h3', '전투 타격 연출 미리보기', d);
+    const arena = el('div', null, d, 'arena realtime-arena');
+    const p = fighter(arena, false), q = fighter(arena, true);
+    for (const type of ['참격', '관통', '타격']) for (const reverse of [false, true]) {
+        const button = el('button',(reverse ? '적': '아군') + ' · ' + type, d);
+        button.onclick = () => combatImpact(arena, reverse ? q.actor: p.actor, reverse ? p.actor: q.actor, type, false);
+    }
+    const close = el('button', '닫기', d);
+    close.onclick = () => d.close();
+    d.addEventListener('close',() => d.remove(), {once: true});
+    d.showModal();
+}
+
+// 보호막·피해 감소 등을 적용한 실제 전투 피해.
+function hurt(b, u, n, kind = 'physical') {
+    let d = Math.max(0, Math.round(n * (u === b.p ? (b.mods?.damageTaken ?? 1): enemyDamageFactor(b))));
+    const absorbed = Math.min(u.shield || 0, d);
+    u.shield = (u.shield || 0) - absorbed;
+    d -= absorbed;
+    if (b.training && u === b.q) {
+        b.damageTotal = (b.damageTotal || 0) + d;
+        (b.damageWindow ??= []).push([b.time, d]);
+    } else u.hp = Math.max(0, u.hp - d);
+    if (u === b.p && b.thyrsus?.version === 2) {
+        b.thyrsus.received += d;
+        if (b.thyrsus.expose && d) {
+            b.thyrsus.expose = false;
+            b.thyrsus.received += d;
+        }
+    }
+    if (d) fx(b, u, '−' + d, kind);
+    return d
+}
+
+// 출혈/화상/진동 등 키워드를 부여한다.
+function applyKw(b, u, k, power = 3) {
+    if (!k) return;
+    if (k === '충전') {
+        u.k[k] = {power: Math.min(30,(u.k[k]?.power || 0) + power), count: 0};
+        return;
+    }
+    if (u === b.q) power += b.mods?.[{'화상': 'burn', '출혈': 'bleed', '진동': 'tremor'}[k]] || 0;
+    const v = u.k[k] || {power: 0, count: 0};
+    v.power = Math.min(30, v.power + power);
+    v.count = Math.min(8, v.count + 2);
+    u.k[k] = v;
+    if (k === '진동' && v.power >= 9) {
+        u.stun = 1.1 * resist(b, u, k);
+        delete u.k[k];
+        blog(b, '진동 폭발 · 경직!');
+        fx(b, u, '경직', 'stagger')
+    }
+}
+
+// 키워드 스택 소모.
+function consume(u, k) {
+    if (u.k[k] &&-- u.k[k].count <= 0) delete u.k[k]
+}
+
+// 기본 공격: 무기 공격력, 배율, 내성 및 키워드 처리.
+function attack(b, u, v, weaponId, form) {
+    const player = u === b.p, e = enemies[b.id], w = form ? {
+        ...gear[weaponId],
+        type: form.type,
+        kw: form.kw,
+        atk: gear[weaponId].atk * form.mult
+    }: gear[weaponId || b.weapons[0]];
+    if (!form?.subhit) u.attacks++;
+    if (player && !form?.subhit && enemyProfile(b)?.before?.(b, enemyState(b)) === false) return;
+    if (!form?.subhit && u.k.출혈) {
+        hurt(b, u, u.k.출혈.power * resist(b, u, '출혈'), 'bleed');
+        consume(u, '출혈');
+        if (!u.hp) return
+    }
+    let n = player ? w.atk * attackBonus(b) * weaponHandling(w, b.stats) * directiveMultiplier(b, weaponId || b.weapons[0]): e.atk * enemyPower(b) * b.attributes.enemy * 100 / (100 + b.defense);
+    let crit = Math.random() < Math.min(.75,(player ? b.mods.crit: 0) + (u.k.호흡?.power || 0) * .05);
+    if (crit) n *= 1.6;
+    if (!form?.subhit && u.k.호흡) consume(u, '호흡');
+    if (player && e.trait === 'guard' && u.attacks % 3 === 0) n *= .65;
+    if (!player && e.trait === 'rage' && u.hp < u.max / 2) n *= 1.5;
+    const type = player ? w.type: '타격';
+    if (player) n *= ringMultiplier(b, type);
+    if (!player && v.thyrsusEvade) {
+        v.thyrsusEvade = 0;
+        fx(b, v, "회피", "stagger");
+        thyrsusGesture(b, "evade");
+        blog(b, "티르소스 · 지령에 따른 회피");
+        return;
+    }
+    if (!player) {
+        const guard = chrysoDefend(b);
+        if (guard === 0) return;
+        if (guard !== null) n *= guard;
+    }
+    const d = hurt(b, v, n * resist(b, v, type) * (.85 + Math.random() * .3), crit ? 'critical': type === '참격' ? 'slash': type === '관통' ? 'pierce': 'physical');
+    battleImpact(b, u, v, type, crit, !!form && (!!b.caduceus?.burst || !!form.burst));
+    blog(b, `${player?'해결사':e.name} · ${crit?'치명타 ':''}${d} 피해`);
+    if (!form?.subhit && v.k.파열) {
+        hurt(b, v, v.k.파열.power * resist(b, v, '파열'), 'rupture');
+        consume(v, '파열')
+    }
+    if (!form?.subhit && v.k.침잠) {
+        v.sp = Math.max(0, v.sp - Math.round(v.k.침잠.power * resist(b, v, '침잠')));
+        consume(v, '침잠')
+    }
+    if (v.hp > 0) for (const k of player ? [w.kw, w.extra]: [e.kw]) applyKw(b, selfKeywords.includes(k) ? u: v, k, player && k === '출혈' ? (w.bleedPower ?? 3): 3);
+    if (player && d > 0 && !form?.subhit) {
+        ringOnHit(b);
+        enemyProfile(b)?.normalHit?.(b, enemyState(b));
+        enemyProfile(b)?.hit?.(b, enemyState(b));
+    }
+    if (!player) chainRetaliate(b, d)
+}
+
+// 승리/패배/도주 상태 기록 및 결과 버튼 갱신.
+function resolveBattle(b, result) {
+    if (b.done) return;
+    b.done = result;
+    b.paused = true;
+    blog(b,({win: '승리', lose: '패배 · 일반 체력 -25', escape: '도주 · 일반 체력 -5'})[result]);
+    save();
+    if (view?.battle === b) controls(b)
+}
+
+function outcome(b) {
+    if (b.training) {
+        b.p.hp = Math.max(1, b.p.hp);
+        return !!b.done;
+    }
+    if (b.p.hp <= 0) resolveBattle(b, 'lose');
+    else if (b.q.hp <= 0) resolveBattle(b, 'win');
+    return !!b.done
+}
+
+// 전투 시간 단위 갱신. 키워드·적 스킬·공격 게이지·전용 스킬 진행.
+function step(b, dt) {
+    b.time += dt;
+    enemySkillTick(b);
+    if (outcome(b)) return;
+    b.burnClock += dt;
+    while (b.burnClock >= 1) {
+        b.burnClock -= 1;
+        for (const u of [b.p, b.q]) if (u.k.화상) {
+            const d = hurt(b, u, u.k.화상.power * resist(b, u, '화상'), 'burn');
+            consume(u, '화상');
+            blog(b, `${u===b.p?'아군':'적'} 화상 · ${d} 피해`)
+        }
+        if (outcome(b)) return
+    }
+    const bursting = b.weapons.includes('caduceus') && caduceusBurst(b, dt);
+    const thyrsusBursting = thyrsusSequence(b, dt);
+    chrysoTick(b, dt);
+    if (b.done) return;
+    if (b.p.stun > 0) b.p.stun = Math.max(0, b.p.stun - dt);
+    else {
+        for (let i = 0; i < b.weapons.length; i++) {
+            if (b.weapons[i] === 'chrysolyre') continue;
+            if ((bursting && b.weapons[i] === 'caduceus') || (thyrsusBursting && b.weapons[i] === 'thyrsus')) continue;
+            b.weaponGauges[i] += dt * (b.weapons[i] === 'caduceus' ? caduceusRate(b): rates[b.weapons[i]] || 1) * b.mods.speed * enemyPlayerRate(b) * weaponHandling(gear[b.weapons[i]], b.stats);
+            if (b.weaponGauges[i] >= 1) {
+                b.weaponGauges[i] -= 1;
+                if (b.weapons[i] === 'caduceus') caduceusNormal(b);
+                else if (b.weapons[i] === 'thyrsus') thyrsusAttack(b);
+                else attack(b, b.p, b.q, b.weapons[i]);
+                if (outcome(b)) return
+            }
+        }
+        b.p.gauge = Math.max(...b.weaponGauges)
+    }
+    if (b.training && !b.reactiveTraining) {} else if (b.q.stun > 0) b.q.stun = Math.max(0, b.q.stun - dt);
+    else if (b.time >= enemyState(b).coolUntil) {
+        b.q.gauge += dt * (enemyRates[b.id] || 1) * enemyRate(b);
+        if (b.q.gauge >= 1) {
+            b.q.gauge -= 1;
+            attack(b, b.q, b.p);
+            if (outcome(b)) return
+        }
+    }
+    autoSkills(b);
+    if (!b.training && b.time >= 180) resolveBattle(b, 'escape')
+}
+
+function tick(now) {
+    frame = 0;
+    const b = s.battle;
+    if (!b || b.done || b.paused || document.hidden) {
+        last = 0;
+        return
+    }
+    const dt = last ? Math.min(.1,(now - last) / 1000) * b.speed: 0;
+    last = now;
+    let remain = dt;
+    while (remain > 0 && !b.done) {
+        const d = Math.min(.025, remain);
+        step(b, d);
+        remain -= d
+    }
+    updateBattle(b);
+    if (now - lastSave > 1000) {
+        save();
+        lastSave = now
+    }
+    if (!b.done && !b.paused) frame = requestAnimationFrame(tick)
+}
+
+function schedule() {
+    cancelAnimationFrame(frame);
+    frame = 0;
+    last = 0;
+    if (s.battle && !s.battle.done && !s.battle.paused && !document.hidden) frame = requestAnimationFrame(tick)
+}
+
+document.addEventListener('visibilitychange',() => {
+    save();
+    schedule()
+});
+
+// 전투 종료 처리. 승리 시 선택지 fx/result/next 적용, 패배·도주는 일반 HP 등에 반영.
+function closeBattle() {
+    const b = s.battle;
+    if (!b?.done) return;
+    if (b.training) {
+        s.battle = null;
+        render();
+        return;
+    }
+    const c = b.choice;
+    s.battle = null;
+    if (b.done === 'win') {
+        line(enemies[b.id].name + '을(를) 제압했다.');
+        effect(c.fx);
+        if (c.result) line(c.result);
+        if (c.next && !s.ending) start(c.next, true);
+        else finish()
+    } else {
+        effect({hp: b.done === 'lose' ? -25: -5});
+        effect(c.failFx);
+        line(b.done === 'lose' ? '전투에서 패배했다. 부상을 입고 현장을 벗어났다.': '전투에서 도주했다.');
+        finish()
+    }
+    check();
+    page = 'story';
+    save();
+    render()
+}
+
+function fighter(parent, enemy, id) {
+    const wrap = el('div', null, parent, 'combatant ' + (enemy ? 'enemy': 'player'));
+    const actor = el('div', null, wrap, 'actor');
+    actor.innerHTML = enemy ? enemySprite(id || 'thug'): currentPlayerSprite();
+    const effects = el('div', null, wrap, 'effects');
+    return {actor, effects}
+}
+
+function meter(parent, label, cls) {
+    const row = el('div', null, parent, 'meter-label');
+    el('span', label, row);
+    const text = el('span', '', row);
+    const track = el('div', null, parent, 'meter ' + cls);
+    const fill = el('div', null, track);
+    return {text, fill}
+}
+
+function side(parent, name, sub, enemy, weapons = []) {
+    const box = el('div', null, parent, 'combat-card');
+    el('strong', name, box);
+    el('div', sub, box, 'muted');
+    return {
+        hp: meter(box, '전투 체력', enemy ? 'red': 'green'),
+        sp: meter(box, '정신력', 'blue'),
+        gauge: enemy ? meter(box, '공격 준비', 'gold'): null,
+        weaponMeters: enemy ? []: weapons.map((id, i) => meter(box, '공격 준비 · ' + (weapons.length > 1 ? `${i+1}. `: '') + gear[id].name, 'gold')),
+        kw: el('div', null, box, 'status-chips')
+    }
+}
+
+function controls(b) {
+    const c = view.controls;
+    c.replaceChildren();
+    const button = (t, fn, active = false) => {
+        const x = el('button', t, c, active ? 'current': '');
+        x.onclick = () => {
+            fn();
+            save();
+            if (s.battle === b) {
+                controls(b);
+                updateBattle(b);
+                schedule()
+            }
+        }
+    };
+    if (b.done) {
+        button('결과 확인 · 이야기로 돌아가기', closeBattle);
+        return
+    }
+    button(b.paused ? '재개': '일시정지',() => b.paused = !b.paused);
+    button('속도 ×' + b.speed,() => b.speed = b.speed === 1 ? 2: b.speed === 2 ? 4: 1);
+    button(b.training ? '테스트 종료': '도주',() => resolveBattle(b, 'escape'))
+}
+
+function updateBattle(b) {
+    if (view?.battle !== b) return;
+    updateEnemySkills(b);
+    updateSkills(b);
+    updateCaduceus(b);
+    updateThyrsus(b);
+    updateChryso(b);
+    if (b.training && view.dps) {
+        const a = b.damageWindow ??= [];
+        while (a.length && a[0][0] <= b.time - 10) a.shift();
+        view.dps.textContent = `최근 10초 DPS ${(a.reduce((n,x)=>n+x[1],0)/Math.max(.001,Math.min(10,b.time))).toFixed(1)} · 전체 DPS ${((b.damageTotal||0)/Math.max(.001,b.time)).toFixed(1)} · 누적 ${(b.damageTotal||0).toLocaleString()} 피해`;
+    }
+    view.clock.textContent = `${b.time.toFixed(1)}초 · ${b.done?({win:'승리',lose:'패배',escape:'도주'})[b.done]:b.paused?'정지':'실시간 전투'}`;
+    for (const[u, v, rate] of [
+        [
+            b.p,
+            view.p,
+            b.weapons.reduce((n, id) => n + (id === 'caduceus' ? caduceusRate(b): rates[id] || 1) * weaponHandling(gear[id], b.stats), 0) * b.mods.speed
+        ],
+        [b.q, view.q, enemyRates[b.id] || 1]
+    ]) {
+        for (const[m, n, max, t] of [
+            [v.hp, u.hp, u.max, `${u.hp} / ${u.max}${u.shield?" + 보호막 "+u.shield:""}`],
+            [v.sp, u.sp, u.spMax, `${u.sp} / ${u.spMax}`],
+            ...(v.gauge ? [[v.gauge, u.gauge, 1, u.stun > 0 ? '경직': `${(rate*enemyRate(b)).toFixed(1)}회/초`]]: [])
+        ]) {
+            m.fill.style.width = `${Math.min(100,Math.max(0,n/max*100))}%`;
+            m.text.textContent = t
+        }
+        if (u === b.p) v.weaponMeters.forEach((m, i) => {
+            const id = b.weapons[i], r = (id === 'caduceus' ? caduceusRate(b): rates[id] || 1) * b.mods.speed * enemyPlayerRate(b) * weaponHandling(gear[id], b.stats);
+            const g = clamp(b.weaponGauges[i] || 0, 0, 1);
+            m.fill.style.width = `${g*100}%`;
+            m.text.textContent = u.stun > 0 ? '경직': id === 'chrysolyre' ? '악보 진행': `${Math.max(0,(1-g)/Math.max(.001,r)).toFixed(2)}초`;
+        });
+        const status = Object.entries(u.k).map(([k, x]) => k === '충전' ? `충전 ${x.power}/30`: `${k} ${x.power}/${x.count}`).join(' · ') || '상태 이상 없음';
+        if (v.kw.textContent !== status) v.kw.textContent = status;
+        v.actor.classList.toggle('burning', !!u.k.화상);
+        v.actor.classList.toggle('fallen', u.hp <= 0)
+    }
+}
+
+// 전투 모달과 HUD, 스킬 버튼, 전투 반복 실행 구성.
+function renderBattle() {
+    let root = $('battle-overlay');
+    if (!s.battle) {
+        cancelAnimationFrame(frame);
+        root?.remove();
+        view = null;
+        return
+    }
+    if (s.battle.version !== 9) {
+        const old = s.battle, b = newBattle(old.choice);
+        if (old.p && old.q) {
+            for (const k of ['p', 'q']) {
+                b[k].hp = clamp(Math.round(old[k].hp / Math.max(1, old[k].max || b[k].max) * b[k].max), 0, b[k].max);
+                b[k].sp = clamp(old[k].sp, 0, b[k].spMax);
+                b[k].k = old[k].k || {}
+            }
+        }
+        b.done = old.done || null;
+        b.paused = true;
+        b.logs = old.logs || [];
+        s.battle = b
+    }
+    const b = s.battle, e = enemies[b.id];
+    if (view?.battle === b && root) {
+        updateBattle(b);
+        return
+    }
+    root?.remove();
+    root = el('div', null, document.body, 'battle-overlay');
+    root.id = 'battle-overlay';
+    root.setAttribute('role', 'dialog');
+    root.setAttribute('aria-modal', 'true');
+    const panel = el('div', null, root, 'battle-panel realtime');
+    const head = el('div', null, panel, 'battle-head');
+    el('strong', 'COMBAT / 교전', head);
+    const clock = el('span', '', head);
+    const sides = el('div', null, panel, 'battle-sides');
+    const p = side(sides, s.life.name, b.weapons.map(id => gear[id].name).join(" / ") + (b.chainCounter ? " · 의리사슬 방어": ""), false, b.weapons), q = side(sides, e.name, Object.entries(e.res || {}).map(([k, v]) => `${k} ×${v}`).join(' · ') || '일반', true);
+    const arena = el('div', null, panel, 'arena realtime-arena');
+    Object.assign(p, fighter(arena, false));
+    Object.assign(q, fighter(arena, true, b.id));
+    const log = el('div', null, panel, 'battle-log');
+    for (const t of b.logs.slice(-60)) el('div', t, log);
+    const c = el('div', null, panel, 'battle-controls');
+    view = {
+        battle: b,
+        p,
+        q,
+        clock,
+        log,
+        controls: c,
+        enemySkills: enemySkillPanel(b, panel),
+        skills: skillPanel(b, panel),
+        oracle: caduceusPanel(b, panel),
+        thyrsus: thyrsusPanel(b, panel),
+        chryso: chrysoPanel(b, panel),
+        dps: b.training ? el('div', '', panel, 'training-dps'): null
+    };
+    if (view.thyrsus) p.actor.parentNode.append(view.thyrsus.bubble);
+    controls(b);
+    updateBattle(b);
+    schedule()
+}
+
 render();
