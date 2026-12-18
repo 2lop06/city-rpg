@@ -17,7 +17,10 @@ gear.customWorkshopSword = {
     slot: 'weapon',
     atk: 16,                              // 기본 1회 공격력
     type: '참격',                         // 참격 / 관통 / 타격
-    kw: '출혈',                           // 기본 공격 시 부여(없으면 이 줄 삭제)
+    keywordRules: [                       // 명중할 때 순서대로 부여, 없으면 생략
+        {keyword: '출혈', power: 2, count: 1},
+        {keyword: '파열', power: 3, count: 1, every: 3, chance: 50}
+    ],
     placements: [['right'], ['left']],    // 오른손 또는 왼손에 하나씩
     requirements: {str: 6},               // 요구 능력치(생략 가능)
     description: '빛을 받아 날이 희미하게 번뜩이는 장검.',
@@ -31,7 +34,7 @@ gear.customWorkshopSword = {
         8,                               // 쿨다운(초), 최초에도 8초 대기
         'auto',                          // auto(자동), manual(수동), conditional(조건부)
         '참격 22 피해 및 출혈 4',
-        {damage: 22, type: '참격', kw: '출혈', power: 4}
+        {damage: 22, type: '참격', keywordRules: [{keyword:'출혈', power:4, count:2}]}
     )
 };
 marketWeaponRates.customWorkshopSword = 1.1;  // 초당 공격 횟수(1.1회/초)
@@ -46,7 +49,7 @@ gear.customGreatSword = {
     slot: 'weapon',
     atk: 42,
     type: '참격',
-    kw: '출혈',
+    keywordRules: [{keyword:'출혈', power:5, count:2}],
     placements: [['right', 'left']],    // 두 손을 동시에 점유
     description: '두 손으로 들도록 설계된 무거운 장검.'
 };
@@ -109,7 +112,7 @@ enemies.customGuard = {
     name: '폐창고의 경비원',
     hp: 160,
     atk: 10,
-    kw: '진동',
+    keywordRules: [{keyword:'진동',power:3,count:1},{burst:true,every:3}],
     res: {'참격': 0.8, '타격': 1.2}      // 0.8배 피해 / 1.2배 피해
 };
 enemyRates.customGuard = 1.0;
@@ -144,3 +147,22 @@ put({
 // 새로운 사용형 소모품은 인벤토리의 실제 사용 처리도 추가해야 한다.
 
 // 아래부터 자신의 아이템 코드를 작성한다.
+
+// [8] 조건부 키워드 예제 — 기존 무기 정의 안의 keywordRules로 옮겨 사용.
+// every: 명중 횟수, chance: 확률(%), when: 추가 조건(모두 만족), drain: 실제 소모.
+// 기본 공격 호흡 횟수는 모든 부여 규칙을 합쳐 1 이하(스킬 제외).
+/*
+gear.customWorkshopSword.keywordRules = [
+    {keyword:'출혈', power:2, count:1},
+    {keyword:'호흡', power:2, count:1, every:2},
+    {keyword:'파열', power:4, count:1, every:3, chance:50},
+    // 대상 정신력 5를 실제 차감할 수 있을 때만 침잠 부여.
+    {keyword:'침잠', power:4, count:1, drain:{resource:'sp',amount:5}},
+    // 대상 진동 위력 6 이상인 경우, 진동 위력 4를 실제 소모해 파열 부여.
+    {keyword:'파열',power:2,count:1,
+        when:{targetKeyword:{keyword:'진동',power:6}},
+        drain:{resource:'power',keyword:'진동',amount:4}},
+    {keyword:'진동',power:3,count:1},
+    {burst:true,every:4}                 // 진동폭발 능력(진폭)
+];
+*/

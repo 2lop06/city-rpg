@@ -1,6 +1,6 @@
-# CITY-RPG v1.47.2 제작자 안내서
+# CITY-RPG v1.47.3 제작자 안내서
 
-이 버전은 **기존 게임의 내용과 수치를 유지하면서 직접 콘텐츠를 만들기 쉽게 정리한 버전**이다.
+이 버전은 직접 콘텐츠를 만들기 쉽게 정리한 v1.47.2를 기반으로 **키워드 부여/명중/진동/호흡 시스템을 개편한 버전**이다.
 새 콘텐츠 예제는 주석 상태라서 기본 게임에 추가되지 않는다.
 
 ## 1. 무엇부터 열어야 할까?
@@ -9,6 +9,7 @@
 |---|---|
 | 무기, 의체, 강화 시술, 의복, 일반 적, 새 공방 | `custom-items.js` |
 | 선택지, 일반 랜덤 사건, 분기형 사건, 전투 사건, 시간 연계 사건 | `custom-encounters.js` |
+| 기존 무기·적의 키워드 부여량/조건 수정 | `keywords.js` (특수 장비는 관련 파일 참고) |
 | 기존 장비의 공격력이나 체력 수정 | `balance.js`, 해당 장비가 정의된 파일 |
 | 무기/캐릭터 SVG | `player-weapons.js`, `player-sprites.js`, `enemy-sprites.js` |
 | 약지 작품/인생작, 검지 지령 등 전용 시스템 | 아래 파일 목록 참고 |
@@ -50,7 +51,7 @@ gear.mySword = {
     slot: 'weapon',
     atk: 16,
     type: '참격',
-    kw: '출혈',
+    keywordRules: [{keyword:'출혈', power:2, count:1}],
     placements: [['right'], ['left']],
     description: '희미한 빛을 담은 공방제 장검.'
 };
@@ -74,9 +75,7 @@ workshops.edge.items.push('mySword');
 | slot | weapon = 무기, armor = 의복, implant = 시술 |
 | atk | 기본 1회 공격력 |
 | type | 참격 / 관통 / 타격 |
-| kw | 기본 타격 시 부여할 키워드(출혈·화상·진동·파열·침잠·호흡·충전) |
-| extra | 기본 공격 시 추가 키워드(선택 사항) |
-| bleedPower | 기본 공격의 출혈 부여 위력(기본 3) |
+| keywordRules | 명중 시 실행하는 키워드 규칙 배열(아래 예시 참고) |
 | placements | 실제 장착 가능한 부위 조합 |
 | def | 방어력. 상대 기본 공격은 100/(100+방어력) 배율 적용 |
 | bodyType | prosthetic(의체), treatment(강화 시술) |
@@ -170,13 +169,13 @@ skill: skill(
     7,
     'auto',
     '타격 30 피해 및 진동 4',
-    {damage: 30, type: '타격', kw: '진동', power: 4}
+    {damage: 30, type: '타격', keywordRules: [{keyword:'진동',power:4,count:2},{burst:true}]}
 )
 ```
 
 skill의 인수 순서는 이름, 쿨타임(초), 발동 방식, 설명, 효과, 조건(선택), 전투당 1회(선택)이다.
 발동 방식은 auto(자동), manual(수동), conditional(조건을 충족하면 자동).
-스킬 효과는 damage/type, kw/power, shield(보호막), stun(경직 초), spCost, charge(충전 소모) 등이 구현되어 있다.
+스킬 효과는 damage/type, keywordRules, shield(보호막), stun(경직 초), spCost, charge(충전 소모) 등이 구현되어 있다.
 조건은 {hpBelow: 0.4}, {charge: 6}처럼 작성한다. 조건과 자원 비용을 구분한다.
 
 설명 문자열과 실제 효과 수치는 자동 연동되지 않는 경우가 있으므로 둘 다 맞춰 수정한다.
@@ -419,6 +418,7 @@ eligible(event('myNightShop'))      // 현재 등장 조건을 충족하는지(�
 | `inventory.js` | 인벤토리 화면 | 격자 아이콘, 필터, 드래그 앤 드롭, 상세정보, 잠금·즐겨찾기·버리기. 콘텐츠는 직접 이곳에 등록하지 않는다. |
 | `equipment.js` | 장비 고유 효과 | 패시브, 고유 스킬의 규격·효과·자동 사용·표시. 새 장비의 passive()/skill() 예제를 참고한다. 새 효과 종류를 추가하려면 여기와 battle.js를 함께 수정한다. |
 | `compatibility.js` | 의체·무기 호환 규칙 | 일반 신체/시술/의체 구분, bodyTags와 compat 검사. 의체 전용 무기 조건의 예제가 있다. |
+| `keywords.js` | 키워드 규칙 | 무기·적별 부여량, 복합 조건, 명중률, 진동폭발, 규칙 표시 |
 | `battle.js` | 실시간 전투 엔진 | 공속(rates), 전투 자원·타격·내성·상태이상·스킬 진행·결과 처리, 전투 화면. |
 | `debug.js` | 개발자 모드 | 콘솔 debugMode()에서 실행. 인카운트·아이템·적 선택 목록은 실제 데이터에서 만들기 때문에 새 콘텐츠도 자동 표시된다. |
 
@@ -457,3 +457,52 @@ eligible(event('myNightShop'))      // 현재 등장 조건을 충족하는지(�
 - 새 콘텐츠는 기존 엔진 수정이 필요 없으면 제작용 파일에 추가한다. 특수 효과 자체를 새로 구현할 때만 엔진/전용 시스템 파일을 수정한다.
 - 새 ID를 등록하는 작업과 기존 ID의 수치를 수정하는 작업은 구별한다. 기존 장비의 값은 balance.js에서 재설정되는지 확인한다.
 - 사용자 저장 키는 이전 버전과 같은 city-rpg-v1을 유지한다. 중요한 세이브는 미리 백업한다.
+
+## 키워드 부여 시스템 (v1.47.3)
+기존 무기 및 적의 기본 키워드 부여량은 **keywords.js** 상단에서 조정한다.
+신규 장비는 **custom-items.js**에서 직접 keywordRules 배열을 작성한다.
+스킬은 skill()의 효과 객체 안에 동일한 keywordRules 배열을 작성한다.
+직위별 의리사슬은 revenge.js, 소지 스킬은 pinky.js, 신탁단말기 카드는 thyrsus.js에도 개별 설정이 있다.
+
+```js
+keywordRules: [
+    {keyword:'출혈', power:3, count:1}, // 매 명중 시 부여
+    {keyword:'파열', power:4, count:2, every:3}, // 3회 명중마다
+    {keyword:'화상', power:2, count:1, chance:40}, // 명중 시 40% 확률
+    {keyword:'호흡', power:3, count:1, every:2}, // 자신에게, 2회 명중마다
+    {keyword:'침잠', power:4, count:1, drain:{resource:'sp',amount:5}},
+    {keyword:'진동', power:6, count:2},
+    {burst:true,every:3}
+]
+```
+
+| 필드 | 기능 |
+|---|---|
+| keyword | 출혈 / 화상 / 진동 / 파열 / 침잠 / 호흡 / 충전 |
+| power | 위력(정수, 0 가능, 누적 최대 30) |
+| count | 횟수(정수, 생략 시 1, 누적 최대 8). 충전은 횟수 없음 |
+| every | 해당 공격원의 명중 횟수 주기, 생략하면 매 명중 |
+| chance | 0~100 발동 확률(%), 생략하면 100% |
+| target | 'self' 자신 / 'enemy' 상대. 호흡·충전 기본 자신, 그 외 상대 |
+| when | 추가 조건 객체. 모든 조건 동시 충족 필요 |
+| drain | 발동 시 자원을 실제 차감. 부족하면 해당 규칙 미발동 |
+| burst | true면 대상에게 진동폭발(횟수 1 차감). 단독 또는 다른 키워드와 사용 |
+
+when 예: `{targetHpBelow:.5, selfSpBelow:.3, targetKeyword:{keyword:'화상',power:5,count:1}}`
+(대상 체력 50% 이하, 자신 정신력 30% 이하, 대상 화상 위력 5/횟수 1 이상).
+`selfHpBelow`, `targetSpBelow`, `selfKeyword`도 지원한다.
+drain 예: `{resource:'count',keyword:'화상',amount:2}` 대상 화상 횟수 2 소모.
+`{target:'self',resource:'power',keyword:'충전',amount:5}` 자신 충전 위력 5 소모.
+`resource:'sp'`는 정신력, `resource:'hp'`는 HP 직접 차감(보호막/저항과 별개).
+규칙은 배열 앞에서부터 실행하므로 앞 규칙의 부여나 소모가 다음 규칙의 조건에 영향을 준다.
+위력 또는 횟수만 부여할 수 있으나 기존 스택이 없어 양쪽 모두 양수가 되지 않으면 활성화되지 않는다. 충전 예외.
+기존 kw/extra는 호환용이며, power/kwCount 생략 시 1/1. 신규 작성에는 keywordRules 권장.
+
+진동폭발은 burst 지정 공격만 가능. 기본 경직 시간은 진동 위력 × 2/30초 × 진동 내성.
+진동 횟수만 1 감소하며, 횟수 0일 때 상태 제거. 자동 폭발 없음.
+공격 명중률은 75% + 25% × 현재 전투 SP/최대 전투 SP. 회피는 별도.
+직접 피해 스킬도 명중 판정. 순수 버프·직접 정신력 차감·지속 피해 등은 판정 제외.
+호흡 치명타 확률은 위력당 5%p 및 장비 치명타 확률 합산, 상한 100%.
+치명타가 명중할 때만 호흡 횟수 1 소모. 기본 공격 1타당 부여 횟수 최대 1(여러 규칙 합산); 고유 스킬 제외.
+기존 파열·침잠의 소비 타이밍(기본 공격/전용 첫 타격)은 유지.
+개발자 모드의 인카운트·전투 → 키워드 테스트에서 실제 규칙의 보조 테스트 가능.

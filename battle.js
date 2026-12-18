@@ -87,7 +87,7 @@ function blog(b, t) {
 
 // 피해 유형 또는 상태이상의 대상 내성 배율(기본 1).
 function resist(b, u, k) {
-    return u === b.q ? (enemies[b.id].res?.[k] ?? 1):(b.mods?.res[k] ?? 1)
+    return u === b.q ? (enemies[b.id].res?.[k] ?? 1):(b.mods?.res?.[k] ?? 1)
 }
 
 function fx(b, u, n, kind) {
@@ -230,23 +230,21 @@ function hurt(b, u, n, kind = 'physical') {
 }
 
 // 출혈/화상/진동 등 키워드를 부여한다.
-function applyKw(b, u, k, power = 3) {
-    if (!k) return;
+function applyKw(b, u, k, power = 0, count = 0) {
+    if (!keywordNames.includes(k) || !u.hp) return false;
+    power = Math.max(0, Math.floor(Number(power)||0));
+    count = Math.max(0, Math.floor(Number(count)||0));
     if (k === '충전') {
+        if (!power) return false;
         u.k[k] = {power: Math.min(30,(u.k[k]?.power || 0) + power), count: 0};
-        return;
+        return true;
     }
-    if (u === b.q) power += b.mods?.[{'화상': 'burn', '출혈': 'bleed', '진동': 'tremor'}[k]] || 0;
-    const v = u.k[k] || {power: 0, count: 0};
-    v.power = Math.min(30, v.power + power);
-    v.count = Math.min(8, v.count + 2);
-    u.k[k] = v;
-    if (k === '진동' && v.power >= 9) {
-        u.stun = 1.1 * resist(b, u, k);
-        delete u.k[k];
-        blog(b, '진동 폭발 · 경직!');
-        fx(b, u, '경직', 'stagger')
-    }
+    if (power && u === b.q) power += b.mods?.[{'화상': 'burn', '출혈': 'bleed', '진동': 'tremor'}[k]] || 0;
+    const old = u.k[k] || {power:0,count:0};
+    const next = {power:Math.min(30,old.power+power), count:Math.min(8,old.count+count)};
+    if (!next.power || !next.count) return false;
+    u.k[k] = next;
+    return true;
 }
 
 // 키워드 스택 소모.
@@ -255,11 +253,11 @@ function consume(u, k) {
 }
 
 // 기본 공격: 무기 공격력, 배율, 내성 및 키워드 처리.
-function attack(b, u, v, weaponId, form) {
+function attack(b, u, v, weaponId, form, sourceKey) {
     const player = u === b.p, e = enemies[b.id], w = form ? {
         ...gear[weaponId],
         type: form.type,
-        kw: form.kw,
+        keywordRules: form.keywordRules ?? (form.kw ? keywordRules({kw:form.kw}) : []),
         atk: gear[weaponId].atk * form.mult
     }: gear[weaponId || b.weapons[0]];
     if (!form?.subhit) u.attacks++;
@@ -269,10 +267,10 @@ function attack(b, u, v, weaponId, form) {
         consume(u, '출혈');
         if (!u.hp) return
     }
+    if (!attackConnects(b,u,v)) return false;
     let n = player ? w.atk * attackBonus(b) * weaponHandling(w, b.stats) * directiveMultiplier(b, weaponId || b.weapons[0]): e.atk * enemyPower(b) * b.attributes.enemy * 100 / (100 + b.defense);
-    let crit = Math.random() < Math.min(.75,(player ? b.mods.crit: 0) + (u.k.호흡?.power || 0) * .05);
+    let crit = Math.random() < Math.min(1,(player ? b.mods.crit: 0) + (u.k.호흡?.power || 0) * .05);
     if (crit) n *= 1.6;
-    if (!form?.subhit && u.k.호흡) consume(u, '호흡');
     if (player && e.trait === 'guard' && u.attacks % 3 === 0) n *= .65;
     if (!player && e.trait === 'rage' && u.hp < u.max / 2) n *= 1.5;
     const type = player ? w.type: '타격';
@@ -289,6 +287,7 @@ function attack(b, u, v, weaponId, form) {
         if (guard === 0) return;
         if (guard !== null) n *= guard;
     }
+    if (crit && u.k.호흡) consume(u, '호흡');
     const d = hurt(b, v, n * resist(b, v, type) * (.85 + Math.random() * .3), crit ? 'critical': type === '참격' ? 'slash': type === '관통' ? 'pierce': 'physical');
     battleImpact(b, u, v, type, crit, !!form && (!!b.caduceus?.burst || !!form.burst));
     blog(b, `${player?'해결사':e.name} · ${crit?'치명타 ':''}${d} 피해`);
@@ -300,13 +299,14 @@ function attack(b, u, v, weaponId, form) {
         v.sp = Math.max(0, v.sp - Math.round(v.k.침잠.power * resist(b, v, '침잠')));
         consume(v, '침잠')
     }
-    if (v.hp > 0) for (const k of player ? [w.kw, w.extra]: [e.kw]) applyKw(b, selfKeywords.includes(k) ? u: v, k, player && k === '출혈' ? (w.bleedPower ?? 3): 3);
+    applyKeywordRules(b,u,v,keywordRules(player?w:e), sourceKey ?? form?.sourceKey ?? (player?'weapon:'+weaponId:'enemy:basic'), {normal:!form?.skill});
     if (player && d > 0 && !form?.subhit) {
         ringOnHit(b);
         enemyProfile(b)?.normalHit?.(b, enemyState(b));
         enemyProfile(b)?.hit?.(b, enemyState(b));
     }
-    if (!player) chainRetaliate(b, d)
+    if (!player) chainRetaliate(b, d);
+    return true;
 }
 
 // 승리/패배/도주 상태 기록 및 결과 버튼 갱신.
@@ -344,8 +344,8 @@ function step(b, dt) {
         }
         if (outcome(b)) return
     }
-    const bursting = b.weapons.includes('caduceus') && caduceusBurst(b, dt);
-    const thyrsusBursting = thyrsusSequence(b, dt);
+    const bursting = b.p.stun <= 0 && b.weapons.includes('caduceus') && caduceusBurst(b, dt);
+    const thyrsusBursting = b.p.stun <= 0 && thyrsusSequence(b, dt);
     chrysoTick(b, dt);
     if (b.done) return;
     if (b.p.stun > 0) b.p.stun = Math.max(0, b.p.stun - dt);
@@ -358,7 +358,7 @@ function step(b, dt) {
                 b.weaponGauges[i] -= 1;
                 if (b.weapons[i] === 'caduceus') caduceusNormal(b);
                 else if (b.weapons[i] === 'thyrsus') thyrsusAttack(b);
-                else attack(b, b.p, b.q, b.weapons[i]);
+                else attack(b, b.p, b.q, b.weapons[i], undefined, 'weapon:'+i);
                 if (outcome(b)) return
             }
         }
@@ -518,7 +518,7 @@ function updateBattle(b) {
     ]) {
         for (const[m, n, max, t] of [
             [v.hp, u.hp, u.max, `${u.hp} / ${u.max}${u.shield?" + 보호막 "+u.shield:""}`],
-            [v.sp, u.sp, u.spMax, `${u.sp} / ${u.spMax}`],
+            [v.sp, u.sp, u.spMax, `${u.sp} / ${u.spMax} · 명중률 ${Math.round(attackChance(u)*100)}%`],
             ...(v.gauge ? [[v.gauge, u.gauge, 1, u.stun > 0 ? '경직': `${(rate*enemyRate(b)).toFixed(1)}회/초`]]: [])
         ]) {
             m.fill.style.width = `${Math.min(100,Math.max(0,n/max*100))}%`;

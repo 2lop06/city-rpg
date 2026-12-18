@@ -46,21 +46,21 @@ Object.assign(
     gear.blade,
     {
         passive: passive('예리한 날', '출혈 부여 위력 +1', {bleed: 1}),
-        skill: skill('연속 절단', 6, 'auto', '참격 24 피해 및 출혈 4', {damage: 24, type: '참격', kw: '출혈', power: 4})
+        skill: skill('연속 절단', 6, 'auto', '참격 24 피해 및 출혈 4', {damage: 24, type: '참격', keywordRules: [{keyword:'출혈',power:4,count:3}]})
     }
 );
 Object.assign(
     gear.hammer,
     {
         passive: passive('중량 충격', '진동 부여 위력 +2', {tremor: 2}),
-        skill: skill('분쇄', 8, 'auto', '타격 38 피해 및 진동 6', {damage: 38, type: '타격', kw: '진동', power: 6})
+        skill: skill('분쇄', 8, 'auto', '타격 38 피해 및 진동 6', {damage: 38, type: '타격', keywordRules: [{keyword:'진동',power:6,count:2},{burst:true}]})
     }
 );
 Object.assign(
     gear.fire,
     {
         passive: passive('잔열', '화상 부여 위력 +2', {burn: 2}),
-        skill: skill('열 폭발', 7, 'auto', '참격 22 피해 및 화상 6', {damage: 22, type: '참격', kw: '화상', power: 6})
+        skill: skill('열 폭발', 7, 'auto', '참격 22 피해 및 화상 6', {damage: 22, type: '참격', keywordRules: [{keyword:'화상',power:6,count:3}]})
     }
 );
 Object.assign(
@@ -74,14 +74,14 @@ Object.assign(
     gear.rapier,
     {
         passive: passive('정교한 찌르기', '치명타 확률 +8%', {crit: .08}),
-        skill: skill('관통 연격', 5, 'auto', '관통 20 피해 및 파열 4', {damage: 20, type: '관통', kw: '파열', power: 4})
+        skill: skill('관통 연격', 5, 'auto', '관통 20 피해 및 파열 4', {damage: 20, type: '관통', keywordRules: [{keyword:'파열',power:4,count:2},{keyword:'호흡',power:2,count:2}]})
     }
 );
 Object.assign(
     gear.mind,
     {
         passive: passive('정신 차폐', '침잠 피해 배율 0.6', {res: {침잠: .6} }),
-        skill: skill('정신 파동', 7, 'auto', '타격 18 피해 및 침잠 5', {damage: 18, type: '타격', kw: '침잠', power: 5})
+        skill: skill('정신 파동', 7, 'auto', '타격 18 피해 및 침잠 5', {damage: 18, type: '타격', keywordRules: [{keyword:'침잠',power:5,count:2}]})
     }
 );
 Object.assign(
@@ -124,7 +124,7 @@ function itemDetails(g) {
         ...gearCombatDetails(g),
         g.atk && g.slot === 'weapon' ? `공격력 ${g.atk} · ${g.type} · ${rates[Object.keys(gear).find(k=>gear[k]===g)]||1}회/초`: null,
         g.def ? `방어력 ${g.def}`: null,
-        g.kw ? `기본 공격: ${g.kw}`: null,
+        ...keywordRules(g).map(r => '기본 공격: '+keywordRuleText(r)),
         g.passive ? `패시브 — ${g.passive.name}: ${g.passive.description}`: null,
         g.skill ? `스킬 — ${g.skill.name} (${g.skill.cd}초 / ${ {auto:'자동',manual:'수동',conditional:'조건부'}[g.skill.mode]}${g.skill.once?' / 전투당 1회':''}): ${g.skill.description}`: null
     ].filter(Boolean)
@@ -178,7 +178,8 @@ function castSkill(b, x, reaction = false) {
         b.p.shield = Math.min(Math.round(b.p.max * .5),(b.p.shield || 0) + f.shield);
         fx(b, b.p, '보호막 +' + f.shield, 'skill')
     }
-    if (f.damage) {
+    const connected = !f.damage || attackConnects(b,b.p,b.q);
+    if (f.damage && connected) {
         if (!visual) battleImpact(b, b.p, b.q, f.type || '타격', true);
         const damage = hurt(
             b,
@@ -187,9 +188,9 @@ function castSkill(b, x, reaction = false) {
             'skill'
         );
         blog(b, `${g.name} · ${damage} 피해`);
-        if (b.q.hp > 0 && f.kw) applyKw(b, b.q, f.kw, f.power);
         if (f.stun) b.q.stun = Math.max(b.q.stun, f.stun)
     }
+    if (connected) applyKeywordRules(b,b.p,b.q,keywordRules(f),'skill:'+x.id,{normal:false});
     outcome(b);
     return true
 }
@@ -249,6 +250,9 @@ function renderItemDetails(g, parent, full = false) {
     };
     section('기본 성능', itemDetails(g).filter(t => !t.startsWith('패시브 —') && !t.startsWith('스킬 —') && t !== g.modeDescription));
     if (g.modeDescription) section('장비 특성', g.modeDescription.split(/ \/ /));
+    if (g === gear.caduceus) section('형태별 키워드',caduceusForms.map((f,i)=>f[0]+': '+caduceusKeywordRules[i].map(keywordRuleText).join(' · ')));
+    if (g === gear.chrysolyre) section('음표별 키워드',Object.entries(chrysoKeywordRules).map(([k,r])=>chrysoNotes[k][0]+': '+r.map(keywordRuleText).join(' · ')));
+    if (g === gear.thyrsus) section('카드별 키워드',['공격 지령: 파열/출혈 횟수 1, 진동 횟수 2','진동폭발: ♠7·♠8·♣10의 지령','조커: 파열 횟수 2~3']);
     if (g.passive) {
         const part = section('패시브', [g.passive.name]);
         part.lastChild.classList.add('eq-info-name');
@@ -268,7 +272,8 @@ function renderItemDetails(g, parent, full = false) {
         const k = g.skill, part = section('고유 스킬', [k.name]);
         part.lastChild.classList.add('eq-info-name');
         el('small', k.cd + '초 · ' + ({auto: '자동', manual: '수동', conditional: '조건부'}[k.mode] || k.mode) + (k.once ? ' · 전투당 1회': ''), part, 'muted');
-        el('div', k.description, part, 'eq-info-line')
+        el('div', k.description, part, 'eq-info-line');
+        for(const r of keywordRules(k.fx)) el('div', keywordRuleText(r), part, 'eq-info-line')
     }
     if (full && g.description) section('설명', [g.description]);
     if (full && g.lore) {
