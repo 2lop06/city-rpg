@@ -17,9 +17,9 @@ const enemySkillProfiles = {
         },
         rate: b => b.q.hp <= b.q.max * .5 ? 1.25: 1,
         hit(b) {
-            applyKw(b, b.p, '화상', b.q.hp <= b.q.max * .5 ? 2: 1)
+            applyKw(b, b.p, '화상', b.q.hp <= b.q.max * .5 ? 2: 1, 1)
         },
-        skills: [{name: '분출', cd: 5, mult: 1.8, kw: '화상', amount: 5}]
+        skills: [{name: '분출', cd: 5, mult: 1.8, keywordRules: [{keyword:'화상',power:5,count:2}]}]
     },
     siege: {
         name: '복합 장갑',
@@ -31,8 +31,7 @@ const enemySkillProfiles = {
             name: '공성추',
             cd: 6,
             mult: 2.5,
-            kw: '진동',
-            amount: 8,
+            keywordRules: [{keyword:'진동',power:8,count:2},{burst:true}],
             after(b, x) {
                 x.coolUntil = b.time + 2;
             }
@@ -50,7 +49,7 @@ const enemySkillProfiles = {
                     fx(b, b.p, '정신력 −10', 'skill')
                 }
             },
-            {name: '잊혀진 이름', cd: 5, mult: 1.5, kw: '침잠', amount: 5},
+            {name: '잊혀진 이름', cd: 5, mult: 1.5, keywordRules: [{keyword:'침잠',power:5,count:2}]},
             {
                 name: '너도 잊혀질 것이다',
                 when: b => b.p.sp <= 0,
@@ -77,7 +76,7 @@ const enemySkillProfiles = {
         normalHit(b, x) {
             x.hits++;
         },
-        skills: [{name: '사선 베기', cd: 5, mult: .65, hits: 3, type: '참격', kw: '출혈', amount: 2}]
+        skills: [{name: '사선 베기', cd: 5, mult: .65, hits: 3, type: '참격', keywordRules: [{keyword:'출혈',power:2,count:1}]}]
     },
     growth: {
         name: '세포 증식',
@@ -104,7 +103,7 @@ function enemyState(b) {
 }
 
 function enemyPower(b) {
-    return enemyProfile(b)?.power?.(b, enemyState(b)) ?? 1
+    return skillMod(b,b.q,'attack',enemyProfile(b)?.power?.(b, enemyState(b)) ?? 1)
 }
 
 function enemyRate(b) {
@@ -129,20 +128,31 @@ function enemyHeal(b, n) {
 
 function enemySkillStrike(b, k, hit = 0) {
     if (!b.p.hp || !b.q.hp) return 0;
-    const type = k.type || '타격';
+    const type=k.type||'타격', context={source:'skill',weapon:b.id,damageType:type};
+    emitSkillEvent(b,b.q,'beforeAttack',context);
+    if(!b.p.hp||!b.q.hp)return 0;
+    const miss=evaded=>{skillAttemptEvents(b,b.q,b.p,context,false,0,false,false,evaded);return 0;};
+    if(!attackConnects(b,b.q,b.p))return miss(false);
+    emitSkillEvent(b,b.p,'targeted',context);
+    if(!b.p.hp||!b.q.hp)return 0;
+    if(skillEvasion(b,b.p))return miss(true);
     let n = enemies[b.id].atk * enemyPower(b) * k.mult * b.attributes.enemy * 100 / (100 + b.defense);
     if (b.p.thyrsusEvade) {
         b.p.thyrsusEvade = 0;
         fx(b, b.p, '회피', 'stagger');
-        return 0;
+        return miss(true);
     }
     const guard = chrysoDefend(b);
-    if (guard === 0) return 0;
+    if (guard === 0) return miss(true);
     if (guard !== null) n *= guard;
+    emitSkillEvent(b,b.q,'beforeHit',context);
+    if(!b.p.hp||!b.q.hp)return 0;
+    const oldShield=b.p.shield||0;
     const d = hurt(b, b.p, n * resist(b, b.p, type), 'skill');
     if (!enemySkillEffect(b, k.name, hit)) battleImpact(b, b.q, b.p, type, true, true);
-    if (k.kw && b.p.hp) applyKw(b, b.p, k.kw, k.amount);
+    applyKeywordRules(b,b.q,b.p,keywordRules(k),'enemy:skill:'+k.name,{normal:false});
     chainRetaliate(b, d);
+    skillAttemptEvents(b,b.q,b.p,context,true,d,false,(guard!=null&&guard<1)||oldShield>(b.p.shield||0));
     return d;
 }
 
@@ -152,13 +162,13 @@ function enemySkillTick(b) {
     if (!p || b.training || !b.q.hp || !b.p.hp) return;
     const x = enemyState(b);
     p.tick?.(b, x);
-    if (b.q.stun > 0 || b.time < x.coolUntil) return;
+    if (b.q.stun > 0 || skillLocked(b,b.q) || b.time < x.coolUntil) return;
     while (x.queue.length && x.queue[0].at <= b.time) {
         const queued = x.queue.shift();
         enemySkillStrike(b, queued.skill, queued.hit || 0);
         if (!b.p.hp) return;
     }
-    for (const k of p.skills || []) {
+    for (const k of (enemies[b.id].skills?.length?[]:p.skills||[])) {
         if (k.when ? !k.when(b): b.time < (x.ready[k.name] ?? k.cd)) continue;
         x.ready[k.name] = b.time + (k.cd || 1);
         blog(b, '적 고유 스킬 · ' + k.name);
@@ -191,5 +201,5 @@ function updateEnemySkills(b) {
         veteran: `대응 ${x.hits}/${b.q.hp<=b.q.max*.25?3:5}`,
         growth: '세포 증식'
     }[enemies[b.id].boss];
-    view.enemySkills.textContent = detail + ' · ' + p.skills.filter(k => k.cd).map(k => `${k.name} ${Math.max(0,(x.ready[k.name]??k.cd)-b.time).toFixed(1)}초`).join(' / ');
+    view.enemySkills.textContent = detail + ' · ' + (enemies[b.id].skills?.length?[]:p.skills).filter(k => k.cd).map(k => `${k.name} ${Math.max(0,(x.ready[k.name]??k.cd)-b.time).toFixed(1)}초`).join(' / ');
 }

@@ -339,21 +339,10 @@ function syncMiddleBalance() {
     const g = gear.loyaltyChain, c = chainProfile(), target = [300, 450, 750, 2000][s.life.social.rank] || 300;
     g.atk = c.atk;
     g.bleedPower = c.bleed;
+    g.keywordRules = [{keyword:'출혈',power:c.bleed,count:1}];
     rates.loyaltyChain = c.rate;
     g.modeDescription = `한 개로 오른손·왼손·특수 동시 장착 가능 / 손: 타격 ${c.atk}, ${c.rate}회/초, 출혈 위력 ${c.bleed} / 특수: 방어력 +${c.def}, 받는 피해 ${Math.round(c.reduce*100)}% 감소, 피격 시 출혈 ${c.counter}`;
-    g.skill = skill(
-        '반격',
-        5,
-        'conditional',
-        `특수 슬롯 장착 시 적의 직접 공격에 피해를 입으면 타격 ${c.atk*4} (공격력 보정 적용) 및 출혈 ${c.counter}. 재사용 대기시간 5초.`,
-        {
-            chainReaction: true,
-            damage: c.atk * 4,
-            type: '타격',
-            kw: '출혈',
-            power: c.counter
-        }
-    );
+    g.skill = makeChainSkill(c);
     gear.grudgeTattoo.combat = {
         ...gear.grudgeTattoo.combat,
         hp: target - 100 + (revengeState().points >= 120 ? Math.round(target * .15): 0)
@@ -372,9 +361,8 @@ function syncChain() {
 // 특수 사슬 반격 조건과 효과 처리.
 function chainRetaliate(b, d) {
     if (!d || !b.p.hp || !b.q.hp || !b.chainCounter) return;
-    applyKw(b, b.q, '출혈', b.chainCounter);
-    const x = b.skills.find(x => x.id === 'loyaltyChain');
-    if (x && skillReady(b, x)) castSkill(b, x, true);
+    applyKw(b, b.q, '출혈', b.chainCounter, 1);
+    // 반격 스킬 자체는 damaged 발동 조건으로 공통 엔진이 처리한다.
 }
 
 // Special family grievances: pilgrimage replaces the final ordinary promotion.

@@ -86,11 +86,11 @@ function keywordTarget(rule,u,v) {
 }
 
 // 전투 정신력 100% → 100% 명중, 0% → 75% 명중. 기존 회피는 별도 판정.
-function attackChance(u) {
-    return .75 + .25 * Math.max(0, Math.min(1, u.sp / (u.spMax || 100)));
+function attackChance(u,b) {
+    return Math.max(0,Math.min(1,skillMod(b,u,'accuracy',.75 + .25 * Math.max(0, Math.min(1, u.sp / (u.spMax || 100))))));
 }
 function attackConnects(b,u,v) {
-    const chance = attackChance(u);
+    const chance = attackChance(u,b);
     if (chance >= 1 || Math.random() < chance) return true;
     blog(b, (u===b.p?'아군':'적')+' · 공격 빗나감 (명중률 '+Math.round(chance*100)+'%)');
     fx(b,v,'빗나감','stagger');
@@ -104,6 +104,7 @@ function tremorBurst(b,u) {
     const duration = 2 * k.power / 30 * resist(b,u,'진동');
     u.stun = Math.max(u.stun || 0,duration);
     consume(u,'진동');
+    if(b.skillEngineVersion===1)skillStatusEvent(b,u,'진동');
     blog(b,'진동폭발 · 경직 '+duration.toFixed(2)+'초');
     fx(b,u,'진동폭발','stagger');
     return true;
@@ -158,9 +159,10 @@ function applyKeywordRules(b,u,v,rules,source='basic',{normal=true}={}) {
         const allowed=normal && r.keyword==='호흡'?Math.min(count,1-breath):count;
         if (!keywordDrain(b,u,v,r.drain)) continue;
         if (r.keyword && t.hp) {
-            const before=t.k[r.keyword]?.count||0;
-            applyKw(b,t,r.keyword,r.power??0,allowed);
-            if(normal && r.keyword==='호흡') breath+=Math.max(0,(t.k.호흡?.count||0)-before);
+            const before=t.k[r.keyword]?.count||0, oldPower=t.k[r.keyword]?.power||0;
+            const applied=applyKw(b,t,r.keyword,r.power??0,allowed);
+            if(b.skillEngineVersion===1&&t!==u&&((t.k[r.keyword]?.count||0)>before||(t.k[r.keyword]?.power||0)>oldPower))emitSkillEvent(b,u,'keywordInflicted',{source:'status',keyword:r.keyword});
+            if(normal && r.keyword==='호흡' && applied) breath+=allowed;
         }
         if (r.burst && v.hp) tremorBurst(b,v);
     }

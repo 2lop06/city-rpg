@@ -106,9 +106,9 @@ function caduceusAttack(b, form) {
         const layer = view.p?.actor?.querySelector('[data-part="weapon"]') || document.querySelector('#battle-overlay .player .actor [data-part="weapon"]');
         if (layer) layer.innerHTML = playerWeaponLayer(s.loadout, s.life?.ring?.school, form);
     }
-    const[name, type, mult, kw] = caduceusForms[form];
+    const[name, type, mult] = caduceusForms[form];
     blog(b, '카두세우스 · ' + name);
-    attack(b, b.p, b.q, 'caduceus', {type, mult, kw});
+    attack(b, b.p, b.q, 'caduceus', {type, mult, keywordRules:caduceusKeywordRules[form], sourceKey:'caduceus:'+form});
 }
 
 function caduceusRate(b) {

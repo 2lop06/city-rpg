@@ -22,7 +22,7 @@ for (const[id, p] of Object.entries(starProfiles)) {
         price: 0,
         factionIssue: true,
         placements: id === 'starForce' ? [['right', 'left']]: [['right'], ['left']],
-        skill: skill(p[6], p[7], 'auto', `${p[3]} ${p[8]} 피해 · ${p[5]} 강화`, {damage: p[8], type: p[3], ...(p[5] === '호흡' ? {}: {kw: p[5], power: 5})}),
+        skill: skill(p[6], p[7], 'auto', `${p[3]} ${p[8]} 피해 · ${p[5]} 강화`, {damage: p[8], type: p[3], keywordRules: [{keyword:p[5],power:p[5]==='호흡'?3:5,count:2},...(p[5]==='진동'?[{burst:true}]:[])]}),
         ...(id === 'starSpeed' ? {passive: passive('신속', '공격 속도 +15%', {speed: 1.15})}: {})
     };
     enemies['bearer_' + id] = {name: '이름을 밝히지 않은 검사', hp: 240, atk: 34, kw: p[5], res: {출혈: .7} };

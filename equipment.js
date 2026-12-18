@@ -126,115 +126,48 @@ function itemDetails(g) {
         g.def ? `방어력 ${g.def}`: null,
         ...keywordRules(g).map(r => '기본 공격: '+keywordRuleText(r)),
         g.passive ? `패시브 — ${g.passive.name}: ${g.passive.description}`: null,
-        g.skill ? `스킬 — ${g.skill.name} (${g.skill.cd}초 / ${ {auto:'자동',manual:'수동',conditional:'조건부'}[g.skill.mode]}${g.skill.once?' / 전투당 1회':''}): ${g.skill.description}`: null
+        ...skillDefs(g).map(k=>`스킬 — ${k.name} (${skillTriggerText(k)} / ${k.cd}초): ${k.description}`)
     ].filter(Boolean)
 }
 
-// 전투 시작 시 장비 고유 스킬 목록 및 첫 발동 시간 초기화.
+// 장비 스킬·패시브 초기화. 실제 스킬 상태는 skills.js에서 생성한다.
 function initSkills(b) {
-    b.loadout = equipped();
-    b.mods = mods();
-    b.skills = [...new Set(b.loadout)].filter(id => gear[id].skill && (id !== 'loyaltyChain' || chainGuard())).map(id => ({id, ready: gear[id].skill.cd * b.attributes.cd, used: false}));
-    b.p.shield = 0;
+    b.loadout=equipped(); b.mods=mods(); b.p.shield=0;
 }
 
-// 쿨다운, 정신력, 충전, 체력 조건, 사용 횟수 등 발동 가능 여부 검사.
-function skillReady(b, x) {
-    const g = gear[x.id].skill, c = g.condition, f = g.fx;
-    return !b.done
-        && !b.paused
-        && b.p.stun <= 0
-        && b.p.hp > 0
-        && b.q.hp > 0
-        && b.time + 1e-6 >= x.ready
-        && !(g.once && x.used)
-        && (!f.maxUses || (x.uses || 0) < f.maxUses)
-        && (!c.hpBelow || b.p.hp / b.p.max <= c.hpBelow)
-        && ((b.p.k.충전?.power || 0) >= Math.max(c.charge || 0, f.charge || 0))
-        && b.p.sp >= (f.spCost || 0)
+// 아군과 적의 공통 스킬 카드. 수동은 실제 발동 버튼, 자동은 조건/준비 시간 표시.
+function skillPanel(b,parent) {
+    initSkillRuntime(b);
+    const box=el('div',null,parent,'skill-panel');
+    el('strong','장비 고유 스킬',box);
+    const entries=[];
+    for(const [heading,list] of [['아군',b.skills],['적',b.foeSkills]]) {
+        if(!list.length)continue;
+        if(heading==='적')el('strong','적 고유 스킬',box);
+        for(const x of list){
+            const k=x.spec,card=el('div',null,box,'skill-card');
+            const button=el('button',k.name,card);
+            button.title=[k.description,...skillRuleRows(k)].join('\n');
+            button.onclick=()=>{
+                if(x.owner==='player'&&k.trigger.event==='manual'){
+                    castSkill(b,x);outcome(b);save();updateBattle(b);
+                }
+            };
+            const label=el('small','',card),track=el('div',null,card,'meter gold'),fill=el('div',null,track);
+            entries.push({x,button,label,fill});
+        }
+    }
+    if(!b.skills.length)el('p','장착된 고유 스킬 없음',box,'muted');
+    return entries;
 }
 
-// 실제 스킬 효과 적용. fx.damage, type, kw, power, shield, stun, spCost, charge 등 처리.
-function castSkill(b, x, reaction = false) {
-    if (gear[x.id].skill.fx.chainReaction && !reaction) return false;
-    if (!skillReady(b, x)) return false;
-    const g = gear[x.id].skill, f = g.fx;
-    x.ready = b.time + g.cd * b.attributes.cd;
-    x.used = true;
-    x.uses = (x.uses || 0) + 1;
-    if (f.directiveBoost) {
-        b.directiveBoost ??= {};
-        b.directiveBoost[x.id] = (b.directiveBoost[x.id] || 0) + f.directiveBoost;
-        blog(b, `지령 · 눈앞의 적을 죽여라. (${x.uses}/${f.maxUses})`);
-    }
-    b.p.sp -= f.spCost || 0;
-    if (f.charge) {
-        b.p.k.충전.power -= f.charge;
-        if (!b.p.k.충전.power) delete b.p.k.충전
-    }
-    blog(b, '고유 스킬 · ' + g.name);
-    const visual = weaponSkillEffect(b, g.name);
-    if (f.shield) {
-        b.p.shield = Math.min(Math.round(b.p.max * .5),(b.p.shield || 0) + f.shield);
-        fx(b, b.p, '보호막 +' + f.shield, 'skill')
-    }
-    const connected = !f.damage || attackConnects(b,b.p,b.q);
-    if (f.damage && connected) {
-        if (!visual) battleImpact(b, b.p, b.q, f.type || '타격', true);
-        const damage = hurt(
-            b,
-            b.q,
-            f.damage * (f.type ? attackBonus(b) * weaponHandling(gear[x.id], b.stats) * directiveMultiplier(b, x.id): 1) * ringMultiplier(b, f.type || '타격') * resist(b, b.q, f.type || '타격'),
-            'skill'
-        );
-        blog(b, `${g.name} · ${damage} 피해`);
-        if (f.stun) b.q.stun = Math.max(b.q.stun, f.stun)
-    }
-    if (connected) applyKeywordRules(b,b.p,b.q,keywordRules(f),'skill:'+x.id,{normal:false});
-    outcome(b);
-    return true
-}
-
-// 수동 및 반응 전용이 아닌 스킬을 조건에 따라 자동 시전.
-function autoSkills(b) {
-    for (const x of b.skills) {
-        if (gear[x.id].skill.mode !== 'manual' && !gear[x.id].skill.fx.chainReaction) castSkill(b, x);
-        if (b.done) return
-    }
-}
-
-// 전투 UI의 장비 스킬 버튼과 쿨타임 표시 생성.
-function skillPanel(b, parent) {
-    const box = el('div', null, parent, 'skill-panel');
-    el('strong', '장비 고유 스킬', box);
-    const entries = b.skills.map(x => {
-        const g = gear[x.id].skill, card = el('div', null, box, 'skill-card');
-        const button = el('button', g.name, card);
-        button.title = g.description;
-        button.onclick = () => {
-            if (g.mode === 'manual') {
-                castSkill(b, x);
-                save();
-                updateBattle(b)
-            }
-        };
-        const label = el('small', '', card);
-        const track = el('div', null, card, 'meter gold');
-        const fill = el('div', null, track);
-        return {x, g, button, label, fill}
-    });
-    if (!entries.length) el('p', '장착된 고유 스킬 없음', box, 'muted');
-    return entries
-}
-
-// 전투 중 스킬 버튼 및 게이지 갱신.
 function updateSkills(b) {
-    for (const {x, g, button, label, fill} of view.skills || []) {
-        const left = Math.max(0, x.ready - b.time);
-        const spent = (g.once && x.used) || (g.fx.maxUses && (x.uses || 0) >= g.fx.maxUses);
-        button.disabled = g.mode !== 'manual' || !skillReady(b, x);
-        label.textContent = spent ? '사용 완료': `${{auto:'자동',manual:'수동',conditional:'조건부'}[g.mode]} · ${left>0?left.toFixed(1)+'초':skillReady(b,x)?(g.fx.chainReaction?'피격 대기':'준비 완료'):'조건 대기'}`;
-        fill.style.width = (spent ? 0: Math.max(0, 1 - left / (g.cd * b.attributes.cd)) * 100) + '%'
+    for(const {x,button,label,fill} of view.skills||[]){
+        const k=x.spec,u=skillOwner(b,x),spent=skillSpent(x),left=Math.max(0,x.ready-b.time);
+        button.disabled=x.owner!=='player'||k.trigger.event!=='manual'||!skillReady(b,x);
+        const state=x.pending?'시전 '+Math.max(0,x.pending.at-b.time).toFixed(1)+'초':spent?'사용 완료':left>0?'쿨다운 '+left.toFixed(1)+'초':u.stun>0?'경직':!skillReady(b,x)?'조건 대기':k.trigger.event==='manual'?'사용 가능':k.trigger.event==='timer'?'발동 대기':skillTriggerText(k)+' 대기';
+        label.textContent=state+(k.maxUses!=null?' · '+x.uses+'/'+k.maxUses:'');
+        fill.style.width=(spent?0:x.pending?Math.max(0,1-(x.pending.at-b.time)/Math.max(.001,k.windup))*100:Math.max(0,1-left/Math.max(.15,k.cd*skillCooldownFactor(b,x)))*100)+'%';
     }
 }
 
@@ -268,12 +201,16 @@ function renderItemDetails(g, parent, full = false) {
             ]) el('div', threshold + ' · ' + desc, part, 'eq-growth ' + (n >= threshold ? 'unlocked': 'locked'));
         } else el('div', g.passive.description, part, 'eq-info-line')
     }
-    if (g.skill) {
-        const k = g.skill, part = section('고유 스킬', [k.name]);
+    for(const k of skillDefs(g)){
+        const part=section('고유 스킬',[k.name]);
         part.lastChild.classList.add('eq-info-name');
-        el('small', k.cd + '초 · ' + ({auto: '자동', manual: '수동', conditional: '조건부'}[k.mode] || k.mode) + (k.once ? ' · 전투당 1회': ''), part, 'muted');
-        el('div', k.description, part, 'eq-info-line');
-        for(const r of keywordRules(k.fx)) el('div', keywordRuleText(r), part, 'eq-info-line')
+        for(const row of skillRuleRows(k))el('small',row,part,'muted');
+        if(k.description)el('div',k.description,part,'eq-info-line');
+        for(const e of k.effects){
+            el('div',skillEffectText(e),part,'eq-info-line');
+            for(const r of e.keywordRules||[])el('div','명중: '+keywordRuleText(r),part,'eq-info-line');
+            for(const f of e.onHit||[])el('div','명중: '+skillEffectText(f),part,'eq-info-line');
+        }
     }
     if (full && g.description) section('설명', [g.description]);
     if (full && g.lore) {

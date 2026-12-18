@@ -166,3 +166,35 @@ gear.customWorkshopSword.keywordRules = [
     {burst:true,every:4}                 // 진동폭발 능력(진폭)
 ];
 */
+
+// [9] 새로운 다중 스킬 예제 — SKILL_GUIDE.md에서 전체 필드 확인.
+// 앞의 무기 예제를 활성화한 뒤 이 예제를 활성화한다.
+/*
+gear.customWorkshopSword.skills = [
+    combatSkill({
+        key: 'counter',
+        name: '반격 절단',
+        cd: 5,
+        firstDelay: 0,
+        trigger: {event:'damaged', source:'any'},
+        condition: {selfHpBelow:.7},
+        costs: [{resource:'sp',amount:5}],
+        effects: [
+            {type:'damage',damageType:'참격',multiplier:1.2,
+                keywordRules:[{keyword:'출혈',power:3,count:1}]}
+        ]
+    }),
+    combatSkill({
+        key:'stance',
+        name:'가속 자세',
+        cd:8,
+        trigger:'manual',
+        windup:.4,
+        lockAttack:true,
+        effects:[
+            {type:'buff',name:'가속 자세',duration:4,mods:{speed:1.25}},
+            {type:'shield',amount:12}
+        ]
+    })
+];
+*/

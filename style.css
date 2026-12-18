@@ -5028,3 +5028,17 @@ dialog.thumb-succession-scene {
     width: 100%
 }
 
+
+/* 개발자 스킬 설계: JSON을 쉽게 편집할 수 있도록 전체 폭 사용 */
+.skill-json-editor {
+    width: 100%;
+    min-height: 18rem;
+    resize: vertical;
+    color: var(--text, #eee);
+    background: #16171a;
+    border: 1px solid #62594c;
+    padding: 10px;
+    font: 12px/1.5 monospace;
+    white-space: pre;
+    box-sizing: border-box;
+}

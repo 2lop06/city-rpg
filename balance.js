@@ -10,7 +10,7 @@ const balanceHP = [300, 450, 750, 1000, 2000];
 
 // 기본 전투 공격 배율과 패시브 공격력 증가 합산.
 function attackBonus(b) {
-    return b.attributes.attackMultiplier + (b.mods.attackMultiplier || 0);
+    return skillMod(b,b.p,'attack',b.attributes.attackMultiplier + (b.mods.attackMultiplier || 0));
 }
 
 // 해당 무기의 전투 중 지령 누적 공격 배율.
@@ -73,7 +73,7 @@ function syncBalance() {
             const target = [20, 50, 133.3][r] || 20;
             const shot = Math.round(target * .25 * p[3]);
             g.atk = Math.round(target * .75 / p[2]);
-            g.skill = skill('제식 사격', p[3], 'auto', `관통 ${shot} 피해`, {damage: shot, type: '관통'});
+            g.skill = makeThumbSkill(id,p[3],shot);
         }
         else {
             const target = [20, 66.7, 133.3][r] || 20;
@@ -92,11 +92,7 @@ function syncBalance() {
         g.atk = Math.round(65 / p[4]);
         if (g.skill) {
             const damage = Math.round(20 * p[7]);
-            g.skill = {
-                ...g.skill,
-                description: `${p[3]} ${damage} 피해 · ${p[5]} 강화`,
-                fx: {...g.skill.fx, damage}
-            };
+            g.skill = makeStarSkill(id,damage);
         }
     }
     // Ring special equipment adds no weapon attack; rank-issued weapon is separate.

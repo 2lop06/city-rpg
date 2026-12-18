@@ -73,11 +73,11 @@ function syncIssue() {
         if (id.startsWith('thumb')) {
             g.atk = p[1] + 2 * r;
             const damage = p[4] + 5 * r;
-            g.skill = skill('제식 사격', p[3], 'auto', `관통 ${damage} 피해`, {damage, type: '관통'});
+            g.skill = makeThumbSkill(id,p[3],damage);
         } else {
             g.atk = p[1] + Math.floor(applied / 2);
             const max = Math.min(r >= 1 ? 5: 3, 1 + Math.floor(applied / 20));
-            g.skill = skill('지령', 5, 'auto', `전투 중 최대 ${max}회 · 발동마다 이 검의 공격력 25% 증가`, {directiveBoost: .25, maxUses: max});
+            g.skill = makeDirectiveSkill(max);
             g.modeDescription = `지령 수행 ${n}회 · 성장 반영 ${applied}/${growth.cap}회 · 2회마다 공격력 +1`;
         }
     }

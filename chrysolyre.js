@@ -135,15 +135,20 @@ function chrysoTick(b, dt) {
             const i = f.hit++;
             if (i === 0) {
                 blog(b, '완주 · ' + score.name);
-                attack(b, b.p, b.q, 'chrysolyre', {type: score.type, mult: score.power * .18});
+                attack(b, b.p, b.q, 'chrysolyre', {type: score.type, mult: score.power * .18, skill:true});
             } else {
-                hurt(
-                    b,
-                    b.q,
-                    gear.chrysolyre.atk * attackBonus(b) * directiveMultiplier(b, 'chrysolyre') * score.power * [0, .12, .15, .20, .35][i] * resist(b, b.q, score.type),
-                    'skill'
-                );
-                chrysoPulse(b);
+                const ctx={source:'skill',weapon:'chrysolyre',damageType:score.type};
+                emitSkillEvent(b,b.p,'beforeAttack',ctx);
+                if(b.p.hp&&b.q.hp&&attackConnects(b,b.p,b.q)){
+                    emitSkillEvent(b,b.q,'targeted',ctx);
+                    if(skillEvasion(b,b.q))skillAttemptEvents(b,b.p,b.q,ctx,false,0,false,false,true);
+                    else if(b.p.hp&&b.q.hp){
+                        emitSkillEvent(b,b.p,'beforeHit',ctx);
+                        const shield=b.q.shield||0,d=hurt(b,b.q,gear.chrysolyre.atk*attackBonus(b)*directiveMultiplier(b,'chrysolyre')*score.power*[0,.12,.15,.20,.35][i]*resist(b,b.q,score.type),'skill');
+                        chrysoPulse(b);
+                        skillAttemptEvents(b,b.p,b.q,ctx,true,d,false,shield>(b.q.shield||0));
+                    }
+                }else skillAttemptEvents(b,b.p,b.q,ctx,false);
             }
             if (outcome(b)) return;
         }
@@ -166,12 +171,12 @@ function chrysoTick(b, dt) {
         }
         return;
     }
-    if (c.clock >= .72 / b.mods.speed) {
+    if (c.clock >= .72 / skillMod(b,b.p,'speed',b.mods.speed)) {
         c.clock = 0;
-        attack(b, b.p, b.q, 'chrysolyre', {type: note[2], mult: note[3] * (1 + c.bar * .08), kw: note[4]});
+        const connected = attack(b, b.p, b.q, 'chrysolyre', {type: note[2], mult: note[3] * (1 + c.bar * .08), keywordRules:chrysoKeywordRules[key]||[], sourceKey:'chryso:'+key});
         if (outcome(b)) return;
-        if (key === 'arm') b.q.gauge = Math.max(0, b.q.gauge - .3);
-        if (key === 'leg') b.q.gauge = Math.max(0, b.q.gauge - .2);
+        if (connected && key === 'arm') b.q.gauge = Math.max(0, b.q.gauge - .3);
+        if (connected && key === 'leg') b.q.gauge = Math.max(0, b.q.gauge - .2);
         chrysoCount(b);
     }
 }

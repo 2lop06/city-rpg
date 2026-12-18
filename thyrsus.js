@@ -154,19 +154,21 @@ function thyrsusSequence(b, dt) {
     f.elapsed += dt;
     while (f.hit < f.hits && f.elapsed + 1e-9 >= f.hit * f.interval) {
         const i = f.hit++;
-        attack(
+        const connected = attack(
             b,
             b.p,
             b.q,
             'thyrsus',
             {
                 type: f.types[i % f.types.length],
-                kw: i === f.hits - 1 ? gear.thyrsus.kw: null,
+                keywordRules: [],
+                sourceKey: 'thyrsus:card',
                 mult: f.r[1] / f.hits,
                 subhit: i > 0,
                 burst: f.hits > 1
             }
         );
+        if (connected) f.connected = true;
         if (outcome(b)) return true;
     }
     if (f.hit === f.hits) {
@@ -181,11 +183,11 @@ function thyrsusFinish(b, t, f) {
     t.last = j ? plan[0]: thyrsusLabel(c) + ' · ' + r[0];
     if (j) {
         if (plan[2] === 1) b.p.hp = Math.min(b.p.max, b.p.hp + Math.round(b.p.max * .05));
-        if (plan[2] === 2) b.q.stun = Math.max(b.q.stun, .8);
-        if (plan[2] === 0) applyKw(b, b.q, '파열', Math.min(10, t.history.length));
-        if (plan[0] === '바쿠스의 연회') {
+        if (f.connected && plan[2] === 2) b.q.stun = Math.max(b.q.stun, .8);
+        if (f.connected && plan[2] === 0) applyKw(b, b.q, '파열', Math.min(10, t.history.length), 2);
+        if (f.connected && plan[0] === '바쿠스의 연회') {
             b.q.stun = Math.max(b.q.stun, .6);
-            applyKw(b, b.q, '파열', 5);
+            applyKw(b, b.q, '파열', 5, 3);
         }
         t.history = [];
         t.prep = 0;
@@ -197,9 +199,13 @@ function thyrsusFinish(b, t, f) {
         if (effect === 'prep') t.prep += n;
         else if (effect === 'shield') b.p.shield = Math.min(Math.round(b.p.max * .15),(b.p.shield || 0) + Math.round(b.p.max * n / 100));
         else if (effect === 'heal') b.p.hp = Math.min(b.p.max, b.p.hp + Math.round(b.p.max * n / 100));
-        else if (effect === 'delay') b.q.gauge = Math.max(0, b.q.gauge - n);
+        else if (effect === 'delay' && f.connected) b.q.gauge = Math.max(0, b.q.gauge - n);
         else if (effect === 'expose') t.expose = true;
-        else if (effect) applyKw(b, b.q, {rupture: '파열', bleed: '출혈', tremor: '진동'}[effect], n);
+        else if (f.connected && ['rupture','bleed','tremor'].includes(effect)) {
+            applyKw(b,b.q,{rupture:'파열',bleed:'출혈',tremor:'진동'}[effect],n, effect==='tremor'?2:1);
+            // 스페이드 7/8, 클로버 10의 진동 카드에만 진폭.
+            if(effect==='tremor' && [5,6,34].includes(c)) tremorBurst(b,b.q);
+        }
     }
     t.current = null;
     delete t.sequence;

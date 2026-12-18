@@ -98,6 +98,122 @@ function debugMode() {
         };
         return b;
     }
+    // 독립 키워드 실험: 실제 게임 저장/인벤토리/전투에 영향을 주지 않는다.
+    const kwLab = section('키워드 테스트');
+    el('p','실제 부여 규칙을 별도 모의 전투에서 적용합니다. SP를 변경해 명중률 및 치명타 확률을 확인할 수 있습니다.',kwLab,'muted');
+    const kwPick = select(kwLab,'공격원',[
+        ...Object.entries(gear).filter(([id,g])=>g.slot==='weapon').map(([id,g])=>['gear:'+id,g.name+' · 기본 공격']),
+        ...Object.entries(gear).flatMap(([id,g])=>skillDefs(g).filter(k=>skillKeywordRules(k).length).map(k=>['skill:'+id+':'+k.key,g.name+' · '+k.name])),
+        ...Object.entries(enemies).map(([id,e])=>['enemy:'+id,e.name+' · 기본 공격']),
+        ...caduceusForms.map((f,i)=>['form:'+i,'카두세우스 · '+f[0]]),
+        ...Object.keys(chrysoKeywordRules).map(k=>['note:'+k,'크뤼소뤼르 · '+k])
+    ]);
+    const kwSelfSp = num(kwLab,'아군 SP (0~100)',100,0,100);
+    const kwEnemySp = num(kwLab,'적 SP (0~100)',100,0,100);
+    const kwCount = num(kwLab,'반복 공격 횟수',1,1,100);
+    const kwStatus = select(kwLab,'대상 사전 키워드',keywordNames.map(k=>[k,k]));
+    const kwPower = num(kwLab,'사전 위력',0,0,30);
+    const kwStacks = num(kwLab,'사전 횟수',0,0,8);
+    const kwReport = el('div','',kwLab,'inv-detail');
+    let kwTrial;
+    function resetKwTrial(){
+        kwTrial={id:'thug',p:unit(1000,100),q:unit(1000,100),mods:{res:{}},logs:[],time:0};
+        for(const u of [kwTrial.p,kwTrial.q]) u.spMax=100;
+    }
+    resetKwTrial();
+    function labRules(){
+        const [kind,id,key]=kwPick.value.split(':');
+        return {kind,id,rules: kind==='gear'?keywordRules(gear[id]):kind==='skill'?skillKeywordRules(skillDefs(gear[id]).find(k=>k.key===key)||{effects:[]}):kind==='enemy'?keywordRules(enemies[id]):kind==='form'?caduceusKeywordRules[Number(id)]:chrysoKeywordRules[id]};
+    }
+    function showKwTrial(note=''){
+        kwReport.replaceChildren();
+        const {kind,id,rules}=labRules();
+        el('div',note,kwReport);
+        for(const r of rules||[]) el('div',keywordRuleText(r),kwReport,'muted');
+        for(const [label,u] of [['아군',kwTrial.p],['적',kwTrial.q]]){
+            const states=Object.entries(u.k).map(([k,x])=>k+' '+x.power+'/'+x.count).join(' · ')||'없음';
+            el('div',label+' | SP '+u.sp+'/100 · 명중률 '+Math.round(attackChance(u)*100)+'% · 호흡 치명타 '+Math.min(100,(u.k.호흡?.power||0)*5)+'% · 경직 '+u.stun.toFixed(2)+'초',kwReport);
+            el('div',states,kwReport,'muted');
+        }
+        for(const line of kwTrial.logs.slice(-8)) el('div',line,kwReport,'muted');
+    }
+    const kwRun=el('button','명중 판정 및 키워드 부여',kwLab);
+    kwRun.onclick=()=>{
+        try{
+            kwTrial.p.sp=val(kwSelfSp); kwTrial.q.sp=val(kwEnemySp);
+            const {kind,id,rules}=labRules(), u=kind==='enemy'?kwTrial.q:kwTrial.p, v=u===kwTrial.p?kwTrial.q:kwTrial.p;
+            if(val(kwPower)>0) { v.k[kwStatus.value]={power:val(kwPower),count:kwStatus.value==='충전'?0:val(kwStacks)}; }
+            let landed=0,crit=0;
+            for(let i=0,n=val(kwCount);i<n;i++){
+                if(!attackConnects(kwTrial,u,v)) continue;
+                landed++;
+                if(kind!=='skill' && Math.random()<Math.min(1,(u.k.호흡?.power||0)*.05)){crit++;consume(u,'호흡');}
+                applyKeywordRules(kwTrial,u,v,rules,kwPick.value,{normal:kind!=='skill'});
+            }
+            kwSelfSp.value=kwTrial.p.sp; kwEnemySp.value=kwTrial.q.sp;
+            showKwTrial('명중 '+landed+'/'+kwCount.value+'회 · 치명타 '+crit+'회 (직접 피해/시간 경과 제외)');
+        }catch(e){kwReport.textContent=e.message;}
+    };
+    const kwReset=el('button','모의 전투 초기화',kwLab);
+    kwReset.onclick=()=>{resetKwTrial();kwSelfSp.value=100;kwEnemySp.value=100;kwPower.value=0;kwStacks.value=0;showKwTrial('초기화 완료');};
+    kwPick.onchange=()=>showKwTrial();
+    // 새 스킬 설계/시뮬레이션. 별도 전투 객체 사용: 실제 캐릭터나 저장에 영향 없음.
+    const skillLab=section('스킬 설계 테스트');
+    el('p','장비/적 스킬의 설정을 불러온 뒤 JSON을 수정하여 실제 공통 엔진으로 실험할 수 있습니다. 시간 진행은 자동 스킬과 예약 효과만 처리합니다.',skillLab,'muted');
+    const skillChoices=[
+        ...Object.entries(gear).flatMap(([id,g])=>skillDefs(g).map(k=>({owner:'player',id,k,label:g.name+' · '+k.name}))),
+        ...Object.entries(enemies).flatMap(([id,g])=>skillDefs(g).map(k=>({owner:'enemy',id,k,label:g.name+' · '+k.name})))
+    ];
+    const skillPick=select(skillLab,'스킬',skillChoices.map((q,i)=>[String(i),q.label]));
+    const editor=el('textarea',null,skillLab,'skill-json-editor');
+    editor.rows=14;editor.spellcheck=false;
+    const labHp=num(skillLab,'아군 HP (최대 1000)',1000,1,1000),labSp=num(skillLab,'아군 SP',100,0,100);
+    const labEnemyHp=num(skillLab,'적 HP (최대 1000)',1000,1,1000),labEnemySp=num(skillLab,'적 SP',100,0,100);
+    const labKeyword=select(skillLab,'초기 키워드',keywordNames.map(k=>[k,k]));
+    const labKeywordSide=select(skillLab,'초기 키워드 대상',[['self','스킬 사용자'],['enemy','상대']]);
+    const labPower=num(skillLab,'위력',0,0,30),labStacks=num(skillLab,'횟수',0,0,8);
+    const labSeconds=num(skillLab,'시간 진행(초)',5,1,60),labOutput=el('div','',skillLab,'inv-detail');
+    let trial=null,trialEntry=null;
+    function selectedSkill(){return skillChoices[Number(skillPick.value)]||skillChoices[0];}
+    function loadSkill(){
+        const q=selectedSkill();if(!q)return;
+        editor.value=JSON.stringify(q.k,null,4);
+        trial=null;trialEntry=null;labOutput.textContent='설정을 수정한 뒤 모의 전투 초기화를 누르세요.';
+    }
+    skillPick.onchange=loadSkill;
+    loadSkill();
+    function drawSkillLab(){
+        if(!trial){labOutput.textContent='먼저 모의 전투를 초기화하세요.';return;}
+        const b=trial,x=trialEntry,k=x.spec;
+        labOutput.replaceChildren();
+        el('strong',k.name+' · '+b.time.toFixed(2)+'초',labOutput);
+        el('div',skillTriggerText(k)+' / 발동 '+x.uses+'회 / 이벤트 '+x.events+'회 / 쿨다운 '+Math.max(0,x.ready-b.time).toFixed(2)+'초'+(x.pending?' / 시전 중':''),labOutput);
+        for(const [label,u] of [['아군',b.p],['적',b.q]]){
+            el('div',label+' HP '+u.hp+'/'+u.max+' · SP '+u.sp+'/'+u.spMax+' · 보호막 '+(u.shield||0)+' · 경직 '+u.stun.toFixed(2)+'초 · 명중률 '+Math.round(attackChance(u,b)*100)+'%',labOutput);
+            el('div',[...Object.entries(u.k).map(([key,a])=>key+' '+a.power+'/'+a.count),...activeSkillBuffs(b,u).map(a=>a.name+' '+(a.until-b.time).toFixed(2)+'초')].join(' · ')||'상태 없음',labOutput,'muted');
+        }
+        el('div','예약 효과 '+b.skillQueue.length+'개'+(b.done?' · '+b.done:''),labOutput);
+        for(const line of b.logs.slice(-35))el('div',line,labOutput,'muted');
+    }
+    function labAction(label,fn){
+        const button=el('button',label,skillLab);
+        button.onclick=()=>{try{fn();drawSkillLab();}catch(e){labOutput.textContent=e.message;}};
+    }
+    labAction('스킬 모의 전투 초기화',()=>{
+        const q=selectedSkill(),k=validateSkillDefinition(JSON.parse(editor.value));
+        const b={id:q.owner==='enemy'?q.id:'thug',sandbox:true,p:unit(val(labHp),val(labSp)),q:unit(val(labEnemyHp),val(labEnemySp)),time:0,logs:[],speed:1,paused:false,done:null,
+            attributes:{attackMultiplier:1,cd:1,enemy:1,speed:1},mods:{res:{},crit:0,speed:1,damageTaken:1},stats:baseStats(),defense:0,ringArt:null,
+            weapons:[gear[q.id]?.slot==='weapon'?q.id:'unarmed'],weaponGauges:[0],loadout:[],skillEngineVersion:1,skills:[],foeSkills:[],skillQueue:[]};
+        for(const u of [b.p,b.q]){u.max=1000;u.spMax=100;}
+        const x={id:q.id,key:q.id+':lab',owner:q.owner,spec:k,ready:k.trigger.event==='start'?0:(k.firstDelay??k.cd),uses:0,events:0};
+        (q.owner==='enemy'?b.foeSkills:b.skills).push(x);
+        if(val(labPower)>0){const t=labKeywordSide.value==='enemy'?skillOpponent(b,x):skillOwner(b,x);t.k[labKeyword.value]={power:val(labPower),count:labKeyword.value==='충전'?0:Math.max(1,val(labStacks))};}
+        trial=b;trialEntry=x;skillStart(b);outcome(b);
+    });
+    labAction('아군 기본 공격',()=>{if(!trial||trial.done)return;attack(trial,trial.p,trial.q,trial.weapons[0]);outcome(trial);});
+    labAction('적 기본 공격',()=>{if(!trial||trial.done)return;attack(trial,trial.q,trial.p);outcome(trial);});
+    labAction('수동 스킬 사용',()=>{if(!trial||trial.done)return;if(trialEntry.spec.trigger.event!=='manual')throw Error('수동 발동 스킬을 선택하세요.');if(!castSkill(trial,trialEntry))blog(trial,'조건 또는 비용/쿨다운 부족');outcome(trial);});
+    labAction('시간 진행',()=>{if(!trial||trial.done)return;for(let i=0;i<val(labSeconds)*20&&!trial.done;i++){trial.time+=.05;skillTick(trial);for(const u of [trial.p,trial.q])u.stun=Math.max(0,u.stun-.05);outcome(trial);}});
     const ux = section('화면 및 사건 테스트');
     const typingPreview = el('button', '이야기 타이핑 미리보기', ux);
     typingPreview.onclick = previewStoryTyping;
@@ -968,7 +1084,7 @@ function debugMode() {
             ['소속 및 직위', '엄지 · 언더보스', '검지 · 대행자', '중지 · 의리 순례', '약지 · 갤러리', '약지 · 예술품 생성', '약지 · 인생작 테스트', '소지 테스트']
         ],
         ['해결사', ['해결사 및 특색', '사무소 테스트', '의뢰 테스트']],
-        ['인카운트·전투', ['인카운트 및 장비']],
+        ['인카운트·전투', ['인카운트 및 장비','키워드 테스트','스킬 설계 테스트']],
         ['연출', ['연출 미리보기']]
     ];
     let active = 0;

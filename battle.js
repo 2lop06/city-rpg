@@ -70,6 +70,7 @@ function newBattle(c) {
     b.chainCounter = chainGuard() ? chainProfile().counter: 0;
     if (b.weapons.includes("thyrsus")) thyrsusState(b);
     if (b.weapons.includes("chrysolyre")) chrysoState(b);
+    initSkillRuntime(b);
     return b
 }
 
@@ -210,7 +211,7 @@ function previewBattleImpact() {
 
 // 보호막·피해 감소 등을 적용한 실제 전투 피해.
 function hurt(b, u, n, kind = 'physical') {
-    let d = Math.max(0, Math.round(n * (u === b.p ? (b.mods?.damageTaken ?? 1): enemyDamageFactor(b))));
+    let d = Math.max(0, Math.round(n * skillMod(b,u,'damageTaken',u === b.p ? (b.mods?.damageTaken ?? 1): enemyDamageFactor(b))));
     const absorbed = Math.min(u.shield || 0, d);
     u.shield = (u.shield || 0) - absorbed;
     d -= absorbed;
@@ -236,7 +237,8 @@ function applyKw(b, u, k, power = 0, count = 0) {
     count = Math.max(0, Math.floor(Number(count)||0));
     if (k === '충전') {
         if (!power) return false;
-        u.k[k] = {power: Math.min(30,(u.k[k]?.power || 0) + power), count: 0};
+        const old=u.k[k]?.power||0;u.k[k] = {power: Math.min(30,old+power), count: 0};
+        if(b.skillEngineVersion===1&&u.k[k].power>old)emitSkillEvent(b,u,'keywordApplied',{source:'status',keyword:k});
         return true;
     }
     if (power && u === b.q) power += b.mods?.[{'화상': 'burn', '출혈': 'bleed', '진동': 'tremor'}[k]] || 0;
@@ -244,12 +246,25 @@ function applyKw(b, u, k, power = 0, count = 0) {
     const next = {power:Math.min(30,old.power+power), count:Math.min(8,old.count+count)};
     if (!next.power || !next.count) return false;
     u.k[k] = next;
+    if(b.skillEngineVersion===1&&(next.power>old.power||next.count>old.count))emitSkillEvent(b,u,'keywordApplied',{source:'status',keyword:k});
     return true;
 }
 
 // 키워드 스택 소모.
 function consume(u, k) {
     if (u.k[k] &&-- u.k[k].count <= 0) delete u.k[k]
+}
+
+// 피격 시 파열·침잠 소비. 스킬은 triggerKeywords:true인 경우에만 사용.
+function triggerHitKeywords(b,v) {
+    if(v.k.파열) {
+        const d=hurt(b,v,v.k.파열.power*resist(b,v,'파열'),'rupture');
+        consume(v,'파열');skillStatusEvent(b,v,'파열',d);
+    }
+    if(v.k.침잠) {
+        const n=Math.round(v.k.침잠.power*resist(b,v,'침잠'));
+        v.sp=Math.max(0,v.sp-n);consume(v,'침잠');skillStatusEvent(b,v,'침잠',n);
+    }
 }
 
 // 기본 공격: 무기 공격력, 배율, 내성 및 키워드 처리.
@@ -260,45 +275,49 @@ function attack(b, u, v, weaponId, form, sourceKey) {
         keywordRules: form.keywordRules ?? (form.kw ? keywordRules({kw:form.kw}) : []),
         atk: gear[weaponId].atk * form.mult
     }: gear[weaponId || b.weapons[0]];
+    const event={source:form?.skill?'skill':'basic',weapon:player?(weaponId||b.weapons[0]):b.id,damageType:player?w.type:'타격'};
+    const miss=(evaded=false)=>{skillAttemptEvents(b,u,v,event,false,0,false,false,evaded);return false;};
     if (!form?.subhit) u.attacks++;
-    if (player && !form?.subhit && enemyProfile(b)?.before?.(b, enemyState(b)) === false) return;
+    emitSkillEvent(b,u,'beforeAttack',event);
+    if(!u.hp||!v.hp||b.done)return false;
+    if (player && !form?.subhit && enemyProfile(b)?.before?.(b, enemyState(b)) === false) return miss(true);
     if (!form?.subhit && u.k.출혈) {
-        hurt(b, u, u.k.출혈.power * resist(b, u, '출혈'), 'bleed');
-        consume(u, '출혈');
+        const bleed=hurt(b, u, u.k.출혈.power * resist(b, u, '출혈'), 'bleed');
+        consume(u, '출혈');skillStatusEvent(b,u,'출혈',bleed);
         if (!u.hp) return
     }
-    if (!attackConnects(b,u,v)) return false;
-    let n = player ? w.atk * attackBonus(b) * weaponHandling(w, b.stats) * directiveMultiplier(b, weaponId || b.weapons[0]): e.atk * enemyPower(b) * b.attributes.enemy * 100 / (100 + b.defense);
-    let crit = Math.random() < Math.min(1,(player ? b.mods.crit: 0) + (u.k.호흡?.power || 0) * .05);
-    if (crit) n *= 1.6;
-    if (player && e.trait === 'guard' && u.attacks % 3 === 0) n *= .65;
-    if (!player && e.trait === 'rage' && u.hp < u.max / 2) n *= 1.5;
-    const type = player ? w.type: '타격';
-    if (player) n *= ringMultiplier(b, type);
+    if (!attackConnects(b,u,v)) return miss();
+    emitSkillEvent(b,v,'targeted',event);
+    if(!u.hp||!v.hp||b.done)return false;
+    if(skillEvasion(b,v))return miss(true);
     if (!player && v.thyrsusEvade) {
         v.thyrsusEvade = 0;
-        fx(b, v, "회피", "stagger");
-        thyrsusGesture(b, "evade");
-        blog(b, "티르소스 · 지령에 따른 회피");
-        return;
+        fx(b,v,'회피','stagger');thyrsusGesture(b,'evade');
+        blog(b,'티르소스 · 지령에 따른 회피');
+        return miss(true);
     }
-    if (!player) {
-        const guard = chrysoDefend(b);
-        if (guard === 0) return;
-        if (guard !== null) n *= guard;
+    let guard=1;
+    if(!player){
+        const factor=chrysoDefend(b);
+        if(factor===0)return miss(true);
+        if(factor!=null)guard=factor;
     }
+    emitSkillEvent(b,u,'beforeHit',event);
+    if(!u.hp||!v.hp||b.done)return false;
+    let n = player ? w.atk * attackBonus(b) * weaponHandling(w,b.stats) * directiveMultiplier(b,weaponId||b.weapons[0]) : e.atk * enemyPower(b) * b.attributes.enemy * 100/(100+b.defense);
+    const crit=Math.random()<skillCritChance(b,u),type=event.damageType;
+    if(crit)n*=1.6;
+    if(player&&e.trait==='guard'&&u.attacks%3===0)n*=.65;
+    if(!player&&e.trait==='rage'&&u.hp<u.max/2)n*=1.5;
+    if(player)n*=ringMultiplier(b,type);
+    n*=guard;
+    const blocked=guard<1;
     if (crit && u.k.호흡) consume(u, '호흡');
+    const oldShield=v.shield||0;
     const d = hurt(b, v, n * resist(b, v, type) * (.85 + Math.random() * .3), crit ? 'critical': type === '참격' ? 'slash': type === '관통' ? 'pierce': 'physical');
     battleImpact(b, u, v, type, crit, !!form && (!!b.caduceus?.burst || !!form.burst));
     blog(b, `${player?'해결사':e.name} · ${crit?'치명타 ':''}${d} 피해`);
-    if (!form?.subhit && v.k.파열) {
-        hurt(b, v, v.k.파열.power * resist(b, v, '파열'), 'rupture');
-        consume(v, '파열')
-    }
-    if (!form?.subhit && v.k.침잠) {
-        v.sp = Math.max(0, v.sp - Math.round(v.k.침잠.power * resist(b, v, '침잠')));
-        consume(v, '침잠')
-    }
+    if (!form?.subhit) triggerHitKeywords(b,v);
     applyKeywordRules(b,u,v,keywordRules(player?w:e), sourceKey ?? form?.sourceKey ?? (player?'weapon:'+weaponId:'enemy:basic'), {normal:!form?.skill});
     if (player && d > 0 && !form?.subhit) {
         ringOnHit(b);
@@ -306,6 +325,7 @@ function attack(b, u, v, weaponId, form, sourceKey) {
         enemyProfile(b)?.hit?.(b, enemyState(b));
     }
     if (!player) chainRetaliate(b, d);
+    skillAttemptEvents(b,u,v,event,true,d,crit,blocked||oldShield>(v.shield||0));
     return true;
 }
 
@@ -315,7 +335,7 @@ function resolveBattle(b, result) {
     b.done = result;
     b.paused = true;
     blog(b,({win: '승리', lose: '패배 · 일반 체력 -25', escape: '도주 · 일반 체력 -5'})[result]);
-    save();
+    if(!b.sandbox)save();
     if (view?.battle === b) controls(b)
 }
 
@@ -331,7 +351,10 @@ function outcome(b) {
 
 // 전투 시간 단위 갱신. 키워드·적 스킬·공격 게이지·전용 스킬 진행.
 function step(b, dt) {
+    skillStart(b);
     b.time += dt;
+    skillTick(b);
+    if(outcome(b))return;
     enemySkillTick(b);
     if (outcome(b)) return;
     b.burnClock += dt;
@@ -339,21 +362,22 @@ function step(b, dt) {
         b.burnClock -= 1;
         for (const u of [b.p, b.q]) if (u.k.화상) {
             const d = hurt(b, u, u.k.화상.power * resist(b, u, '화상'), 'burn');
-            consume(u, '화상');
+            consume(u, '화상');skillStatusEvent(b,u,'화상',d);
             blog(b, `${u===b.p?'아군':'적'} 화상 · ${d} 피해`)
         }
         if (outcome(b)) return
     }
-    const bursting = b.p.stun <= 0 && b.weapons.includes('caduceus') && caduceusBurst(b, dt);
-    const thyrsusBursting = b.p.stun <= 0 && thyrsusSequence(b, dt);
-    chrysoTick(b, dt);
+    const bursting = b.p.stun <= 0 && !skillLocked(b,b.p) && b.weapons.includes('caduceus') && caduceusBurst(b, dt);
+    const thyrsusBursting = b.p.stun <= 0 && !skillLocked(b,b.p) && thyrsusSequence(b, dt);
+    if(!skillLocked(b,b.p))chrysoTick(b, dt);
     if (b.done) return;
     if (b.p.stun > 0) b.p.stun = Math.max(0, b.p.stun - dt);
-    else {
+    else if(!skillLocked(b,b.p)) {
         for (let i = 0; i < b.weapons.length; i++) {
+            if(b.p.stun>0||skillLocked(b,b.p)||b.done)break;
             if (b.weapons[i] === 'chrysolyre') continue;
             if ((bursting && b.weapons[i] === 'caduceus') || (thyrsusBursting && b.weapons[i] === 'thyrsus')) continue;
-            b.weaponGauges[i] += dt * (b.weapons[i] === 'caduceus' ? caduceusRate(b): rates[b.weapons[i]] || 1) * b.mods.speed * enemyPlayerRate(b) * weaponHandling(gear[b.weapons[i]], b.stats);
+            b.weaponGauges[i] += dt * (b.weapons[i] === 'caduceus' ? caduceusRate(b): rates[b.weapons[i]] || 1) * skillMod(b,b.p,'speed',b.mods.speed) * enemyPlayerRate(b) * weaponHandling(gear[b.weapons[i]], b.stats);
             if (b.weaponGauges[i] >= 1) {
                 b.weaponGauges[i] -= 1;
                 if (b.weapons[i] === 'caduceus') caduceusNormal(b);
@@ -364,8 +388,9 @@ function step(b, dt) {
         }
         b.p.gauge = Math.max(...b.weaponGauges)
     }
-    if (b.training && !b.reactiveTraining) {} else if (b.q.stun > 0) b.q.stun = Math.max(0, b.q.stun - dt);
-    else if (b.time >= enemyState(b).coolUntil) {
+    if (b.q.stun > 0) b.q.stun = Math.max(0, b.q.stun - dt);
+    else if (b.training && !b.reactiveTraining) {}
+    else if (!skillLocked(b,b.q) && b.time >= enemyState(b).coolUntil) {
         b.q.gauge += dt * (enemyRates[b.id] || 1) * enemyRate(b);
         if (b.q.gauge >= 1) {
             b.q.gauge -= 1;
@@ -373,7 +398,6 @@ function step(b, dt) {
             if (outcome(b)) return
         }
     }
-    autoSkills(b);
     if (!b.training && b.time >= 180) resolveBattle(b, 'escape')
 }
 
@@ -512,25 +536,25 @@ function updateBattle(b) {
         [
             b.p,
             view.p,
-            b.weapons.reduce((n, id) => n + (id === 'caduceus' ? caduceusRate(b): rates[id] || 1) * weaponHandling(gear[id], b.stats), 0) * b.mods.speed
+            b.weapons.reduce((n, id) => n + (id === 'caduceus' ? caduceusRate(b): rates[id] || 1) * weaponHandling(gear[id], b.stats), 0) * skillMod(b,b.p,'speed',b.mods.speed)
         ],
         [b.q, view.q, enemyRates[b.id] || 1]
     ]) {
         for (const[m, n, max, t] of [
             [v.hp, u.hp, u.max, `${u.hp} / ${u.max}${u.shield?" + 보호막 "+u.shield:""}`],
-            [v.sp, u.sp, u.spMax, `${u.sp} / ${u.spMax} · 명중률 ${Math.round(attackChance(u)*100)}%`],
-            ...(v.gauge ? [[v.gauge, u.gauge, 1, u.stun > 0 ? '경직': `${(rate*enemyRate(b)).toFixed(1)}회/초`]]: [])
+            [v.sp, u.sp, u.spMax, `${u.sp} / ${u.spMax} · 명중률 ${Math.round(attackChance(u,b)*100)}%`],
+            ...(v.gauge ? [[v.gauge, u.gauge, 1, u.stun > 0 ? '경직': skillLocked(b,u)?'스킬 준비': `${(rate*enemyRate(b)).toFixed(1)}회/초`]]: [])
         ]) {
             m.fill.style.width = `${Math.min(100,Math.max(0,n/max*100))}%`;
             m.text.textContent = t
         }
         if (u === b.p) v.weaponMeters.forEach((m, i) => {
-            const id = b.weapons[i], r = (id === 'caduceus' ? caduceusRate(b): rates[id] || 1) * b.mods.speed * enemyPlayerRate(b) * weaponHandling(gear[id], b.stats);
+            const id = b.weapons[i], r = (id === 'caduceus' ? caduceusRate(b): rates[id] || 1) * skillMod(b,b.p,'speed',b.mods.speed) * enemyPlayerRate(b) * weaponHandling(gear[id], b.stats);
             const g = clamp(b.weaponGauges[i] || 0, 0, 1);
             m.fill.style.width = `${g*100}%`;
-            m.text.textContent = u.stun > 0 ? '경직': id === 'chrysolyre' ? '악보 진행': `${Math.max(0,(1-g)/Math.max(.001,r)).toFixed(2)}초`;
+            m.text.textContent = u.stun > 0 ? '경직': skillLocked(b,u)?'스킬 준비': id === 'chrysolyre' ? '악보 진행': `${Math.max(0,(1-g)/Math.max(.001,r)).toFixed(2)}초`;
         });
-        const status = Object.entries(u.k).map(([k, x]) => k === '충전' ? `충전 ${x.power}/30`: `${k} ${x.power}/${x.count}`).join(' · ') || '상태 이상 없음';
+        const status = [...Object.entries(u.k).map(([k,x])=>k==='충전'?`충전 ${x.power}/30`:`${k} ${x.power}/${x.count}`),...activeSkillBuffs(b,u).map(a=>`${a.name}${a.stacks>1?' ×'+a.stacks:''} ${(a.until-b.time).toFixed(1)}초`),...(u.skillEvadeUntil>b.time&&u.skillEvade?['회피 '+u.skillEvade+'회']:[])].join(' · ')||'상태 이상 없음';
         if (v.kw.textContent !== status) v.kw.textContent = status;
         v.actor.classList.toggle('burning', !!u.k.화상);
         v.actor.classList.toggle('fallen', u.hp <= 0)
@@ -561,6 +585,7 @@ function renderBattle() {
         s.battle = b
     }
     const b = s.battle, e = enemies[b.id];
+    initSkillRuntime(b);
     if (view?.battle === b && root) {
         updateBattle(b);
         return

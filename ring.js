@@ -94,11 +94,11 @@ function ringMultiplier(b, type) {
 function ringOnHit(b) {
     const a = b.ringArt;
     if (!a || b.q.hp <= 0) return;
-    applyKw(b, b.q, '출혈', a.bleed);
-    if (a.school === 'beast') applyKw(b, b.q, '침잠', a.bleed);
+    applyKw(b, b.q, '출혈', a.bleed, 1);
+    if (a.school === 'beast' && Math.random()<.25) applyKw(b, b.q, '침잠', a.bleed, 1);
     if (a.school === 'point' && Math.random() * 100 < a.random) {
-        const k = ['화상', '출혈', '파열', '침잠', '진동'][Math.floor(Math.random() * 5)];
-        applyKw(b, b.q, k, a.bleed);
+        const k = ['화상', '출혈', '파열', '진동'][Math.floor(Math.random() * 4)];
+        applyKw(b, b.q, k, a.bleed, 1);
         blog(b, '나의 예술 · ' + k);
     }
 }
@@ -107,7 +107,7 @@ function syncRing() {
     const d = ringState(), active = s.life.social.member === 'ring', r = s.life.social.rank || 0, p = ringProfile(r, d.art);
     gear.ringSuit.def = [4, 8, 12][r] || 4;
     gear.ringArt.lore = ringArtLore[d.school] || null;
-    gear.ringArt.modeDescription = `${ringSchools[d.school]?.name||'미선택'} · 예술성 ${p.a}/${p.cap} (누적 ${d.art}) · 유형 피해 +${p.damage}% · 출혈 ${p.bleed}` + (d.school === 'point' ? ` · 무작위 디버프 ${p.random}%`: d.school === 'beast' ? ` · 침잠 ${p.bleed} · 저체력 공격력 +${p.rage}%`: ` · 적 체력 10% 감소당 공격력 +${p.step}%`);
+    gear.ringArt.modeDescription = `${ringSchools[d.school]?.name||'미선택'} · 예술성 ${p.a}/${p.cap} (누적 ${d.art}) · 유형 피해 +${p.damage}% · 출혈 ${p.bleed}` + (d.school === 'point' ? ` · 무작위 디버프 ${p.random}%`: d.school === 'beast' ? ` · 25% 확률로 침잠 위력 ${p.bleed}/횟수 1 · 저체력 공격력 +${p.rage}%`: ` · 적 체력 10% 감소당 공격력 +${p.step}%`);
     for (const id of ['ringSuit', 'ringArt']) {
         if (active) s.items[id] = 1;
         else if (!s.battle) {
