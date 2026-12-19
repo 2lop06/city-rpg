@@ -1,4 +1,4 @@
-# CITY-RPG v1.47.4 제작자 안내서
+# CITY-RPG v1.47.5 제작자 안내서
 
 이 버전은 직접 콘텐츠를 만들기 쉽게 정리한 v1.47.2를 기반으로 **키워드 및 스킬 시스템을 개편한 버전**이다.
 새 콘텐츠 예제는 주석 상태라서 기본 게임에 추가되지 않는다.
@@ -513,3 +513,6 @@ drain 예: `{resource:'count',keyword:'화상',amount:2}` 대상 화상 횟수 2
 
 ## v1.47.4 스킬 개편
 새로운 스킬 제작법은 **SKILL_GUIDE.md**에 상세히 정리했다. 이전 skill() 형식은 호환용이며 신규 콘텐츠는 combatSkill({name,cd,trigger,condition,costs,effects})를 권장한다. 기존 스킬 수정은 skill-presets.js, 신규 장비와 적은 custom-items.js에서 작성한다.
+
+## v1.47.5 협회와 의뢰 확장
+새 의뢰 유형, 비공개 의뢰, 유적 단계, 협회별 스카웃 가중치는 ASSOCIATION_GUIDE.md 참고.
