@@ -5,7 +5,7 @@
 // 별도 {burst:true} 규칙은 진동폭발만 발동한다. 기본 공격의 호흡 횟수 총합은 최대 1.
 // ============================================================
 // 모든 키워드 공통 상한. 충전은 위력만 사용.
-const keywordPowerCap = 20, keywordCountCap = 20;
+const keywordPowerCap = 30, keywordCountCap = 30;
 // 호흡은 위력 없이 횟수만 미리 저장할 수 있으며, 이후 위력 획득 시 활성화.
 function keywordEmpty(k,v) {
     return k==='충전' ? v.power<=0 : v.count<=0 || (k!=='호흡' && v.power<=0);
