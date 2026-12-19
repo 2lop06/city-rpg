@@ -31,6 +31,7 @@ const weaponArtIds = [
     'indexRapier',
     'indexGreat',
     'zweiHander',
+    'shiKatana',
     'indexTwin',
     'loyaltyChain',
     'ringWeapon',
@@ -115,6 +116,14 @@ function weaponArt(id, school = 'point') {
         return sword(47, 5, '#d5d8d5', '#fff', gold);
         case 'indexRapier':
         return sword(55, 2, '#d5d8d5', '#fff', gold) + line('M-9 -8Q0 4 9 -8', gold, 2) + line('M-2 -19L3 -25L-2 -31', '#79828a', 2);
+        case 'shiKatana':
+        // Grip centered at 0,0; red curved blade with separate edge and tang.
+        return grip('#252128') + line('M-2 -5L2 -2M-2 1L2 4','#a33642',1.2)
+            + p('M-3 -10Q-5 -42 0 -65Q3 -74 8 -79Q7 -70 6 -63Q2 -36 4 -10Z','#76232f','stroke-width="1.8"')
+            + p('M0 -12Q-2 -42 2 -64Q5 -74 8 -79Q7 -70 6 -63Q2 -36 4 -10Z','#f14d55','stroke="none"')
+            + line('M3 -13Q1 -39 5 -64L7 -76','#ffb0a5',1.1)
+            + p('M-9 -10Q0 -14 9 -10L8 -7H-8Z','#44242b','stroke-width="1.6"')
+            + line('M-6 -10H6','#d04a48',1.0);
         case 'zweiHander':
         // 양손잡이 중심은 유지하고 검신을 길고 좁게. 독자적인 흑강·청회색 마감과 보조 가드.
         return r(-3.2,-15,6.4,30,'#242a30')
@@ -267,7 +276,7 @@ function previewPlayerWeapons(initialHand = 'right') {
         grid.replaceChildren();
         const add = (id, slots, school = 'point', label = '', form = null) => {
             const c = el('div', null, grid, 'enemy-gallery-card');
-            c.innerHTML = playerSprite(id==='zweiHander'?'assoc_zwei':null, 0, [{id, slots}], school, form);
+            c.innerHTML = playerSprite(id==='zweiHander'?'assoc_zwei':id==='shiKatana'?'assoc_shi':null, 0, [{id, slots}], school, form);
             el('strong', label || gear[id]?.name || id, c);
         };
         for (const id of weaponArtIds) {

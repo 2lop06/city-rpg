@@ -296,7 +296,7 @@ for (let d = 0; d < 6; d++) {
 function fixerAdvance() {
     if (!fixerActive()) return false;
     const a = fixerState().active;
-    if (!a || a.zweiEscort || s.day < a.due) return false;
+    if (!a || a.zweiEscort || a.shiAssassination || s.day < a.due) return false;
     fixerEvents(a);
     start(a.type === FIXER_RUIN ? 'fixer_ruin_' + (a.stage || 0): a.stage ? 'fixer_task_end': 'fixer_task_start');
     return true;
@@ -375,7 +375,7 @@ function fixerHud(parent) {
         colorTitle() ? '특색 해결사 · 실적 ' + f.merit: s.grade === 1 ? '실적 ' + f.merit + ' / ' + colorMeritCost + ' · 특색 심사': `실적 ${f.merit} / ${fixerCost()}`,
         b
     );
-    if (f.active) el('small', '진행 중 · ' + (f.active.zweiEscort?'전담 보호':fixerTypes[f.active.type][1]) + (f.active.type === FIXER_RUIN ? ' · ' + fixerRuinStages[f.active.stage || 0][0]: ''), b);
+    if (f.active) el('small', '진행 중 · ' + (f.active.zweiEscort?'전담 보호':f.active.shiAssassination?'시 협회 전용 암살':fixerTypes[f.active.type][1]) + (f.active.type === FIXER_RUIN ? ' · ' + fixerRuinStages[f.active.stage || 0][0]: ''), b);
     if (managementBoss()) {
         const op = el('button', managementPending() ? '운영 · 완료 ' + managementPending() + '건': '운영', b, managementPending() ? 'mg-notice': '');
         op.onclick = () => managementWindow(op);

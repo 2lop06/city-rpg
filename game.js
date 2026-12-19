@@ -125,6 +125,7 @@ function effect(f = {}) {
     pinkyEffect(f);
     fixerEffect(f);
     zweiEscortEffect(f);
+    shiEffect(f);
     associationEffect(f);
     officeEffect(f);
     if (f.schedule) scheduleLife(f.schedule.id, f.schedule.delay);
@@ -207,6 +208,7 @@ function advance() {
     if (s.life.reportQueue.length) return;
     s.day++;
     if (zweiProtectionAdvance()) return;
+    if (shiAssassinationAdvance()) return;
     managementTick();
     if (pilgrimagePriority()) return;
     if (issueAdvance()) return;
@@ -224,6 +226,7 @@ function advance() {
     if (fixerPrivateAdvance()) return;
     if (officeAdvance()) return;
     if (zweiGeneralAdvance()) return;
+    if (shiGeneralAdvance()) return;
     if (cityStep()) {
         spendLife(5);
         return;
@@ -341,7 +344,7 @@ function renderContent() {
     if (fixerActive()) {
         fixerBoard();
         const f = fixerState();
-        if (f.active && !f.active.zweiEscort) fixerEvents(f.active);
+        if (f.active && !f.active.zweiEscort && !f.active.shiAssassination) fixerEvents(f.active);
         else if (s.phase === 'result' && /^fixer_(task_|ruin_)/.test(s.event || '')) {
             const last = f.history.at(-1) || management().jobs.find(j => j.completed && j.team?.includes('self'));
             if (last) fixerEvents(last);
@@ -349,6 +352,7 @@ function renderContent() {
         if (f.privateOffer) fixerPrivateEvents();
         restoreAssociationEvents();
         zweiRestoreEvents();
+        shiRestoreEvents();
     }
     closeItemMenu();
     hideEquipTip();
@@ -597,7 +601,7 @@ function storyPage() {
     const box = choices();
     if (s.phase === 'idle') {
         el('p', '오늘도 도시에서 살아남기 위해 거리로 나선다.');
-        btn(zweiEscortActive()?'전담 보호 계속하기':'모험을 시작한다',() => zweiEscortActive()?advance():start('careerHub'), false, box)
+        btn(zweiEscortActive()?'전담 보호 계속하기':shiActive()?'암살 의뢰 계속하기':'모험을 시작한다',() => (zweiEscortActive()||shiActive())?advance():start('careerHub'), false, box)
     } else if (s.phase === 'event') {
         if (s.event === 'ring_life_name') {
             ringLifeNaming(box);
@@ -653,7 +657,7 @@ function storyPage() {
     } else if (s.phase === 'ending') {
         el('h3', s.ending, box);
         btn('새로운 이야기', reset, false, box)
-    } else btn(zweiEscortActive()?'전담 보호 계속하기':'모험을 계속하기',() => advance(), false, box);
+    } else btn(zweiEscortActive()?'전담 보호 계속하기':shiActive()?'암살 의뢰 계속하기':'모험을 계속하기',() => advance(), false, box);
     lifeControls()
 }
 

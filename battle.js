@@ -72,6 +72,7 @@ function newBattle(c) {
     if (b.weapons.includes("chrysolyre")) chrysoState(b);
     initSkillRuntime(b);
     zweiAttachBattle(b,c);
+    shiAttachBattle(b,c);
     return b
 }
 
@@ -609,6 +610,7 @@ function renderBattle() {
     const clock = el('span', '', head);
     const sides = el('div', null, panel, 'battle-sides');
     const p = side(sides, s.life.name, b.weapons.map(id => gear[id].name).join(" / ") + (b.chainCounter ? " · 의리사슬 방어": ""), false, b.weapons), q = side(sides, e.name, Object.entries(e.res || {}).map(([k, v]) => `${k} ×${v}`).join(' · ') || '일반', true);
+    if(b.shiOpening) el('p','시 협회 암살 '+b.shiOpening.label+(b.shiOpening.lost?' · 선제 일격 '+b.shiOpening.lost+' 피해':' · 일반 교전'),panel,'shi-opening');
     const escort = b.escort ? el('section',null,panel,'escort-combat') : null;
     if (escort) {
         el('strong','전담 보호 대상 · '+b.escort.name,escort);

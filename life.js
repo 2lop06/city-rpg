@@ -335,7 +335,7 @@ function finishLife() {
 }
 
 function manualQuarter(mode) {
-    if (!safe() || s.ending || s.life.reportQueue.length || zweiEscortActive()) return;
+    if (!safe() || s.ending || s.life.reportQueue.length || zweiEscortActive() || shiActive()) return;
     const n = 50 - s.life.activity;
     if (mode === 'rest') effect({hp: Math.round(n * .5), sp: Math.round(n * .5)});
     if (mode === 'work') effect({money: n * 40});
@@ -352,12 +352,12 @@ function lifeReport() {
     statPointPanel(screen);
     btn('새로운 한 해 시작',() => {
         s.life.reportQueue.shift();
-        if (!s.life.reportQueue.length && safe() && !zweiEscortActive()) dueLife();
+        if (!s.life.reportQueue.length && safe() && !zweiEscortActive() && !shiActive()) dueLife();
     });
 }
 
 function lifeControls() {
-    if (!safe() || s.ending || zweiEscortActive()) return;
+    if (!safe() || s.ending || zweiEscortActive() || shiActive()) return;
     const b = el('div', null, screen, 'quarter-controls');
     const toggle = el('button', '이번 분기를 넘기기', b);
     toggle.setAttribute('aria-expanded', 'false');

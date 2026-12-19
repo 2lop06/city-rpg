@@ -700,6 +700,26 @@ function debugMode() {
         const id='zwei_general_'+(zwEvent.value||zweiGeneralStories[0][0]);
         start(id);
     },{close:true});
+    const sh=section('시 협회 · 암살 테스트');
+    el('p','시 협회 가입 후 사용. 위험도/준비 수치/장면 지정 또는 발령 즉시 발생.',sh,'muted');
+    const shDanger=select(sh,'위험도',[['auto','과 기준'],...fixerDanger.map((name,i)=>[String(i),name])]);
+    const shStage=select(sh,'준비 장면',shiVariants.flatMap((v,i)=>v.map((r,j)=>[i+':'+j,'단계 '+(i+1)+' · '+r[0]])).concat([['4:0','최종 전투']]));
+    const shJ=num(sh,'판단',3,0,6),shF=num(sh,'집중',3,0,6),shR=num(sh,'각오',3,0,6);
+    function shReady(){ready();if(!safe()||s.life.social.member!=='assoc_shi')throw Error('시 협회 소속으로 현재 사건을 마치세요.');}
+    function shRisk(c){if(shDanger.value!=='auto'&&shDanger.value!==''){c.d=Number(shDanger.value);c.money=Math.round(fixerReward(c.d,c.type)*1.35*(c.head?1.15:1)/100)*100;}return c;}
+    function shTest(){
+        if(!shiActive()){
+            if(!associationLeaveAllowed())throw Error('기존 임무를 먼저 종료하세요.');
+            const c=shRisk(associationGenerateDuty()[0]);fixerState().active={...c,status:'accepted',stage:0,due:s.day};
+            shiBeginAssassination(c);
+        }
+        return shiPlan();
+    }
+    action(sh,'전용 암살 발령 바로 발생',()=>{shReady();if(!associationLeaveAllowed())throw Error('기존 임무를 먼저 종료하세요.');const a=associationState();a.offer=associationGenerateDuty();shRisk(a.offer[0]);associationOpenDuty();},{close:true});
+    action(sh,'준비 상태 수치 설정',()=>{shReady();if(!shiActive())throw Error('암살 의뢰를 먼저 수락하세요.');Object.assign(shiPlan(),{judgment:val(shJ),focus:val(shF),resolve:val(shR)});});
+    action(sh,'선택한 암살 장면 테스트',()=>{shReady();const p=shTest(),[i,j]=(shStage.value||'0:0').split(':').map(Number);Object.assign(p,{stage:i,judgment:val(shJ),focus:val(shF),resolve:val(shR)});if(i<4)p.variants[i]=j;fixerState().active.stage=i;shiAssassinationAdvance();},{close:true});
+    const shEvent=select(sh,'일반 전용 인카운트',shiGeneralStories.map(x=>[x[0],x[1]]));
+    action(sh,'선택한 시 협회 인카운트 발생',()=>{shReady();if(fixerState().active)throw Error('진행 중인 계약을 먼저 마치세요.');start('shi_general_'+(shEvent.value||shiGeneralStories[0][0]));},{close:true});
     const p = section('소지 테스트');
     const star = select(p, '별', Object.entries(starProfiles).map(([k, v]) => [k, v[0]]));
     function starReady() {

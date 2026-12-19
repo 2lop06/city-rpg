@@ -100,3 +100,7 @@ fixer.js의 `fixerTypes` 배열에서 유형의 이름과 기본 문장을 관�
 
 ## v1.47.10 협회 1과 연출
 `associationSectionEntryScene(id, previousSection)`는 신규 스카웃 배치나 실제 승진으로 1과에 진입할 때 호출된다. 같은 1과 내부의 부장 취임은 제외한다. 함수 내 scenes 객체에 협회 ID와 연출 함수를 등록하면 해당 협회에서 같은 조건으로 재생된다. 현재 츠바이만 연결되어 있다.
+
+## v1.47.16 시 협회 전용 암살
+- 협회 발령 중 시 협회의 암살 타입은 `shiAssassination` 플래그와 `shiPlan`을 사용한다. 이미 수락한 구형 발령의 진행에는 영향을 주지 않는다.
+- 전용 준비 퀘스트, 보상, 전투 시작 효과 및 장비는 SHI_GUIDE.md 및 shi.js에 정리되어 있다.

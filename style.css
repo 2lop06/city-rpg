@@ -5526,3 +5526,6 @@ dialog.thumb-succession-scene {
         visibility:visible;
     }
 }
+
+/* 시 협회 암살 시작 성과 */
+.shi-opening {border-left:3px solid #d34b56;background:rgba(137,39,53,.16);padding:8px 12px;color:var(--theme-4,#dedbd4);margin:8px 0;font-size:.85rem;}

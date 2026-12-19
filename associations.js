@@ -278,7 +278,7 @@ function associationSectionEntryScene(id, previousSection) {
 
 // 실제 임무를 끝냈을 때만 협회 공적 지급. 개인 등급 실적 계산은 fixer.js에서 유지한다.
 function associationDutyMerit(a) {
-    return 3 + a.d * 2 + (a.type === FIXER_RUIN ? 3: 0) + (a.zweiEscort ? 4: 0);
+    return 3 + a.d * 2 + (a.type === FIXER_RUIN ? 3: 0) + (a.zweiEscort ? 4: 0) + (a.shiAssassination ? 2:0);
 }
 
 function associationDutyComplete(contract, ok) {
@@ -301,13 +301,14 @@ function associationDutyComplete(contract, ok) {
 function associationDutyEvents() {
     const a = associationState();
     if (!a || !a.offer?.length) return;
+    for(const c of a.offer) shiMarkContract(c);
     put({
         id: 'association_duty',
         title: associationCatalog[a.id].name + ' · 의뢰 발령',
         story: '협회에서 ' + associationRole() + '인 당신에게 세 건의 의뢰가 전달되었다. 담당자는 서류를 펼쳐 보이며 하나를 골라 맡으라고 한다. 어느 일이든 선택한 이상 끝까지 책임져야 한다.',
         choices: a.offer.map(c => ({
-            text: fixerTypes[c.type][0] + ' · ' + (c.zweiEscort ? '전담 보호 (한 분기)' : fixerTypes[c.type][1]) + ' / ' + c.place + ' / ' + fixerDanger[c.d] +
-                ' / ' + c.money.toLocaleString() + '안 / 공적 +' + associationDutyMerit(c) + (c.zweiEscort?' / 대피 대비 '+zweiPreparationByDanger[c.d]:''),
+            text: fixerTypes[c.type][0] + ' · ' + (c.zweiEscort ? '전담 보호 (한 분기)' : c.shiAssassination?'전용 암살 (준비 4단계)':fixerTypes[c.type][1]) + ' / ' + c.place + ' / ' + fixerDanger[c.d] +
+                ' / ' + c.money.toLocaleString() + '안 / 공적 +' + associationDutyMerit(c) + (c.zweiEscort?' / 대피 대비 '+zweiPreparationByDanger[c.d]:c.shiAssassination?' / 준비 '+shiNeed(c):''),
             req: {associationDuty: c.id}, fx: {associationDuty: c.id}, activity: 5
         }))
     });
@@ -340,6 +341,7 @@ function associationGenerateDuty() {
             c.zweiClient = Math.floor(Math.random()*zweiClients.length);
             c.money = Math.round(c.money*2.5/100)*100;
         }
+        shiMarkContract(c);
         if (a.head) c.money = Math.round(c.money * 1.15 / 100) * 100;
         return c;
     });
@@ -365,6 +367,7 @@ function associationAcceptDuty(id) {
     fixerState().active = {...c, status: 'accepted', stage: 0, due: s.day + 1};
     a.offer = null;
     if (c.zweiEscort) {zweiBeginEscort(c); return;}
+    if (c.shiAssassination) {shiBeginAssassination(c); return;}
     line('발령 확정 · ' + fixerTypes[c.type][1] + ' · ' + fixerDanger[c.d] + '. 다음 탐색부터 의뢰를 수행한다.');
 }
 
@@ -410,6 +413,7 @@ function associationHud(parent) {
         el('small', o.text + ' · ' + o.grade + '급 이상 · 공적 ' + o.cost + (o.ready ? ' · 자격 충족': ''), parent);
     if (!associationPromotionOptions().length) el('small', '최고 직위', parent);
     if (zweiEscortActive()) zweiEscortHud(parent);
+    else if (shiActive()) shiHud(parent);
     else if (fixerState().active) el('small', '의뢰 수행 중', parent);
     else if (a.offer) el('small', '발령받은 의뢰 1건을 선택해야 합니다.', parent);
     else el('small', '다음 의뢰 발령 대기 · 성공 ' + a.wins + '건 / 실패 ' + a.losses + '건', parent);

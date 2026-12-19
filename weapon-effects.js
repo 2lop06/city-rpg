@@ -7,6 +7,9 @@
 // Visual-only skill effects. SVG coordinates are local to the combat arena.
 // 아군 고유 스킬 이름별 시각효과.
 const weaponEffectArt = {
+    '찰나': ['#ff555c','melee','<path d="M7 147Q80 82 193 26Q125 86 28 151Z" fill="currentColor"/><path d="M12 146Q93 77 188 29" fill="none" stroke="#ffc4bd" stroke-width="3"/>'],
+    '적선': ['#e64653','melee','<path d="M4 128Q60 38 194 15Q112 67 27 147Z" fill="currentColor"/><path d="M11 129Q85 53 188 18" fill="none" stroke="#fff1e6" stroke-width="4"/><path d="M33 150L170 54" stroke="#ec6d72" stroke-width="2"/>'],
+    '흐트러지지 않는 호흡':['#c34d58','self','<circle cx="100" cy="85" r="52" fill="none" stroke="currentColor" stroke-width="3"/><path d="M100 18V39M100 131V152M33 85H54M146 85H167" stroke="#ffc4bd" stroke-width="2"/>'],
     '지령': [
         '#168cff',
         'target',
