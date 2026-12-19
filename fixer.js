@@ -154,7 +154,7 @@ function fixerReward(d, type, random = Math.random()) {
 
 function fixerContract(type, id, d) {
     const range = fixerRange();
-    if (type === FIXER_RUIN) d = Math.max(4, d ?? (range.includes(5) && Math.random() < .2 ? 5: 4));
+    if (type === FIXER_RUIN) d = Math.max(3, d ?? (range.includes(5) && Math.random() < .2 ? 5: range.includes(4) ? 4: 3));
     else d ??= range.length === 3 && Math.random() < .05 ? range[2]: range[Math.random() < .5 ? 0: 1];
     return {
         id, d, type,
@@ -297,7 +297,7 @@ function fixerAdvance() {
     if (!fixerActive()) return false;
     const a = fixerState().active;
     if (!a || a.zweiEscort || a.shiAssassination || s.day < a.due) return false;
-    if(a.type===FIXER_RUIN)return ruinOffer(true);
+    if(a.type===FIXER_RUIN)return false; // 별도 유적 입장 버튼으로만 출발
     fixerEvents(a);
     start(a.stage ? 'fixer_task_end': 'fixer_task_start');
     return true;
@@ -478,7 +478,7 @@ function fixerQuest(trigger) {
             el('small', fixerDanger[a.d] + ' · ' + t[0], b, 'fixer-danger');
             el('h3', a.place + ' · ' + t[1], b);
             el('p', t[2], b);
-            if (a.type === FIXER_RUIN) el('small', '장기 의뢰 · 도시 악몽 이상 · 여러 탐색에 걸쳐 진행', b, 'muted');
+            if (a.type === FIXER_RUIN) el('small', '장기 의뢰 · 도시 질병 이상 · 유적 입장 버튼으로 출발', b, 'muted');
             el('p', `보수 ${a.money.toLocaleString()}안 · 예상 실적 +${fixerGain(a.d)}`, b);
             const why = a.status !== 'open' ? ({done: '완료', failed: '실패', accepted: '수락됨'}[a.status]): !managementBoss() && f.active ? '이미 진행 중인 의뢰가 있습니다.': reason();
             button(

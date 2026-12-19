@@ -14,6 +14,7 @@ const selfKeywords = ['호흡', '충전'];
 // 무기 ID별 초당 공격 횟수. 새 상점 무기의 marketWeaponRates를 이 선언에서 복사한다.
 const rates = {
     ...marketWeaponRates,
+    ...ruinWeaponRates,
     chrysolyre: 1.39,
     thyrsus: 1.2,
     syncBlade: 1.05,

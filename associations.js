@@ -331,7 +331,7 @@ function associationGenerateDuty() {
         // 전담 보호도 같은 과의 허용 위험도에서 드물게 상위 위험도 발령.
         const roll = a.id==='assoc_zwei' && i===0 ? Math.random():0;
         const d = a.id==='assoc_zwei' && i===0 ? dangers[roll<.70?0:roll<.92?1:2] : dangers[i % dangers.length];
-        const pool = profile.pool.filter(t => t !== FIXER_RUIN || d >= 4);
+        const pool = profile.pool.filter(t => t !== FIXER_RUIN || d >= 3);
         const type = i === 0 ? profile.primary: pool[Math.floor(Math.random() * pool.length)];
         const c = fixerContract(type, 'association-' + a.id + '-' + s.day + '-' + a.serial + '-' + i, d);
         // 같은 종류와 동일한 장소가 겹치지 않도록 하여 목록을 구분한다.

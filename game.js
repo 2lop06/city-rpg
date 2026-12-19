@@ -414,6 +414,7 @@ function renderContent() {
         b.classList.toggle('active', page === p);
         if (page === p) b.setAttribute('aria-current', 'page');
     }
+    ruinEntryButton($('nav'));
     screen.replaceChildren();
     screen.className = 'panel';
     if (s.phase === 'create') {
@@ -671,7 +672,6 @@ function storyPage() {
         el('h3', s.ending, box);
         btn('새로운 이야기', reset, false, box)
     } else btn(ruinActive()?'유적 탐험 계속하기':zweiEscortActive()?'전담 보호 계속하기':shiActive()?'암살 의뢰 계속하기':'모험을 계속하기',() => advance(), false, box);
-    ruinEntryButton(box);
     lifeControls()
 }
 

@@ -5983,3 +5983,11 @@ dialog.thumb-succession-scene {
     .lia-kindling,.lia-flying-embers,.lia-flash{display:none;}
     .liu-ascension :is(.lia-kicker,.lia-title,.lia-subtitle,.lia-continue){visibility:visible;opacity:1;}
 }
+
+/* 유적 입장은 이야기 선택지가 아닌 독립 메뉴 */
+.game-content nav button.ruin-entry-button {
+    border-color: #a47155;
+    color: #e4b692;
+    background: #39271f;
+}
+.game-content nav button.ruin-entry-button:disabled { opacity: .45; }

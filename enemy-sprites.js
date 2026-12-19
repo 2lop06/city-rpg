@@ -69,6 +69,29 @@ function enemySprite(id) {
         const glow=['#d2a978','#81cad1','#c4a1e7','#e5dbb2'][i];
         art=`<g fill="${color}"><path d="M28 98L12 137L37 130L49 108L60 135L76 108L92 137L110 130L88 92Z"/><path d="M28 47L13 88L34 104L44 69L76 69L84 103L107 90L92 46L70 29H48Z"/><path d="M39 38L${ret?42:34} 12L58 24L82 8L88 37L73 68L48 65Z"/><path d="M38 76L60 64L82 76L74 108L45 106Z"/></g><path fill="${glow}" d="M44 37L60 30L77 37L60 53Z"/><path fill="none" stroke="${glow}" stroke-width="2" d="M60 57L56 76L66 89L54 105"/>${i>=2?'<circle cx="60" cy="45" r="34" fill="none" stroke="'+glow+'" stroke-dasharray="3 8" opacity=".8"/>':''}`;
     }
+    if(e.ruinTheme){
+        const t=ruinThemes[e.ruinTheme],d=e.ruinDepth,ret=e.ruinReturn,c=t.color,f=t.dark;
+        // 테마별 고유 실루엣. 동일 테마 내에서는 깊이·귀환 적에 따라 크기 및 장식 변화.
+        const shapes={
+            ember:'M25 118Q9 82 34 59L25 35L48 46L60 7L73 46L99 26L86 60Q113 97 94 125L60 137Z',
+            blood:'M29 128L10 91L29 43L41 56L36 17L60 35L86 15L79 57L94 41L112 91L94 129L72 108L60 140L48 108Z',
+            echo:'M15 118L31 48L43 23L77 23L90 48L106 118L89 132H31Z',
+            rift:'M14 115L32 61L21 43L48 50L60 6L75 50L100 37L89 65L111 115L86 131L60 121L35 137Z',
+            oblivion:'M7 135Q24 102 24 67Q25 18 60 15Q95 18 96 68Q98 102 113 135L85 126L60 140L35 127Z',
+            storm:'M11 130L32 85L15 65L44 55L39 16L61 32L87 9L83 52L109 63L91 89L110 129L72 111L60 138L48 111Z',
+            still:'M34 132L19 93L45 66L33 40L60 8L88 40L75 66L101 93L85 132L60 107Z'
+        };
+        const motifs={
+            ember:'M48 113Q31 91 51 69Q49 91 64 89Q79 65 74 49Q100 91 78 119Z',
+            blood:'M60 28L48 59L65 78L51 100L60 121L75 92L61 75L73 51Z',
+            echo:'M39 70Q60 47 81 70L81 97L39 97Z M45 103H75V109H45Z',
+            rift:'M60 25L47 73L65 64L53 108L78 54L60 64Z',
+            oblivion:'M43 55Q60 39 77 55L60 75Z M47 109Q60 89 73 109L60 123Z',
+            storm:'M64 25L42 70H60L49 112L81 63H63Z',
+            still:'M60 22Q83 39 61 59Q36 41 60 22Z M60 66Q80 91 60 114Q40 91 60 66Z'
+        };
+        art=`<g transform="translate(60 140) scale(${ret?.87:1}) translate(-60 -140)"><path d="${shapes[e.ruinTheme]}" fill="${f}"/><path d="${motifs[e.ruinTheme]}" fill="${c}"/><path d="M44 45L54 49M66 49L76 45" stroke="${c}" stroke-width="3"/>${d>1?`<ellipse cx="60" cy="70" rx="47" ry="52" fill="none" stroke="${c}" stroke-width="1.2" stroke-dasharray="${d===3?'2 5':'12 8'}" opacity=".8"/>`:''}</g>`;
+    }
     if (!art) {
         let style = enemyStyles[boss] || enemyStyles[id];
         if (id === 'echo') art = enemyArt.memory;

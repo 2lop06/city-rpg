@@ -43,7 +43,7 @@ const weaponArtIds = [
     'starFlame',
     'caduceus',
     'thyrsus',
-    'chrysolyre','ruinStillBlade','ruinNullEdge'
+    'chrysolyre','ruinStillBlade','ruinNullEdge',...Object.keys(ruinWeaponRates)
 ];
 
 // 무기 ID별 SVG. switch에 case를 추가. 손잡이 중심 (0,0) 기준이며 기본 방향은 위쪽(-Y). 미등록 ID는 기본 검 모양.
@@ -60,6 +60,18 @@ function weaponArt(id, school = 'point') {
     ).join('');
     const hammer = (c = steel, energy = gold) => grip() + r(-3, -37, 6, 30, dark) + p('M-16 -48L12 -48L17 -42L17 -31L-16 -31Z', c) + r(-12, -45, 4, 11, energy) + r(8, -45, 4, 11, energy);
     const gun = (l, w, bayonet = false, heavy = false) => grip() + p(`M-6 7L-9 19L-3 20L4 6L${w} -4L${w} -24L${-w} -24L${-w} -4Z`, '#713d39') + r(-w, -l, w * 2, l - 23, dark) + r(-w - 1, -l, w * 2 + 2, 5, gold) + r(-w - 1, -23, w * 2 + 2, 4, gold) + line('M-3 -19V-5', gold, 2) + (bayonet ? p(`M${w} -${l-6}L${w+6} -${l+13}L${w+8} -${l-1}L${w+3} -${l-8}Z`, steel): '') + (heavy ? r(-w - 4, -18, 4, 13, steel): '');
+    const relic=gear[id];
+    if(relic?.ruinShape){
+        const t=ruinThemes[relic.ruinTheme], c=t.color, f=t.dark, d=relic.ruinDepth;
+        switch(relic.ruinShape){
+            case 'hammer': return hammer(f,c)+r(-13,-45,26,3,c)+line('M0 -30V-10',c);
+            case 'spear': return grip(f)+r(-2,-48-d*6,4,43+d*6,f)+p(`M0 -${65+d*5}L9 -46L0 -40L-9 -46Z`,c);
+            case 'staff': return grip(f)+r(-2,-48-d*4,4,41+d*4,c)+p('M0 -69L11 -56L0 -44L-11 -56Z',f,'stroke="'+c+'" stroke-width="2"')+p('M0 -64L5 -56L0 -49L-5 -56Z',c);
+            case 'rapier': return sword(57+d*4,2.8,f,c,c)+line('M-11 -10Q0 -22 11 -10',c,2.5);
+            case 'sabre': return grip(f)+p(`M-5 -8Q-20 -39 8 -${48+d*6}Q4 -29 6 -8Z`,f,'stroke="'+c+'" stroke-width="2"')+r(-9,-10,18,4,c);
+            default: return sword(49+d*5,5+d,f,c,c)+line('M-4 -16L3 -25L-3 -37L2 -46',c,2.2);
+        }
+    }
     switch (id)
     {
         case 'ruinStillBlade':
