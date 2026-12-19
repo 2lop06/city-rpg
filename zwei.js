@@ -457,51 +457,40 @@ function zweiGeneralAdvance() {
 // 1과 진입 연출. 방패 면·테두리·숫자를 별도 SVG 레이어로 제작하여 조립 순서대로 재생한다.
 // 외부 이미지와 폰트 없이 그리며, 실제 1과 배치와 개발자 미리보기가 같은 SVG를 사용한다.
 function zweiAscensionEmblem() {
-    const outline = 'M53 29H207L222 44V173C222 222 190 250 130 274C70 250 38 222 38 173V44Z';
+    const outline = 'M44 29H216Q222 29 222 35V184C222 224 185 251 130 270C75 251 38 224 38 184V35Q38 29 44 29Z';
     return `<svg viewBox="0 0 260 300" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
 <defs>
-  <linearGradient id="za-navy" x1="0" x2="1" y1="0" y2="1">
-    <stop offset="0" stop-color="#263d60"/><stop offset=".56" stop-color="#162743"/><stop offset="1" stop-color="#101c35"/>
-  </linearGradient>
-  <linearGradient id="za-gold" x1="0" x2=".75" y1="0" y2="1">
-    <stop offset="0" stop-color="#f3dc93"/><stop offset=".48" stop-color="#c6a24d"/><stop offset=".74" stop-color="#fae8ae"/><stop offset="1" stop-color="#b28a3c"/>
-  </linearGradient>
   <linearGradient id="za-shine" x1="0" x2="1" y1="0" y2="0">
-    <stop offset="0" stop-color="#fff3bd" stop-opacity="0"/><stop offset=".5" stop-color="#fff3bd" stop-opacity=".44"/><stop offset="1" stop-color="#fff3bd" stop-opacity="0"/>
+    <stop offset="0" stop-color="#fff3bd" stop-opacity="0"/><stop offset=".5" stop-color="#fff3bd" stop-opacity=".32"/><stop offset="1" stop-color="#fff3bd" stop-opacity="0"/>
   </linearGradient>
   <clipPath id="za-shield-clip"><path d="${outline}"/></clipPath>
 </defs>
-<!-- 좌우 청색 방호판 -->
+<!-- 겹쳐지는 두 방호판. 완성 시 이음매가 남지 않는 단색 남색 바탕. -->
 <g class="za-panel-left">
-  <path d="M130 29H53L38 44V173C38 222 70 250 130 274Z" fill="url(#za-navy)" stroke="#070d19" stroke-width="2"/>
-  <path d="M53 49L63 39H126V258C79 236 53 212 53 174Z" fill="#294363" opacity=".26"/>
+  <path d="M132 29H44Q38 29 38 35V184C38 224 75 251 130 270L132 269Z" fill="#242942"/>
 </g>
 <g class="za-panel-right">
-  <path d="M130 29H207L222 44V173C222 222 190 250 130 274Z" fill="url(#za-navy)" stroke="#070d19" stroke-width="2"/>
-  <path d="M134 39H197L207 49V174C207 212 181 236 134 258Z" fill="#142039" opacity=".42"/>
+  <path d="M128 29H216Q222 29 222 35V184C222 224 185 251 130 270L128 269Z" fill="#242942"/>
 </g>
-<!-- 외곽 방패 프레임 및 내부 황동 테두리 -->
-<g class="za-frame">
-  <path d="${outline}" fill="none" stroke="#07101f" stroke-width="10" stroke-linejoin="round"/>
-  <path class="za-trace" d="${outline}" fill="none" stroke="url(#za-gold)" stroke-width="4.7" stroke-linejoin="round" pathLength="1"/>
-  <path class="za-trace za-inner-trace" d="M59 41H201L210 50V173C210 214 181 239 130 261C79 239 50 214 50 173V50Z" pathLength="1" fill="none" stroke="#d7bc73" stroke-width="1.8" stroke-linejoin="round"/>
-  <g class="za-rivets" fill="url(#za-gold)">
-    <path d="M60 49L65 54L60 59L55 54Z M200 49L205 54L200 59L195 54Z"/>
-    <path d="M60 177L63 180L60 183L57 180Z M200 177L203 180L200 183L197 180Z"/>
-    <path d="M75 217L130 243L185 217" fill="none" stroke="#c6a24d" stroke-width="2"/>
-    <path d="M114 237L130 246L146 237" fill="none" stroke="#f1d992" stroke-width="2"/>
-  </g>
+<!-- 가는 외곽선과 안쪽 금테. 곡선으로 이어지는 하단의 완만한 구획선. -->
+<g class="za-frame" fill="none" stroke-linejoin="round">
+  <path d="${outline}" stroke="#101424" stroke-width="7"/>
+  <path class="za-trace" d="${outline}" stroke="#e2e3e7" stroke-width="2.4" pathLength="1"/>
+  <path class="za-trace za-inner-trace" d="M50 42H210V183C210 214 183 237 130 257C77 237 50 214 50 183Z" pathLength="1" stroke="#d8bd75" stroke-width="3"/>
+  <path class="za-border-detail" d="M51 187Q130 195 209 187" stroke="#d8bd75" stroke-width="1.7"/>
 </g>
-<!-- 숫자 2는 폰트가 아닌 독립 경로이다. -->
-<g class="za-number">
-  <path d="M87 100V87Q87 69 105 69H151Q173 69 173 91V111L119 170H173V193H87V172L150 103V92H111V100Z" fill="#f2efe6" stroke="#111c30" stroke-width="3" stroke-linejoin="round"/>
-  <path d="M87 100V87Q87 69 105 69H111V92H111V100Z M151 170H173V193H151Z" fill="url(#za-gold)"/>
-  <path d="M112 73H150Q168 73 168 91" fill="none" stroke="#fffaf1" stroke-width="1.25" opacity=".75"/>
+<!-- 글꼴을 쓰지 않고 별도로 그린 비어 있는 윤곽형 숫자 2. -->
+<g class="za-number" fill="none" stroke-linejoin="round" stroke-linecap="round">
+ <g transform="translate(0 -11)">
+  <path d="M99 102V85Q99 69 115 69H147Q163 69 163 85V110L113 167H163V187H91V169L143 109V89H119V102Z" stroke="#eeeef0" stroke-width="2.25"/>
+  <path d="M99 102V85Q99 69 115 69H123" stroke="#e2c578" stroke-width="2.65"/>
+  <path d="M153 167H163V187H153" stroke="#e2c578" stroke-width="2.65"/>
+ </g>
 </g>
-<!-- 완성 직후 방패 위로 스치는 빛 -->
+<!-- 완성 순간에만 나타나는 조립광. 마지막 프레임에서는 테두리와 숫자만 남는다. -->
 <g clip-path="url(#za-shield-clip)" pointer-events="none">
   <path class="za-sweep" d="M-60 290L-12 290L127 0H79Z" fill="url(#za-shine)"/>
-  <path class="za-seam" d="M130 35V268" stroke="#ffeab0" stroke-width="3"/>
+  <path class="za-seam" d="M130 35V268" stroke="#ffeab0" stroke-width="2"/>
 </g>
 </svg>`;
 }
@@ -515,7 +504,7 @@ function zweiAscensionScene() {
     const logo = el('div', null, art, 'zwei-ascension-logo');
     logo.innerHTML = zweiAscensionEmblem();
     el('div', 'ZWEI ASSOCIATION', art, 'za-kicker');
-    el('h2', '1과', art, 'za-title');
+    el('h2', '츠바이 협회', art, 'za-title');
     el('p', '당신을 지키는 방패', art, 'za-subtitle');
     const b = el('button', '계속', art, 'za-continue');
     b.type = 'button';

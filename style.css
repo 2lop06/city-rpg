@@ -5068,7 +5068,7 @@ dialog.thumb-succession-scene {
 .za-frame { animation: oa-reveal .28s .82s both; }
 .za-trace { stroke-dasharray:1; animation: za-draw .95s .85s ease-in-out both; }
 .za-inner-trace { animation-delay:1.05s; animation-duration:.85s; }
-.za-rivets { animation: oa-reveal .45s 1.65s both; }
+.za-border-detail { animation: oa-reveal .45s 1.65s both; }
 .za-number { transform-box:fill-box; transform-origin:center; animation: za-number .65s 1.78s both; }
 .za-sweep { animation: za-sweep .85s 2.45s both; }
 .za-seam { animation: za-seam .65s .78s both; }
