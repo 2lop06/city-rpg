@@ -5836,3 +5836,81 @@ dialog.thumb-succession-scene {
 .cinq-rule { color:#c9d9ed; border:1px solid #49698d; background:#22334b; padding:8px 12px; margin:6px 0; font-size:.85rem; }
 .meter.cinq-threshold {position:relative;}
 .meter.cinq-threshold::after {content:"";position:absolute;left:50%;top:0;bottom:0;width:2px;background:#ffdf90;z-index:2;pointer-events:none;}
+
+/* v1.47.24 — 섕크 1과: 검흔 5 → 레이피어 착지 → 망토 펼침. */
+.cinq-ascension {
+    --oa:#e0edf9;
+    --cqa-complete:3.55s;
+    background:radial-gradient(ellipse at 50% 39%,#203656 0%,#0d1727 39%,#06080e 80%);
+}
+.cinq-ascension-logo {width:clamp(160px,48vmin,330px);}
+.cinq-ascension-logo svg {display:block;width:100%;height:auto;overflow:hidden;}
+.cqa-mask-track,.cqa-light-track {
+    stroke-dasharray:100 100;
+    stroke-dashoffset:100;
+    animation:cqa-trace 1.55s .25s linear both;
+}
+.cqa-light-track {animation:cqa-trace 1.55s .25s linear both,cqa-trail-fade .34s 1.80s both;}
+.cqa-moving-blade {opacity:0;animation:cqa-tracer-show 1.55s .25s linear both;}
+.cqa-slash-fx {opacity:0;animation:cqa-slash-spark .34s 1.68s ease-out both;}
+.cqa-sword {
+    transform-box:view-box;transform-origin:150px 277px;
+    opacity:0;animation:cqa-plant .44s 2s cubic-bezier(.45,.06,.8,.7) both;
+}
+.cqa-impact {opacity:0;animation:cqa-impact .43s 2.40s ease-out both;transform-box:view-box;transform-origin:150px 277px;}
+.cqa-cape {opacity:0;animation:cqa-cape-in .78s 2.70s ease-out both;}
+.cqa-cape-window {transform-box:view-box;transform-origin:0 0;animation:cqa-cape-reveal .78s 2.70s cubic-bezier(.16,.6,.28,1) both;}
+.cqa-cape-fabric {
+    transform-box:view-box;transform-origin:150px 74px;
+    animation:cqa-cape-fold .85s 2.70s cubic-bezier(.19,.67,.28,1) both;
+}
+@keyframes cqa-trace {from{stroke-dashoffset:100;}to{stroke-dashoffset:0;}}
+@keyframes cqa-trail-fade {from{opacity:1;}to{opacity:0;}}
+@keyframes cqa-tracer-show {0%{opacity:0;}3%,94%{opacity:1;}100%{opacity:0;}}
+@keyframes cqa-slash-spark {0%{opacity:0;}18%{opacity:1;}100%{opacity:0;}}
+@keyframes cqa-plant {
+    0% {opacity:0;transform:translateY(-246px) rotate(-5deg);}
+    12% {opacity:1;}
+    85% {opacity:1;transform:translateY(3px) rotate(0);}
+    100% {opacity:1;transform:translateY(0) rotate(0);}
+}
+@keyframes cqa-impact {
+    0%{opacity:0;transform:scale(.45);}
+    20%{opacity:1;}
+    100%{opacity:0;transform:scale(1.55,.95);}
+}
+@keyframes cqa-cape-in {0%{opacity:0;}12%,100%{opacity:1;}}
+@keyframes cqa-cape-reveal {0%{transform:scaleY(0);}100%{transform:scaleY(1);}}
+@keyframes cqa-cape-fold {
+    0%{transform:translate(-5px,-4px) rotate(-35deg) skewX(-12deg) scale(.25,.22);}
+    53%{transform:translate(0,0) rotate(7deg) skewX(7deg) scale(1.06,.94);}
+    77%{transform:rotate(-2deg) skewX(-2deg) scale(.98,1.02);}
+    100%{transform:none;}
+}
+.cqa-kicker,.cqa-title,.cqa-subtitle,.cqa-continue {
+    max-width:100%;margin:0;opacity:0;visibility:hidden;
+    animation:sha-text-in .5s both;
+}
+.cqa-kicker {
+    font-size:var(--ceremony-eyebrow);font-weight:500;line-height:1.3;letter-spacing:.18em;color:#bacde5;
+    animation-delay:calc(var(--cqa-complete) + .18s);
+}
+.cinq-ascension .cqa-title {
+    font-size:var(--ceremony-rank);font-weight:700;line-height:1.25;letter-spacing:.09em;
+    color:#e0edf9;border:0;padding:0;animation-delay:calc(var(--cqa-complete) + .36s);
+}
+.cqa-subtitle {
+    font-size:var(--ceremony-caption);font-weight:400;line-height:1.45;letter-spacing:.075em;
+    color:#92b9ee;overflow-wrap:anywhere;animation-delay:calc(var(--cqa-complete) + .68s);
+}
+.cinq-ascension .cqa-continue {
+    color:#e0edf9;background:#142439;border:1px solid #5e85b8;min-width:130px;
+    animation-delay:calc(var(--cqa-complete) + 1.13s);
+}
+@media(prefers-reduced-motion:reduce) {
+    .cinq-ascension,.cinq-ascension *{animation:none!important;}
+    .cqa-mask-track{stroke-dashoffset:0;}
+    .cqa-sword,.cqa-cape,.cqa-cape-window,.cqa-cape-fabric{opacity:1;transform:none;}
+    .cqa-tracer,.cqa-slash-fx,.cqa-impact{display:none;}
+    .cinq-ascension :is(.cqa-kicker,.cqa-title,.cqa-subtitle,.cqa-continue){visibility:visible;opacity:1;}
+}

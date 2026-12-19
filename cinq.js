@@ -75,3 +75,102 @@ function cinqGeneralAdvance(){
     const fresh=cinqGeneralStories.filter(x=>!(s.life.recent||[]).includes('cinq_general_'+x[0])),pool=fresh.length?fresh:cinqGeneralStories;
     start('cinq_general_'+pool[Math.floor(Math.random()*pool.length)][0]);return true;
 }
+
+// 섕크 1과 입성 — 검 끝이 숫자 5를 새기고, 레이피어와 망토가 독립 레이어로 완성된다.
+// 참고 모티프(숫자·검·망토)를 게임의 기존 벡터 스타일로 새롭게 구성한 심볼.
+// staticArt=true일 때는 마스크/모션/순간 이펙트 없이 완성 로고만 내보낸다.
+function cinqAscensionEmblem(staticArt = false) {
+    // 숫자의 중심 경로를 마스크, 발광 검흔, 움직이는 검 끝에 공유한다.
+    const five = 'M143 51L79 51L48 120H108L134 151L102 214L42 231';
+    const cape = `
+<path d="M150 73Q174 66 194 80Q206 89 210 110L219 154Q229 190 249 210Q220 218 205 234L195 252Q169 249 148 271Q135 262 120 266Q137 207 136 154Q132 112 150 73Z" fill="#375d98" stroke="#c0cadd" stroke-width="2.1"/>
+<path d="M150 76Q171 72 188 83Q200 96 202 120L208 166Q212 191 233 207Q208 207 193 227L185 242Q165 243 147 259L135 258Q151 205 149 164Q146 113 150 76Z" fill="#f0f2f3" stroke="#172336" stroke-width="1.7"/>
+<path d="M154 92Q156 148 151 179L136 258L148 259Q168 213 173 155Q174 122 166 96Z" fill="#c7d4e6"/>
+<path d="M199 125Q208 183 233 207Q212 206 194 225L182 243L173 245Q190 193 180 147Q191 181 188 210Q202 192 199 125Z" fill="#527ab6"/>
+<path d="M150 73Q161 70 176 74L183 84Q167 83 151 91Z" fill="#29446f" stroke="#172336" stroke-width="1.6"/>
+<path d="M199 88Q208 102 210 124M218 169Q232 200 241 207M197 231L190 244L176 248" fill="none" stroke="#83a1cb" stroke-width="1.8"/>
+<path d="M161 99Q169 136 161 165M180 210L169 240" fill="none" stroke="#fff" stroke-width="1.8" opacity=".7"/>`;
+    const sword = `
+<g stroke-linejoin="round">
+  <path d="M147 91L143 230L150 279L157 230L153 91Z" fill="#111c2a" stroke="#d8e2e8" stroke-width="2"/>
+  <path d="M149 95L147 229L150 270L151 96Z" fill="#e4edf1"/>
+  <path d="M151 96L154 229L150 270Z" fill="#728ca8"/>
+  <path d="M150 98V241" fill="none" stroke="#f7fbff" stroke-width=".8"/>
+  <path d="M145 29H155V79H145Z" fill="#25384f" stroke="#c9d4df" stroke-width="1.6"/>
+  <path d="M146 34L154 39M146 45L154 50M146 56L154 61M146 67L154 72" stroke="#6d86a4" stroke-width="1.7"/>
+  <path d="M145 29L142 23L146 16H154L158 23L155 29Z" fill="#92a5b9" stroke="#172336" stroke-width="1.6"/>
+  <path d="M150 77Q132 77 121 72L117 78L132 87L150 91L167 86L178 79L174 73Q162 78 150 77Z" fill="#9caec0" stroke="#182337" stroke-width="2"/>
+  <path d="M122 78Q109 49 145 31M168 84Q182 48 155 30" fill="none" stroke="#172336" stroke-width="6"/>
+  <path d="M122 78Q109 49 145 31M168 84Q182 48 155 30" fill="none" stroke="#cfdae4" stroke-width="2.5"/>
+  <path d="M139 88L161 88L156 98H144Z" fill="#435d7b" stroke="#1a2839" stroke-width="1.6"/>
+  <path d="M123 77L139 82M161 82L174 77" fill="none" stroke="#f0f5f8" stroke-width="1.5"/>
+</g>`;
+    // 기하학적인 파란 숫자는 검흔으로 드러나지만 완성본은 별도의 선/면으로 존재한다.
+    const number = `
+<path d="${five}" fill="none" stroke="#c8d5e2" stroke-width="29" stroke-linejoin="bevel" stroke-linecap="butt"/>
+<path d="${five}" fill="none" stroke="#162338" stroke-width="26" stroke-linejoin="bevel" stroke-linecap="butt"/>
+<path d="${five}" fill="none" stroke="#4e79bd" stroke-width="21" stroke-linejoin="bevel" stroke-linecap="butt"/>
+<path d="M142 43H74L38 125H108L124 152L95 207L40 223" fill="none" stroke="#89a9d6" stroke-width="2.1" stroke-linejoin="bevel" stroke-linecap="butt"/>
+<path d="M139 59H83L60 112H111L144 151L110 222L46 239" fill="none" stroke="#2c4d82" stroke-width="3" stroke-linejoin="bevel"/>
+<path d="M43 223L30 241L46 239L54 228Z" fill="#4e79bd" stroke="#c8d5e2" stroke-width="1.2"/>
+<path d="M143 40L155 51L143 62Z" fill="#4e79bd" stroke="#162338" stroke-width="1.5"/>`;
+    const traced = staticArt?'':`
+<defs>
+  <mask id="cqa-five-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="280" height="300" style="mask-type:luminance">
+    <path class="cqa-mask-track" d="${five}" pathLength="100" fill="none" stroke="#fff" stroke-width="49" stroke-linejoin="round" stroke-linecap="round"/>
+  </mask>
+  <clipPath id="cqa-cape-clip"><rect class="cqa-cape-window" x="0" y="0" width="280" height="300"/></clipPath>
+</defs>`;
+    const trail = staticArt?'':`
+<g class="cqa-tracer" pointer-events="none">
+  <path class="cqa-light-track" d="${five}" pathLength="100" fill="none" stroke="#bce9ff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <g class="cqa-moving-blade">
+    <animateMotion path="${five}" begin="indefinite" dur="1.55s" rotate="auto" calcMode="paced" fill="freeze"/>
+    <path d="M-74 -3L-8 -1.8L0 0L-8 1.8L-74 3Z" fill="#dcedff" stroke="#4872a8" stroke-width="1"/>
+    <path d="M-73 0H0" stroke="#fff" stroke-width="1.1"/>
+    <path d="M-77 -9Q-71 -6 -71 0Q-71 6 -77 9Z" fill="#8fa6c1" stroke="#182b40" stroke-width="1"/>
+    <path d="M-91 -2.8H-76V2.8H-91Z" fill="#35475b" stroke="#bac9db" stroke-width="1.1"/>
+    <path d="M-91 -4L-95 0L-91 4Z" fill="#b0c5d9"/>
+    <path d="M-7 0H7M0 -7V7" stroke="#f0fbff" stroke-width="1.6" stroke-linecap="round"/>
+  </g>
+</g>
+<g class="cqa-slash-fx" fill="none" stroke-linecap="round">
+  <path d="M45 120L22 112M48 120L24 139M134 151L151 138M134 151L157 161M42 231L17 242" stroke="#83ccff" stroke-width="2"/>
+  <path d="M48 120L30 122M134 151L148 150M42 231L26 221" stroke="#e3f4ff" stroke-width="1"/>
+</g>
+<g class="cqa-impact" fill="none" stroke-linecap="round">
+  <ellipse class="cqa-impact-ring" cx="150" cy="277" rx="43" ry="7" stroke="#8ecaff" stroke-width="2"/>
+  <path d="M150 277L117 261M150 277L179 259M150 277L104 281M150 277L191 281" stroke="#ccefff" stroke-width="1.8"/>
+  <path d="M150 277L142 258M150 277L160 255" stroke="#f8fcff" stroke-width="2.5"/>
+</g>`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 300" aria-hidden="true">
+${traced}
+<g class="cqa-cape" ${staticArt?'':'clip-path="url(#cqa-cape-clip)"'}>
+  <g class="cqa-cape-fabric">${cape}</g>
+</g>
+<g class="cqa-sword">${sword}</g>
+<g class="cqa-number" ${staticArt?'':'mask="url(#cqa-five-mask)"'}>${number}</g>
+${trail}
+</svg>`;
+}
+
+function cinqAscensionScene() {
+    if(document.querySelector('.cinq-ascension'))return;
+    const d=document.createElement('dialog');
+    d.className='oracle-ascension cinq-ascension';
+    d.setAttribute('aria-label','섕크 협회 1과 진입 연출');
+    const art=el('div',null,d,'oracle-ascension-art cinq-ascension-art');
+    const logo=el('div',null,art,'cinq-ascension-logo');
+    logo.innerHTML=cinqAscensionEmblem();
+    el('div','CINQ ASSOCIATION',art,'cqa-kicker');
+    el('h2','섕크 협회',art,'cqa-title');
+    el('p','당신을 대신하는 결투의 검',art,'cqa-subtitle');
+    const b=el('button','계속',art,'cqa-continue');
+    b.type='button';
+    b.onclick=()=>d.close();
+    d.addEventListener('close',()=>d.remove(),{once:true});
+    document.body.append(d);
+    d.showModal();
+    // SVG를 동적으로 열어도 매번 현재 시점에서 CSS 검흔과 동시에 시작한다.
+    logo.querySelector('animateMotion')?.beginElementAt?.(.25);
+}
