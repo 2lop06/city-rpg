@@ -24,7 +24,7 @@ function locationName() {
 
 // 해당 장소 이동 불가 사유.
 function zoneReason() {
-    return !safe() || s.battle || s.ending || s.life.reportQueue.length ? '사건을 마친 뒤 이용할 수 있습니다.': s.destination ? '구역 이동을 취소하거나 완료하세요.': '';
+    return zweiEscortActive() ? '전담 보호 중에는 의뢰인을 떠날 수 없습니다.': !safe() || s.battle || s.ending || s.life.reportQueue.length ? '사건을 마친 뒤 이용할 수 있습니다.': s.destination ? '구역 이동을 취소하거나 완료하세요.': '';
 }
 
 // 구역 내부 이동 시작.

@@ -636,6 +636,47 @@ function debugMode() {
             throw Error('발령 의뢰를 수락하고 현재 사건을 마친 뒤 사용하세요.');
         fixerEffect({fixerResult: ok ? 'win': 'fail'});
     });
+    const zw = section('츠바이 전담 보호 테스트');
+    el('p','츠바이 가입 후 사용. 전담 보호 발령, 교전 분기, 사전 대비/의뢰인 체력을 테스트합니다.',zw,'muted');
+    const zwClient = select(zw,'보호 대상',zweiClients.map((x,i)=>[String(i),x.name+' · '+x.role]));
+    const zwPrep = num(zw,'사전 대비',2,0,20);
+    const zwHp = num(zw,'보호 대상 체력 비율(%)',100,1,100);
+    function zwReady() {
+        ready();
+        if (!safe() || s.life.social.member!=='assoc_zwei') throw Error('츠바이 소속으로 현재 사건을 마치세요.');
+    }
+    action(zw,'전담 보호 발령 바로 발생',()=>{
+        zwReady();
+        if (!associationLeaveAllowed()) throw Error('기존 임무를 먼저 종료하세요.');
+        const a=associationState();a.offer=associationGenerateDuty();
+        a.offer[0].zweiClient=Number(zwClient.value)||0;
+        associationOpenDuty();
+    },{close:true});
+    action(zw,'전담 보호 상태 수치 설정',()=>{
+        zwReady();const a=zweiEscortState();
+        if(!a)throw Error('전담 보호 의뢰를 먼저 수락하세요.');
+        a.prep=val(zwPrep);a.hp=Math.max(1,Math.round(a.maxHp*val(zwHp)/100));
+    });
+    for(const evacuated of [false,true]) action(zw,evacuated?'대피 후 교전 장면 테스트':'의뢰인 동행 교전 장면 테스트',()=>{
+        zwReady();
+        if(!zweiEscortActive()){
+            if(!associationLeaveAllowed())throw Error('기존 임무를 먼저 종료하세요.');
+            const offer=associationGenerateDuty()[0];
+            offer.zweiClient=Number(zwClient.value)||0;
+            fixerState().active={...offer,status:'accepted',stage:0,due:s.day};
+            zweiBeginEscort(offer);
+        }
+        const a=zweiEscortState();a.step=2;a.evacuated=evacuated;a.prep=val(zwPrep);
+        a.hp=Math.max(1,Math.round(a.maxHp*val(zwHp)/100));
+        fixerState().active.stage=2;
+        zweiProtectionAdvance();
+    },{close:true});
+    const zwEvent=select(zw,'일반 전용 인카운트',zweiGeneralStories.map(x=>[x[0],x[1]]));
+    action(zw,'선택한 츠바이 인카운트 발생',()=>{
+        zwReady();if(zweiEscortActive())throw Error('전담 보호 계약을 먼저 종료하세요.');
+        const id='zwei_general_'+(zwEvent.value||zweiGeneralStories[0][0]);
+        start(id);
+    },{close:true});
     const p = section('소지 테스트');
     const star = select(p, '별', Object.entries(starProfiles).map(([k, v]) => [k, v[0]]));
     function starReady() {

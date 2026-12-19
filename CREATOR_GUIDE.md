@@ -1,4 +1,4 @@
-# CITY-RPG v1.47.7 제작자 안내서
+# CITY-RPG v1.47.8 제작자 안내서
 
 이 버전은 직접 콘텐츠를 만들기 쉽게 정리한 v1.47.2를 기반으로 **키워드 및 스킬 시스템을 개편한 버전**이다.
 새 콘텐츠 예제는 주석 상태라서 기본 게임에 추가되지 않는다.
@@ -522,3 +522,6 @@ ASSOCIATION_GUIDE.md의 v1.47.6 항목에서 등급표, 공적, 협회별 발령
 
 ## v1.47.7 협회 정기 급여
 associations.js의 `associationSalaryRates`에서 과별 분기 급여와 `associationHeadSalaryMultiplier`에서 부장 배율을 조정한다. 지급은 life.js의 분기 결산에서 처리한다. 자세한 규칙은 ASSOCIATION_GUIDE.md 참조.
+
+## v1.47.8 츠바이 전담 보호
+제식 장비 및 새로운 전담 보호 시스템의 상세 제작 방식은 ZWEI_GUIDE.md 참고.

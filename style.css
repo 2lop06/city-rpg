@@ -1,3 +1,11 @@
+/* 전담 보호 전투 HUD */
+.escort-combat {padding:9px 14px;margin:3px 0 8px;border:1px solid #897853;background:rgba(53,71,92,.3);border-radius:5px}
+.escort-client {position:absolute;left:2%;bottom:17px;width:clamp(33px,12%,65px);opacity:.83;pointer-events:none;text-align:center;z-index:0}
+.escort-client svg {display:block;width:100%;height:auto}
+.escort-client small {font-size:.68rem;color:#d7c99c}
+.escort-client.fallen {opacity:.35;transform:rotate(-10deg)}
+.escort-combat strong,.escort-combat small {display:block}
+.escort-combat small {color:#cbbd9c;margin:3px 0 6px}
 /* 전체 화면 스타일. 선택자 { 속성: 값; } 형식. 기존 색상·레이아웃·연출은 유지. */
 
 :root {

@@ -71,6 +71,7 @@ function newBattle(c) {
     if (b.weapons.includes("thyrsus")) thyrsusState(b);
     if (b.weapons.includes("chrysolyre")) chrysoState(b);
     initSkillRuntime(b);
+    zweiAttachBattle(b,c);
     return b
 }
 
@@ -287,6 +288,7 @@ function attack(b, u, v, weaponId, form, sourceKey) {
         if (!u.hp) return
     }
     if (!attackConnects(b,u,v)) return miss();
+    if (!player && !form?.skill && zweiRedirectAttack(b)) return true;
     emitSkillEvent(b,v,'targeted',event);
     if(!u.hp||!v.hp||b.done)return false;
     if(skillEvasion(b,v))return miss(true);
@@ -446,6 +448,7 @@ function closeBattle() {
         return;
     }
     const c = b.choice;
+    zweiBattleComplete(b);
     s.battle = null;
     if (b.done === 'win') {
         line(enemies[b.id].name + '을(를) 제압했다.');
@@ -521,6 +524,11 @@ function controls(b) {
 
 function updateBattle(b) {
     if (view?.battle !== b) return;
+    if (view.escort && b.escort) {
+        view.escort.fill.style.width = (100*b.escort.hp/b.escort.maxHp)+'%';
+        view.escort.text.textContent = b.escort.hp+' / '+b.escort.maxHp;
+        view.escortActor?.classList.toggle('fallen',b.escort.hp<=0);
+    }
     updateEnemySkills(b);
     updateSkills(b);
     updateCaduceus(b);
@@ -601,7 +609,18 @@ function renderBattle() {
     const clock = el('span', '', head);
     const sides = el('div', null, panel, 'battle-sides');
     const p = side(sides, s.life.name, b.weapons.map(id => gear[id].name).join(" / ") + (b.chainCounter ? " · 의리사슬 방어": ""), false, b.weapons), q = side(sides, e.name, Object.entries(e.res || {}).map(([k, v]) => `${k} ×${v}`).join(' · ') || '일반', true);
+    const escort = b.escort ? el('section',null,panel,'escort-combat') : null;
+    if (escort) {
+        el('strong','전담 보호 대상 · '+b.escort.name,escort);
+        el('small','적의 공격을 보호막으로 가로막으세요.',escort);
+    }
+    const escortMeter = escort ? meter(escort,'보호 대상 체력','gold'):null;
     const arena = el('div', null, panel, 'arena realtime-arena');
+    const escortActor = b.escort ? el('div',null,arena,'escort-client'):null;
+    if(escortActor){
+        escortActor.innerHTML = playerSprite(null,0,false);
+        el('small',b.escort.name,escortActor);
+    }
     Object.assign(p, fighter(arena, false));
     Object.assign(q, fighter(arena, true, b.id));
     const log = el('div', null, panel, 'battle-log');
@@ -609,6 +628,8 @@ function renderBattle() {
     const c = el('div', null, panel, 'battle-controls');
     view = {
         battle: b,
+        escort: escortMeter,
+        escortActor,
         p,
         q,
         clock,

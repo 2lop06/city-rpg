@@ -10,7 +10,8 @@ const playerSpriteRanks = {
     thumb: ['솔다토', '카포', '언더보스'],
     index: ['수행자', '대행자'],
     middle: ['작은아우', '큰아우', '작은형님/누님', '큰형님/누님'],
-    ring: ['스튜던트', '도슨트', '마에스트로']
+    ring: ['스튜던트', '도슨트', '마에스트로'],
+    assoc_zwei: ['부원','부장']
 };
 // 모든 아군 직위 복장에 공통으로 쓰는 손 좌표.
 const playerHandAnchors = Object.freeze({right: Object.freeze({x: 103, y: 72}), left: Object.freeze({x: 25, y: 88})});
@@ -18,11 +19,15 @@ const playerHandAnchors = Object.freeze({right: Object.freeze({x: 103, y: 72}), 
 // 기본 인체, 직위별 복장, 무기 레이어를 합친 SVG.
 function playerSprite(member = null, rank = 0, weapon = true, school = "point", form = null) {
     rank = Math.max(0, Math.min(playerSpriteRanks[member]?.length - 1 || 0, Number(rank) || 0));
-    const gold = '#c9a56b', skin = '#b8a18c', thumb = member === 'thumb', idx = member === 'index', mid = member === 'middle', ring = member === 'ring';
-    const coat = thumb ? '#773b38': idx ? '#292e35': mid ? ['#55505c', '#49404f', '#39313f', '#302936'][rank]: ring ? '#e0ded3': '#465e68';
-    const trim = thumb ? gold: idx ? '#b7b8b5': mid ? '#8452a5': ring ? '#a9a79e': '#637b83';
+    const gold = '#c9a56b', skin = '#b8a18c', thumb = member === 'thumb', idx = member === 'index', mid = member === 'middle', ring = member === 'ring', zwei = member === 'assoc_zwei';
+    const coat = zwei ? '#273d59': thumb ? '#773b38': idx ? '#292e35': mid ? ['#55505c', '#49404f', '#39313f', '#302936'][rank]: ring ? '#e0ded3': '#465e68';
+    const trim = zwei ? '#bda975': thumb ? gold: idx ? '#b7b8b5': mid ? '#8452a5': ring ? '#a9a79e': '#637b83';
     const path = (d, fill, extra = '') => `<path d="${d}" fill="${fill}" ${extra}/>`;
     let back = '', body = '', details = '', arms = '', tattoos = '', head = '';
+    if (zwei) back = path('M42 48L30 57L22 129L43 133L60 111L79 133L99 126L88 57L77 48Z','#1b3149')
+        + path('M30 62L25 123L41 127L53 104M87 61L95 121L80 128L68 105','none','stroke="#536d87" stroke-width="2"')
+        + path('M27 112L42 118M81 118L94 111','none','stroke="#bda975" stroke-width="3"')
+        + path('M28 117L40 122M83 122L94 116','none','stroke="#bda975" stroke-width="1"');
     if (idx) back = path(
         rank ? 'M43 46L24 56L14 132L48 123L60 107L78 126L101 133L89 57L76 46Z': 'M43 46L29 55L22 96L47 91L60 83L80 93L96 98L88 55L76 46Z',
         '#deded5'
@@ -39,7 +44,16 @@ function playerSprite(member = null, rank = 0, weapon = true, school = "point", 
         if (rank >= 2) body += path('M43 50L37 63L47 93M77 50L83 63L73 93', 'none', `stroke="${trim}" stroke-width="2"`);
     }
     else {
-        body += path('M46 50L60 77L74 50L65 101H53Z', ring ? '#f5f1e5': '#d0cec4') + path('M57 59L63 59L65 66L60 91L55 66Z', thumb ? '#4b2327': '#292c33') + path('M43 51L39 69L49 72L45 79L59 99L53 58M77 51L82 69L71 72L76 79L61 99L67 58', coat, `stroke="${trim}" stroke-width="1.3"`);
+        body += path('M46 50L60 77L74 50L65 101H53Z', zwei ? '#d7c99c': ring ? '#f5f1e5': '#d0cec4') + path('M57 59L63 59L65 66L60 91L55 66Z', thumb ? '#4b2327': '#292c33') + path('M43 51L39 69L49 72L45 79L59 99L53 58M77 51L82 69L71 72L76 79L61 99L67 58', coat, `stroke="${trim}" stroke-width="1.3"`);
+    }
+    if (zwei) {
+        details += path('M44 51L39 68L49 73L45 81L54 98M76 51L82 68L71 73L75 81L66 98','none','stroke="#7790a1" stroke-width="1.6"');
+        details += path('M36 84L48 86L47 92L36 90ZM72 86L83 84L83 90L73 92Z','#314d65','stroke-width="1.1"');
+        details += path('M38 96H82V102H38Z','#171f2c') + path('M56 96H65V102H56Z','#bda975','stroke-width="1.2"');
+        details += path('M73 65L79 63L81 69L77 74L72 71Z','#cbb87e','stroke-width="1.1"') + path('M76 66L77 70L79 66','none','stroke="#31435b" stroke-width="1.2"');
+        for (let y=74;y<=90;y+=8) details += '<circle cx="64" cy="'+y+'" r="1.4" fill="#bda975" stroke="none"/>';
+        if(rank) details += path('M36 55L47 51L49 56L39 61ZM72 51L84 55L81 61L70 56Z','#bda975','stroke-width="1.1"')
+            + path('M42 55L45 55M76 55L79 56','none','stroke="#f1db9a" stroke-width="1.5"');
     }
     if (thumb) {
         for (let i = 0; i < rank + 1; i++) {
@@ -74,6 +88,7 @@ function playerSprite(member = null, rank = 0, weapon = true, school = "point", 
         arms = path('M76 55L85 62L69 85L47 89L42 81L63 74L70 57Z', coat) + path('M42 55L31 61L23 79L27 94L37 91L34 80L47 68Z', coat);
         if (mid) arms += path('M27 77L23 79L27 94L37 91L34 80Z', skin) + path('M63 74L69 85L47 89L42 81Z', skin);
     }
+    if(zwei) arms += drag ? path('M27 83L36 86M44 81L48 88','none','stroke="#bda975" stroke-width="2.3"') : path('M21 80L30 85M99 67L107 73','none','stroke="#bda975" stroke-width="2.3"');
     const hands = drag ? path('M29 88Q34 85 39 89L40 94L35 98L29 94Z', skin) + path('M39 80Q44 77 49 81L50 86L45 90L39 86Z', skin): path('M20 83Q25 81 29 85L30 91L25 94L20 91Z', skin) + path('M98 68Q103 65 108 69L109 75L104 79L98 76Z', skin);
     const legacyWeapon = playerWeaponLayer(records, school, form);
     return `<svg ${drag?'class="player-drag-pose"':''} viewBox="0 0 120 150" style="overflow:visible" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><ellipse cx="60" cy="141" rx="38" ry="6" fill="#0008"/><g stroke="#15191e" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><g data-part="back">${back}</g><g data-part="legs">${path('M42 99L34 138H48L59 108L70 138H85L77 99',ring?'#c9c8bf':'#424951')}${path('M34 132H48V138H32ZM70 132H85L87 138H70Z','#25282e')}</g><g data-part="body">${body}${details}</g><g data-part="arms">${arms}</g><g data-part="head">${head}</g><g data-part="tattoos">${tattoos}</g><g data-part="weapon">${legacyWeapon}</g><g data-part="hands">${hands}</g></g></svg>`;
@@ -98,8 +113,8 @@ function previewPlayerSprites() {
     const grid = el('div', null, d, 'enemy-gallery-grid');
     for (const[member, ranks] of Object.entries(playerSpriteRanks)) ranks.forEach((name, rank) => {
         const c = el('div', null, grid, 'enemy-gallery-card');
-        c.innerHTML = playerSprite(member, rank, false);
-        el('strong',({thumb: '엄지', index: '검지', middle: '중지', ring: '약지'})[member] + ' · ' + name, c);
+        c.innerHTML = playerSprite(member, rank, member==='assoc_zwei'?[{id:'zweiHander',slots:['right','left']}]:false);
+        el('strong',({thumb: '엄지', index: '검지', middle: '중지', ring: '약지', assoc_zwei:'츠바이 협회'})[member] + ' · ' + name, c);
     });
     d.addEventListener('close',() => d.remove(), {once: true});
     d.showModal();

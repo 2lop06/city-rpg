@@ -30,6 +30,7 @@ const weaponArtIds = [
     'indexSword',
     'indexRapier',
     'indexGreat',
+    'zweiHander',
     'indexTwin',
     'loyaltyChain',
     'ringWeapon',
@@ -114,6 +115,14 @@ function weaponArt(id, school = 'point') {
         return sword(47, 5, '#d5d8d5', '#fff', gold);
         case 'indexRapier':
         return sword(55, 2, '#d5d8d5', '#fff', gold) + line('M-9 -8Q0 4 9 -8', gold, 2) + line('M-2 -19L3 -25L-2 -31', '#79828a', 2);
+        case 'zweiHander':
+        return r(-3,-15,6,32,'#364452') + r(-5,14,10,5,'#bda975')
+            + p('M-11 -14L-11 -70L-7 -88L0 -99L7 -88L11 -70L11 -14L6 -11L-6 -11Z','#889aa8')
+            + p('M0 -95L7 -84L8 -68L8 -17L0 -17Z','#d9e3e5')
+            + p('M-7 -75L-3 -83L-3 -20L-7 -20Z','#536d87','stroke="none"')
+            + line('M0 -91V-17','#edf1ef',1.3)
+            + p('M-18 -19L-12 -23L-5 -17H5L12 -23L18 -19L16 -13L5 -11H-5L-16 -13Z','#bda975')
+            + r(-5,-14,10,6,'#526475') + line('M-2 -6L2 -3M-2 1L2 4M-2 8L2 11','#7a8c9c',1.2);
         case 'indexGreat':
         return sword(92, 11, '#aebbc0', '#e6ece9', gold) + line('M-9 -14L9 -25L-9 -36L9 -47L-9 -58L9 -69L-9 -80', '#555a65', 3);
         case 'indexTwin':
@@ -181,7 +190,7 @@ function caduceusWeaponArt(form) {
 
 // Explicit visual whitelist; two-handed firearms and transforming terminals are excluded.
 // 양손으로 잡아 바닥에 끌며 다니는 대형 무기 ID 집합. 단순 양손 무기라고 모두 추가하지 않는다.
-const playerDragWeapons = new Set(['hammer', 'gradeWeapon3', 'indexGreat', 'starForce', 'chrysolyre']);
+const playerDragWeapons = new Set(['hammer', 'gradeWeapon3', 'indexGreat', 'zweiHander', 'starForce', 'chrysolyre']);
 
 function playerDragRecord(records) {
     return records.find(r => playerDragWeapons.has(r.id) && r.slots?.includes('right') && r.slots?.includes('left'));
@@ -224,7 +233,7 @@ function playerWeaponLayer(records, school = 'point', form = null) {
         if (!Array.isArray(slots)) return '';
         if (playerDragWeapons.has(id) && slots.includes('right') && slots.includes('left')) {
             const scale = id === 'hammer' ? 47 / (48 * .8): 1;
-            const angle = id === 'hammer' ? -143: -124;
+            const angle = id === 'hammer' ? -143: id==='zweiHander'?-119:-124;
             return `<g data-weapon="${id}" data-hand="both" transform="translate(39 89) rotate(${angle}) scale(${scale})">${weaponArt(id,school)}<rect x="-3" y="-8" width="6" height="17" rx="1" fill="#59453b" stroke="#15191e" stroke-width="1.5"/></g>`;
         }
         if (slots.includes('special')) return id === 'loyaltyChain' ? `<g data-weapon="${id}" data-hand="special">${loyaltyChainBody()}</g>`: '';
@@ -253,7 +262,7 @@ function previewPlayerWeapons(initialHand = 'right') {
         grid.replaceChildren();
         const add = (id, slots, school = 'point', label = '', form = null) => {
             const c = el('div', null, grid, 'enemy-gallery-card');
-            c.innerHTML = playerSprite(null, 0, [{id, slots}], school, form);
+            c.innerHTML = playerSprite(id==='zweiHander'?'assoc_zwei':null, 0, [{id, slots}], school, form);
             el('strong', label || gear[id]?.name || id, c);
         };
         for (const id of weaponArtIds) {

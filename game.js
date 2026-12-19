@@ -95,7 +95,7 @@ function record(t) {
 
 // 선택지 req 조건: 스탯, 소지금, 아이템, 플래그, 가입 요건 등.
 function allowed(r = {}) {
-    return (!r.privateContract || fixerPrivateAllowed()) && (!r.associationScout || associationScoutAllowed()) && (!r.associationLeave || associationLeaveAllowed()) && (!r.associationDuty || associationDutyAllowed(r.associationDuty)) && (!r.associationPromotion || associationPromotionAllowed(r.associationPromotion)) && (!r.office || officeCatalog.some(o => o.id === r.office && officeEligible(o))) && (!r.officeGrade || officeCatalog.some(o => o.grade === r.officeGrade && officeEligible(o)))
+    return (!r.zweiEvacuate || (zweiEscortState()?.prep || 0) >= 2) && (!r.privateContract || fixerPrivateAllowed()) && (!r.associationScout || associationScoutAllowed()) && (!r.associationLeave || associationLeaveAllowed()) && (!r.associationDuty || associationDutyAllowed(r.associationDuty)) && (!r.associationPromotion || associationPromotionAllowed(r.associationPromotion)) && (!r.office || officeCatalog.some(o => o.id === r.office && officeEligible(o))) && (!r.officeGrade || officeCatalog.some(o => o.grade === r.officeGrade && officeEligible(o)))
         && (!r.join || !joinReason(r.join))
         && (!r.flag || s.flags[r.flag])
         && (!r.notFlag || !s.flags[r.notFlag])
@@ -124,6 +124,7 @@ function effect(f = {}) {
     ringEffect(f);
     pinkyEffect(f);
     fixerEffect(f);
+    zweiEscortEffect(f);
     associationEffect(f);
     officeEffect(f);
     if (f.schedule) scheduleLife(f.schedule.id, f.schedule.delay);
@@ -205,6 +206,7 @@ function advance() {
     if (s.ending) return;
     if (s.life.reportQueue.length) return;
     s.day++;
+    if (zweiProtectionAdvance()) return;
     managementTick();
     if (pilgrimagePriority()) return;
     if (issueAdvance()) return;
@@ -221,6 +223,7 @@ function advance() {
     if (associationAdvance()) return;
     if (fixerPrivateAdvance()) return;
     if (officeAdvance()) return;
+    if (zweiGeneralAdvance()) return;
     if (cityStep()) {
         spendLife(5);
         return;
@@ -338,13 +341,14 @@ function renderContent() {
     if (fixerActive()) {
         fixerBoard();
         const f = fixerState();
-        if (f.active) fixerEvents(f.active);
+        if (f.active && !f.active.zweiEscort) fixerEvents(f.active);
         else if (s.phase === 'result' && /^fixer_(task_|ruin_)/.test(s.event || '')) {
             const last = f.history.at(-1) || management().jobs.find(j => j.completed && j.team?.includes('self'));
             if (last) fixerEvents(last);
         }
         if (f.privateOffer) fixerPrivateEvents();
         restoreAssociationEvents();
+        zweiRestoreEvents();
     }
     closeItemMenu();
     hideEquipTip();
@@ -593,7 +597,7 @@ function storyPage() {
     const box = choices();
     if (s.phase === 'idle') {
         el('p', '오늘도 도시에서 살아남기 위해 거리로 나선다.');
-        btn('모험을 시작한다',() => start('careerHub'), false, box)
+        btn(zweiEscortActive()?'전담 보호 계속하기':'모험을 시작한다',() => zweiEscortActive()?advance():start('careerHub'), false, box)
     } else if (s.phase === 'event') {
         if (s.event === 'ring_life_name') {
             ringLifeNaming(box);
@@ -649,7 +653,7 @@ function storyPage() {
     } else if (s.phase === 'ending') {
         el('h3', s.ending, box);
         btn('새로운 이야기', reset, false, box)
-    } else btn('모험을 계속하기',() => advance(), false, box);
+    } else btn(zweiEscortActive()?'전담 보호 계속하기':'모험을 계속하기',() => advance(), false, box);
     lifeControls()
 }
 

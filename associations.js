@@ -264,7 +264,7 @@ function associationPromote(kind) {
 
 // 실제 임무를 끝냈을 때만 협회 공적 지급. 개인 등급 실적 계산은 fixer.js에서 유지한다.
 function associationDutyMerit(a) {
-    return 3 + a.d * 2 + (a.type === FIXER_RUIN ? 3: 0);
+    return 3 + a.d * 2 + (a.type === FIXER_RUIN ? 3: 0) + (a.zweiEscort ? 4: 0);
 }
 
 function associationDutyComplete(contract, ok) {
@@ -292,7 +292,7 @@ function associationDutyEvents() {
         title: associationCatalog[a.id].name + ' · 의뢰 발령',
         story: '협회에서 ' + associationRole() + '인 당신에게 세 건의 의뢰가 전달되었다. 담당자는 서류를 펼쳐 보이며 하나를 골라 맡으라고 한다. 어느 일이든 선택한 이상 끝까지 책임져야 한다.',
         choices: a.offer.map(c => ({
-            text: fixerTypes[c.type][0] + ' · ' + fixerTypes[c.type][1] + ' / ' + c.place + ' / ' + fixerDanger[c.d] +
+            text: fixerTypes[c.type][0] + ' · ' + (c.zweiEscort ? '전담 보호 (한 분기)' : fixerTypes[c.type][1]) + ' / ' + c.place + ' / ' + fixerDanger[c.d] +
                 ' / ' + c.money.toLocaleString() + '안 / 공적 +' + associationDutyMerit(c),
             req: {associationDuty: c.id}, fx: {associationDuty: c.id}, activity: 5
         }))
@@ -319,6 +319,11 @@ function associationGenerateDuty() {
         c.association = a.id;
         c.section = a.section;
         c.head = a.head;
+        if (a.id === 'assoc_zwei' && i === 0) {
+            c.zweiEscort = true;
+            c.zweiClient = Math.floor(Math.random()*zweiClients.length);
+            c.money = Math.round(c.money*2.5/100)*100;
+        }
         if (a.head) c.money = Math.round(c.money * 1.15 / 100) * 100;
         return c;
     });
@@ -343,6 +348,7 @@ function associationAcceptDuty(id) {
     const a = associationState(), c = a.offer.find(x => x.id === id);
     fixerState().active = {...c, status: 'accepted', stage: 0, due: s.day + 1};
     a.offer = null;
+    if (c.zweiEscort) {zweiBeginEscort(c); return;}
     line('발령 확정 · ' + fixerTypes[c.type][1] + ' · ' + fixerDanger[c.d] + '. 다음 탐색부터 의뢰를 수행한다.');
 }
 
@@ -387,7 +393,8 @@ function associationHud(parent) {
     for (const o of associationPromotionOptions())
         el('small', o.text + ' · ' + o.grade + '급 이상 · 공적 ' + o.cost + (o.ready ? ' · 자격 충족': ''), parent);
     if (!associationPromotionOptions().length) el('small', '최고 직위', parent);
-    if (fixerState().active) el('small', '의뢰 수행 중', parent);
+    if (zweiEscortActive()) zweiEscortHud(parent);
+    else if (fixerState().active) el('small', '의뢰 수행 중', parent);
     else if (a.offer) el('small', '발령받은 의뢰 1건을 선택해야 합니다.', parent);
     else el('small', '다음 의뢰 발령 대기 · 성공 ' + a.wins + '건 / 실패 ' + a.losses + '건', parent);
 }

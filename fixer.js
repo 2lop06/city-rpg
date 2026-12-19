@@ -260,17 +260,22 @@ function fixerEffect(x) {
         line('의뢰 결과가 운영 창에 등록되었다.');
         return;
     }
-    const gain = ok ? fixerGain(a.d): 0;
+    const gain = ok ? fixerGain(a.d) * (a.zweiEscort ? 2:1): 0;
     if (ok) {
         f.merit += gain;
         s.money += a.money;
         line(`의뢰 완료 · 보수 ${a.money.toLocaleString()}안 · 실적 +${gain}`);
     } else line('의뢰 실패 · 보수 및 실적 없음');
     const associationGain = associationDutyComplete(a, ok);
+    if (a.zweiEscort && s.life.zweiEscort) {
+        const z=s.life.zweiEscort;
+        a.zweiClientName=z.name;a.zweiClientHp=z.hp;a.zweiClientMaxHp=z.maxHp;a.zweiStages=z.step;
+    }
     f.history.push({...a, ok, gain, associationGain, date: lifeDate()});
     const item = f.board.find(b => b.id === a.id);
     if (item) item.status = ok ? 'done': 'failed';
     f.active = null;
+    if (a.zweiEscort) delete s.life.zweiEscort;
 }
 
 for (let d = 0; d < 6; d++) {
@@ -291,7 +296,7 @@ for (let d = 0; d < 6; d++) {
 function fixerAdvance() {
     if (!fixerActive()) return false;
     const a = fixerState().active;
-    if (!a || s.day < a.due) return false;
+    if (!a || a.zweiEscort || s.day < a.due) return false;
     fixerEvents(a);
     start(a.type === FIXER_RUIN ? 'fixer_ruin_' + (a.stage || 0): a.stage ? 'fixer_task_end': 'fixer_task_start');
     return true;
@@ -370,7 +375,7 @@ function fixerHud(parent) {
         colorTitle() ? '특색 해결사 · 실적 ' + f.merit: s.grade === 1 ? '실적 ' + f.merit + ' / ' + colorMeritCost + ' · 특색 심사': `실적 ${f.merit} / ${fixerCost()}`,
         b
     );
-    if (f.active) el('small', '진행 중 · ' + fixerTypes[f.active.type][1] + (f.active.type === FIXER_RUIN ? ' · ' + fixerRuinStages[f.active.stage || 0][0]: ''), b);
+    if (f.active) el('small', '진행 중 · ' + (f.active.zweiEscort?'전담 보호':fixerTypes[f.active.type][1]) + (f.active.type === FIXER_RUIN ? ' · ' + fixerRuinStages[f.active.stage || 0][0]: ''), b);
     if (managementBoss()) {
         const op = el('button', managementPending() ? '운영 · 완료 ' + managementPending() + '건': '운영', b, managementPending() ? 'mg-notice': '');
         op.onclick = () => managementWindow(op);

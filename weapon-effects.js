@@ -85,6 +85,22 @@ const weaponEffectArt = {
         'self',
         '<path d="M100 12L165 40V90Q150 140 100 158Q50 140 35 90V40Z" fill="currentColor" fill-opacity=".15" stroke="currentColor" stroke-width="4"/>'
     ],
+    '엄호 자세': [
+        '#a9c8df','self',
+        '<path d="M35 135Q18 77 59 25M165 135Q182 77 141 25" fill="none" stroke="currentColor" stroke-width="4"/><path d="M38 137L70 149H130L162 137M55 36L100 15L145 36" fill="none" stroke="#d7c99c" stroke-width="3"/>'
+    ],
+    '방벽 전개': [
+        '#a5c4dc','self',
+        '<path d="M100 15L158 44L170 94L146 143L100 158L54 143L30 94L42 44Z" fill="#698fa9" fill-opacity=".18" stroke="currentColor" stroke-width="4"/><path d="M100 26L149 51L158 94L137 133L100 147L63 133L42 94L51 51Z" fill="none" stroke="#d7c99c" stroke-width="2"/><path d="M63 133L100 94L137 133M100 94V26" fill="none" stroke="currentColor" stroke-width="3"/>'
+    ],
+    '거리 확보': [
+        '#e0cf9f','target',
+        '<path d="M22 42Q80 82 22 123M46 28Q120 82 46 140M77 18Q158 82 77 151" fill="none" stroke="currentColor" stroke-width="4"/><path d="M115 85H176M160 70L176 85L160 100" fill="none" stroke="#f1e8c8" stroke-width="3"/>'
+    ],
+    '방호 안감': [
+        '#bda975','self',
+        '<path d="M54 48L100 30L146 48L157 103L100 145L43 103Z" fill="currentColor" fill-opacity=".12" stroke="currentColor" stroke-width="3"/><path d="M66 57L134 57M57 78L143 78M54 99L146 99M75 119L125 119" stroke="#e5d9b5" stroke-width="2" stroke-dasharray="7 5"/>'
+    ],
     '긴급 방호': [
         '#e4cf92',
         'self',
