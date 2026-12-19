@@ -1,4 +1,4 @@
-# CITY-RPG v1.47.19 제작자 안내서
+# CITY-RPG v1.47.20 제작자 안내서
 
 이 버전은 직접 콘텐츠를 만들기 쉽게 정리한 v1.47.2를 기반으로 **키워드 및 스킬 시스템을 개편한 버전**이다.
 새 콘텐츠 예제는 주석 상태라서 기본 게임에 추가되지 않는다.
@@ -574,3 +574,8 @@ associations.js의 `associationSalaryRates`에서 과별 분기 급여와 `assoc
 ## v1.47.19 추가 — 시 협회 1과 연출
 
 `shi.js`의 `shiAscensionEmblem()`에 붓획별 SVG와 마스크 경로가 있고, `shiAscensionScene()`에서 제목과 문구를 구성한다. 자세한 수정 방법은 `SHI_GUIDE.md` 참조. 자동 실행은 `associations.js`, 직접 재생은 `debug.js`에 연결되어 있다.
+
+
+## v1.47.20 추가 — 시 협회 먹물 연출
+
+기존 1과 연출의 심볼과 붓획 전개만 변경했다. `shi.js`에서 붓 경로와 먹물 방울을 수정하고 `style.css`에서 번짐 및 붉은 일필 속도를 수정할 수 있다. `SHI_GUIDE.md` 참조.

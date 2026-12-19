@@ -164,73 +164,81 @@ function shiGeneralAdvance() {
     start('shi_general_'+pool[Math.floor(Math.random()*pool.length)][0]);return true;
 }
 
-// 시 협회 1과 입성 — 독자적인 붓글씨 인장.
-// 도형의 채움과 붓이 지나가는 경로를 분리하여 실제 획 순서대로 잉크가 드러난다.
-// 외부 이미지·폰트·필터 미사용. staticArt=true는 정지 SVG 내보내기 전용.
+// 시 협회 1과 입성 — 먹물의 번짐, 느린 흰 붓획, 마지막의 붉은 일필.
+// SVG 자체의 채움과 붓의 이동을 별개로 편집한다. staticArt=true는 완성 인장만 반환.
+// 검은 인장과 물방울을 마스크 및 독립 레이어로 분리하여 필터 없이 표현한다.
 function shiAscensionEmblem(staticArt = false) {
     const strokes = [
         {
-            key:'white-head', color:'#f2ede2', delay:.46, duration:.62, width:37,
-            track:'M64 82C100 92 154 72 205 67',
-            ink:`<path d="M58 80Q76 84 103 81C137 77 157 65 189 61Q204 57 211 66L205 74Q181 79 163 85Q128 96 94 94L74 90L60 85L54 81Z"/>
-<path d="M73 86L86 86L108 90L94 89Z" fill="#171314" opacity=".68"/>
-<path d="M158 78L182 69L191 68L177 73Z" fill="#171314" opacity=".52"/>`
+            key:'white-head', color:'#faf7f1', delay:.91, duration:.65, width:42,
+            track:'M66 83C105 88 157 77 205 63',
+            ink:`<path d="M59 80Q83 84 115 77Q147 69 176 60Q190 55 199 60Q207 64 208 72Q186 73 166 80Q123 94 100 94Q72 93 59 80Z"/>
+<path d="M65 84Q91 92 116 88L103 91Q83 93 65 84Z" fill="#111010" opacity=".5"/>`
         },
         {
-            key:'white-sweep', color:'#f2ede2', delay:1.16, duration:.48, width:34,
-            track:'M189 105Q181 120 148 137',
-            ink:`<path d="M188 96Q198 100 196 108L188 118Q174 132 144 142L138 142Q157 126 173 111L182 101Z"/>
-<path d="M190 105L181 118L175 122L186 110Z" fill="#191516" opacity=".64"/>`
+            key:'white-sweep', color:'#faf7f1', delay:1.68, duration:.48, width:38,
+            track:'M177 98Q194 100 180 118Q165 132 146 137',
+            ink:`<path d="M172 94Q185 90 194 100Q199 110 183 122Q166 135 144 140Q162 128 174 114Q185 102 172 94Z"/>`
         },
         {
-            key:'white-hook', color:'#f2ede2', delay:1.76, duration:1.02, width:44,
-            track:'M151 96C147 124 145 158 153 178C164 205 204 190 221 162',
-            ink:`<path d="M147 91Q157 88 164 96Q167 101 163 109C158 127 155 152 159 169C162 185 176 190 196 181C208 175 218 160 223 143Q227 161 221 176C213 197 193 209 170 204C149 200 139 184 137 160C136 140 140 121 142 103L142 96Z"/>
-<path d="M145 124Q145 150 148 167L146 153L143 145Z" fill="#171314" opacity=".57"/>
-<path d="M162 186Q177 197 198 182Q185 196 172 195Z" fill="#171314" opacity=".7"/>
-<path d="M213 175L221 156L218 171Z" fill="#171314" opacity=".48"/>`
+            key:'white-hook', color:'#faf7f1', delay:2.29, duration:1.05, width:46,
+            track:'M154 86C147 116 141 161 151 184C164 205 209 196 230 171',
+            ink:`<path d="M145 87Q159 82 166 92C162 108 154 136 154 158Q153 183 165 191Q183 201 209 189Q226 181 233 161Q235 179 224 192Q204 213 173 209Q151 207 141 190Q131 172 134 147Q137 111 145 87Z"/>
+<path d="M149 101Q142 136 143 158L141 145Q141 120 149 101Z" fill="#171314" opacity=".4"/>
+<path d="M165 200Q186 207 208 196Q192 208 173 204Z" fill="#171314" opacity=".4"/>`
         },
         {
-            key:'red-angle', color:'#ed3444', delay:3.04, duration:.5, width:38,
-            track:'M122 99Q105 126 78 151Q99 156 136 148',
-            ink:`<path d="M119 93L132 99Q128 109 114 125L91 148Q110 151 129 144L140 145L136 156Q110 163 81 162L68 155L74 148Q101 124 113 103Z"/>
-<path d="M85 153L101 156L118 153L100 159Z" fill="#351317" opacity=".65"/>
-<path d="M115 109L106 124L100 130L117 107Z" fill="#53161c" opacity=".58"/>`
-        },
-        {
-            key:'red-fall', color:'#ed3444', delay:3.63, duration:.65, width:34,
-            track:'M127 113Q122 145 103 174Q86 193 60 209',
-            ink:`<path d="M125 104Q138 101 139 110L133 135C126 165 104 190 78 205L55 215L67 203Q89 183 104 159C114 143 118 124 119 111Z"/>
-<path d="M118 148Q105 172 91 187L101 171L111 156Z" fill="#3e1116" opacity=".61"/>
-<path d="M75 202L95 188L82 201Z" fill="#4b151a" opacity=".72"/>`
+            // 붉은 획 전체가 하나의 연속된 마스크로 순간적으로 드러난다.
+            key:'red-strike', color:'#f3273c', delay:3.52, duration:.24, width:46,
+            track:'M119 91Q109 123 75 146Q99 159 136 140Q134 119 133 98Q131 148 105 177Q87 199 56 217',
+            ink:`<path d="M115 90Q122 83 133 91Q131 104 119 119Q103 139 89 145Q109 154 137 139L143 144Q121 165 88 157Q70 156 66 148Q91 128 103 110Z"/>
+<path d="M129 95Q138 92 145 101Q140 128 127 153C115 184 85 207 53 220Q83 197 99 177Q120 151 124 125Q128 106 129 95Z"/>
+<path d="M98 151L114 151L128 145L117 153Z" fill="#64111b" opacity=".48"/>`
         }
     ];
-    const defs=staticArt?'':`<defs>${strokes.map(q=>`<mask id="sha-${q.key}" maskUnits="userSpaceOnUse" x="0" y="0" width="280" height="280" style="mask-type:luminance"><path class="sha-ink-track" style="--sha-delay:${q.delay}s;--sha-duration:${q.duration}s" d="${q.track}" fill="none" stroke="#fff" stroke-width="${q.width}" stroke-linecap="round" stroke-linejoin="round" pathLength="100"/></mask>`).join('')}</defs>`;
+    const defs=staticArt?'':`<defs>
+<mask id="sha-disc-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="280" height="280" style="mask-type:luminance">
+  <ellipse class="sha-pool" cx="139" cy="143" rx="157" ry="151" fill="#fff"/>
+  <circle class="sha-pool-lobe" style="--sha-lobe-delay:.12s" cx="79" cy="112" r="70" fill="#fff"/>
+  <circle class="sha-pool-lobe" style="--sha-lobe-delay:.18s" cx="193" cy="165" r="70" fill="#fff"/>
+</mask>
+${strokes.map(q=>`<mask id="sha-${q.key}" maskUnits="userSpaceOnUse" x="0" y="0" width="280" height="280" style="mask-type:luminance"><path class="sha-ink-track${q.key==='red-strike'?' sha-fast-track':''}" style="--sha-delay:${q.delay}s;--sha-duration:${q.duration}s" d="${q.track}" fill="none" stroke="#fff" stroke-width="${q.width}" stroke-linecap="round" stroke-linejoin="round" pathLength="100"/></mask>`).join('')}
+</defs>`;
     const ink=strokes.map(q=>`<g class="sha-stroke sha-${q.key}" fill="${q.color}" ${staticArt?'':`mask="url(#sha-${q.key})"`}>${q.ink}</g>`).join('');
+    // 최종적으로 남는 둥근 물방울. 각기 다른 거리와 크기로 튀도록 독립 움직임을 준다.
+    const drops=[
+        [34,104,8,10,-23,.16], [45,69,5,7,28,.20], [28,135,4,5,15,.18],
+        [61,48,3,5,38,.22], [232,68,6,8,-35,.19], [251,104,5,6,23,.23],
+        [251,160,8,11,18,.18], [236,196,4,6,-18,.22], [29,184,3,4,-24,.26],
+        [77,239,3,5,39,.27], [210,231,4,5,-31,.26]
+    ];
+    const splats=drops.map(([x,y,rx,ry,rot,delay])=>`<g class="sha-drop" style="--sha-x:${(140-x)*.7}px;--sha-y:${(142-y)*.7}px;--sha-drop-delay:${delay}s"><ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" transform="rotate(${rot} ${x} ${y})" fill="#070609" stroke="#b8b0a8" stroke-width="1.2"/></g>`).join('');
     return `<svg viewBox="0 0 280 280" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
 ${defs}
-<!-- 거칠게 번지는 독자적인 먹빛 인장. 나뉜 건필 테두리와 잉크 방울. -->
-<g class="sha-disc">
-  <path d="M141 24C170 23 190 32 209 47L214 51L219 53C233 70 246 89 250 109L247 117L254 132Q255 165 240 187L242 193L231 199Q214 224 190 235L180 235L171 243Q137 254 110 244L104 240L96 242Q69 231 52 212L46 204L42 205L29 180L30 172L25 164L25 140L28 132L24 120L33 93L40 86L40 79Q55 56 82 41L90 41L97 32Q118 25 141 24Z" fill="#0a090b" stroke="#75686a" stroke-width="1.8" stroke-linejoin="round"/>
-  <g fill="none" stroke="#d4cac2" stroke-linecap="round">
-    <path d="M51 77Q81 36 125 31Q163 24 191 39" stroke-width="2.5" opacity=".9"/>
-    <path d="M211 52Q239 76 246 117M246 131Q250 151 240 173" stroke-width="1.9" opacity=".6"/>
-    <path d="M222 207Q188 244 148 246Q105 250 70 222" stroke-width="2.35" opacity=".82"/>
-    <path d="M50 205Q25 172 30 146M30 129L34 111" stroke-width="1.4" opacity=".65"/>
-    <path d="M45 71Q58 54 75 46M181 33L196 41M238 191L232 201M87 236L108 244M41 187L36 177" stroke-width=".9" opacity=".6"/>
-  </g>
-  <g fill="#0c0b0d" stroke="#b8aaa4" stroke-width=".9">
-    <path d="M39 65L37 61L42 57L47 61L45 66Z"/><path d="M24 99L19 97L16 103L21 107L26 104Z"/>
-    <path d="M249 89L255 86L260 90L256 95Z"/><path d="M258 146L263 151L261 157L256 158L254 153Z"/>
-    <path d="M62 229L58 233L62 237L67 235Z"/>
+${staticArt?'':`<g class="sha-impact" fill="#060508">
+  <path d="M140 25Q155 57 152 78Q149 98 138 101Q125 97 125 79Q125 56 140 25Z"/>
+</g>
+<g class="sha-black-fx" fill="#080709" stroke="#7e6a70" stroke-width=".6">
+  <path d="M140 140Q61 79 8 61Q72 102 107 145Z"/><path d="M142 137Q214 56 267 34Q209 79 173 153Z"/>
+  <path d="M136 145Q50 184 9 237Q76 197 141 170Z"/><path d="M144 145Q229 160 279 215Q228 183 170 160Z"/>
+  <circle cx="13" cy="113" r="3"/><circle cx="263" cy="58" r="4"/><circle cx="260" cy="224" r="3"/><circle cx="52" cy="245" r="2"/>
+</g>`}
+<g class="sha-disc" ${staticArt?'':'mask="url(#sha-disc-mask)"'}>
+  <path d="M140 24C177 24 207 38 228 62C242 78 245 93 249 109Q254 119 249 128Q256 152 248 171C245 190 232 211 214 226Q189 245 158 249Q128 257 99 245C68 238 44 217 32 191Q23 172 27 152Q18 131 30 113C34 85 46 65 69 47Q102 24 140 24Z" fill="#070609" stroke="#bab5af" stroke-width="1.6" stroke-linejoin="round"/>
+  <g fill="none" stroke="#f1ece2" stroke-linecap="round">
+    <path d="M78 43Q111 24 140 27Q178 25 205 45" stroke-width="1.4" opacity=".7"/>
+    <path d="M38 87Q27 108 28 124M30 143Q26 171 39 193" stroke-width="1.2" opacity=".62"/>
+    <path d="M69 226Q94 244 118 247M164 247Q197 242 219 218" stroke-width="1.3" opacity=".65"/>
+    <path d="M240 82Q249 101 249 117M251 143Q254 154 247 172" stroke-width="1.05" opacity=".65"/>
   </g>
 </g>
+${splats}
 ${ink}
-${staticArt?'':`<g class="sha-red-fx" fill="#ef3444" pointer-events="none">
-   <path d="M57 215L102 180L66 212Z" opacity=".72"/>
-   <path d="M54 214L49 218L50 221L55 218Z"/>
-   <path d="M61 220L59 226L64 224Z"/><circle cx="47" cy="210" r="1.8"/>
-   <path d="M138 154L150 151L145 155Z"/><circle cx="144" cy="119" r="2"/>
+${staticArt?'':`<g class="sha-red-fx" fill="#ff3449" pointer-events="none">
+   <path d="M57 218L115 165L64 215Z" opacity=".8"/>
+   <path d="M51 219L42 225L48 225Z"/><circle cx="43" cy="213" r="2"/>
+   <circle cx="58" cy="232" r="2.4"/><circle cx="147" cy="142" r="2"/>
+   <path d="M139 145L160 137L150 145Z" opacity=".6"/>
 </g>`}
 </svg>`;
 }
