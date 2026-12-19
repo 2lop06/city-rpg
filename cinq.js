@@ -76,81 +76,68 @@ function cinqGeneralAdvance(){
     start('cinq_general_'+pool[Math.floor(Math.random()*pool.length)][0]);return true;
 }
 
-// 섕크 1과 입성 — 검 끝이 숫자 5를 새기고, 레이피어와 망토가 독립 레이어로 완성된다.
-// 참고 모티프(숫자·검·망토)를 게임의 기존 벡터 스타일로 새롭게 구성한 심볼.
-// staticArt=true일 때는 마스크/모션/순간 이펙트 없이 완성 로고만 내보낸다.
+// 섕크 1과 입성 — 세 번의 날카로운 붓획 → 레이피어 착지 → 망토.
+// 숫자, 검, 망토는 별도 도형. 모티프를 살린 새로운 세로형 문장.
 function cinqAscensionEmblem(staticArt = false) {
-    // 숫자의 중심 경로를 마스크, 발광 검흔, 움직이는 검 끝에 공유한다.
-    const five = 'M143 51L79 51L48 120H108L134 151L102 214L42 231';
+    // 하나의 연속된 실루엣을 세 붓획의 합성 마스크로 순차적으로 드러낸다.
+    // 획 사이의 외곽선이 이중으로 보이지 않도록 완성 면은 한 장으로 유지한다.
+    const ink = [
+        {track:'M114 20L119 55L93 78L47 123',width:76},
+        {track:'M44 123L81 139L120 151',width:48},
+        {track:'M123 151L75 199L67 235L55 288',width:98}
+    ];
+    const numeral = 'M111 12L125 52L144 74L119 67L64 118L135 149L100 191L83 216L71 263L55 296L61 225L39 181L75 199L108 155L42 138L24 129L88 65L105 36Z';
     const cape = `
-<path d="M150 73Q174 66 194 80Q206 89 210 110L219 154Q229 190 249 210Q220 218 205 234L195 252Q169 249 148 271Q135 262 120 266Q137 207 136 154Q132 112 150 73Z" fill="#375d98" stroke="#c0cadd" stroke-width="2.1"/>
-<path d="M150 76Q171 72 188 83Q200 96 202 120L208 166Q212 191 233 207Q208 207 193 227L185 242Q165 243 147 259L135 258Q151 205 149 164Q146 113 150 76Z" fill="#f0f2f3" stroke="#172336" stroke-width="1.7"/>
-<path d="M154 92Q156 148 151 179L136 258L148 259Q168 213 173 155Q174 122 166 96Z" fill="#c7d4e6"/>
-<path d="M199 125Q208 183 233 207Q212 206 194 225L182 243L173 245Q190 193 180 147Q191 181 188 210Q202 192 199 125Z" fill="#527ab6"/>
-<path d="M150 73Q161 70 176 74L183 84Q167 83 151 91Z" fill="#29446f" stroke="#172336" stroke-width="1.6"/>
-<path d="M199 88Q208 102 210 124M218 169Q232 200 241 207M197 231L190 244L176 248" fill="none" stroke="#83a1cb" stroke-width="1.8"/>
-<path d="M161 99Q169 136 161 165M180 210L169 240" fill="none" stroke="#fff" stroke-width="1.8" opacity=".7"/>`;
+<path d="M123 60Q137 69 153 72Q183 75 188 92Q193 119 199 151Q202 173 216 194L231 216Q209 229 189 236L178 254L155 260L140 280L119 281L103 296L92 287Q114 235 112 183Q110 129 123 60Z" fill="#526eac" stroke="#bfc9d5" stroke-width="2.4" stroke-linejoin="round"/>
+<path d="M123 63Q139 72 153 76Q166 82 168 104L173 156Q177 174 188 185Q203 181 211 198L218 208Q200 223 177 229L169 248L147 254L133 273L115 277L103 290L99 284Q122 231 119 181Q114 121 123 63Z" fill="#f8f8f4" stroke="#23344e" stroke-width="1.1" stroke-linejoin="round"/>
+<path d="M141 103L138 172L128 234L108 286L119 278L134 267L149 195Z" fill="#c4d0e3"/>
+<path d="M165 144L158 205L153 234L147 254L169 248L177 229L187 218L170 221Q165 197 165 144Z" fill="#526eac"/>
+<path d="M120 223L113 254L103 290L111 283L130 226L133 186Z" fill="#6c86bc"/>
+<path d="M126 68Q139 74 151 78L154 83L140 83L129 95Z" fill="#3b5488"/>
+<path d="M189 101L199 151Q206 182 223 211M188 236L178 247" fill="none" stroke="#93a8c8" stroke-width="1.2"/>
+<path d="M193 92Q194 119 200 149" fill="none" stroke="#202c40" stroke-width="1.2"/>`;
     const sword = `
-<g stroke-linejoin="round">
-  <path d="M147 91L143 230L150 279L157 230L153 91Z" fill="#111c2a" stroke="#d8e2e8" stroke-width="2"/>
-  <path d="M149 95L147 229L150 270L151 96Z" fill="#e4edf1"/>
-  <path d="M151 96L154 229L150 270Z" fill="#728ca8"/>
-  <path d="M150 98V241" fill="none" stroke="#f7fbff" stroke-width=".8"/>
-  <path d="M145 29H155V79H145Z" fill="#25384f" stroke="#c9d4df" stroke-width="1.6"/>
-  <path d="M146 34L154 39M146 45L154 50M146 56L154 61M146 67L154 72" stroke="#6d86a4" stroke-width="1.7"/>
-  <path d="M145 29L142 23L146 16H154L158 23L155 29Z" fill="#92a5b9" stroke="#172336" stroke-width="1.6"/>
-  <path d="M150 77Q132 77 121 72L117 78L132 87L150 91L167 86L178 79L174 73Q162 78 150 77Z" fill="#9caec0" stroke="#182337" stroke-width="2"/>
-  <path d="M122 78Q109 49 145 31M168 84Q182 48 155 30" fill="none" stroke="#172336" stroke-width="6"/>
-  <path d="M122 78Q109 49 145 31M168 84Q182 48 155 30" fill="none" stroke="#cfdae4" stroke-width="2.5"/>
-  <path d="M139 88L161 88L156 98H144Z" fill="#435d7b" stroke="#1a2839" stroke-width="1.6"/>
-  <path d="M123 77L139 82M161 82L174 77" fill="none" stroke="#f0f5f8" stroke-width="1.5"/>
+<g stroke-linejoin="round" stroke-linecap="round">
+  <path d="M104 91L100 232L90 291L86 290L94 231L98 92Z" fill="#101722" stroke="#c5d0d5" stroke-width="1.7"/>
+  <path d="M100 96L97 232L89 286L95 232L98 96Z" fill="#738191"/>
+  <path d="M98 30L106 30L106 86L98 86Z" fill="#26313d" stroke="#b5bec4" stroke-width="1.5"/>
+  <path d="M100 37L105 42M100 49L105 54M100 61L105 66M100 73L105 78" stroke="#6c7c86" stroke-width="1.3"/>
+  <path d="M98 30L96 24L102 18L108 24L106 30Z" fill="#737f87" stroke="#d4dadc" stroke-width="1"/>
+  <path d="M87 84Q62 65 80 42Q90 28 101 28M109 87Q126 68 119 48Q113 35 106 30" fill="none" stroke="#141c26" stroke-width="5.5"/>
+  <path d="M87 84Q62 65 80 42Q90 28 101 28M109 87Q126 68 119 48Q113 35 106 30" fill="none" stroke="#c4cbd0" stroke-width="2"/>
+  <path d="M67 84L81 83L99 88L118 84L130 86L122 92L103 94L83 92Z" fill="#77868f" stroke="#172331" stroke-width="1.5"/>
+  <path d="M96 92L110 92L106 100L98 100Z" fill="#272e38" stroke="#b9c5ce" stroke-width="1.2"/>
+  <path d="M75 87L87 88M114 88L123 87" stroke="#e2e8e9" stroke-width=".9"/>
 </g>`;
-    // 기하학적인 파란 숫자는 검흔으로 드러나지만 완성본은 별도의 선/면으로 존재한다.
-    const number = `
-<path d="${five}" fill="none" stroke="#c8d5e2" stroke-width="29" stroke-linejoin="bevel" stroke-linecap="butt"/>
-<path d="${five}" fill="none" stroke="#162338" stroke-width="26" stroke-linejoin="bevel" stroke-linecap="butt"/>
-<path d="${five}" fill="none" stroke="#4e79bd" stroke-width="21" stroke-linejoin="bevel" stroke-linecap="butt"/>
-<path d="M142 43H74L38 125H108L124 152L95 207L40 223" fill="none" stroke="#89a9d6" stroke-width="2.1" stroke-linejoin="bevel" stroke-linecap="butt"/>
-<path d="M139 59H83L60 112H111L144 151L110 222L46 239" fill="none" stroke="#2c4d82" stroke-width="3" stroke-linejoin="bevel"/>
-<path d="M43 223L30 241L46 239L54 228Z" fill="#4e79bd" stroke="#c8d5e2" stroke-width="1.2"/>
-<path d="M143 40L155 51L143 62Z" fill="#4e79bd" stroke="#162338" stroke-width="1.5"/>`;
-    const traced = staticArt?'':`
+    const masks = staticArt?'':`
 <defs>
-  <mask id="cqa-five-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="280" height="300" style="mask-type:luminance">
-    <path class="cqa-mask-track" d="${five}" pathLength="100" fill="none" stroke="#fff" stroke-width="49" stroke-linejoin="round" stroke-linecap="round"/>
-  </mask>
-  <clipPath id="cqa-cape-clip"><rect class="cqa-cape-window" x="0" y="0" width="280" height="300"/></clipPath>
+<mask id="cqa-ink-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="250" height="310">
+${ink.map((q,i)=>`<path class="cqa-mask-track cqa-ink-${i}" d="${q.track}" pathLength="100" fill="none" stroke="#fff" stroke-width="${q.width}" stroke-linecap="round" stroke-linejoin="round"/>`).join('')}
+</mask>
+<clipPath id="cqa-cape-clip"><rect class="cqa-cape-window" width="250" height="310"/></clipPath>
 </defs>`;
-    const trail = staticArt?'':`
-<g class="cqa-tracer" pointer-events="none">
-  <path class="cqa-light-track" d="${five}" pathLength="100" fill="none" stroke="#bce9ff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-  <g class="cqa-moving-blade">
-    <animateMotion path="${five}" begin="indefinite" dur="1.55s" rotate="auto" calcMode="paced" fill="freeze"/>
-    <path d="M-74 -3L-8 -1.8L0 0L-8 1.8L-74 3Z" fill="#dcedff" stroke="#4872a8" stroke-width="1"/>
-    <path d="M-73 0H0" stroke="#fff" stroke-width="1.1"/>
-    <path d="M-77 -9Q-71 -6 -71 0Q-71 6 -77 9Z" fill="#8fa6c1" stroke="#182b40" stroke-width="1"/>
-    <path d="M-91 -2.8H-76V2.8H-91Z" fill="#35475b" stroke="#bac9db" stroke-width="1.1"/>
-    <path d="M-91 -4L-95 0L-91 4Z" fill="#b0c5d9"/>
-    <path d="M-7 0H7M0 -7V7" stroke="#f0fbff" stroke-width="1.6" stroke-linecap="round"/>
-  </g>
-</g>
-<g class="cqa-slash-fx" fill="none" stroke-linecap="round">
-  <path d="M45 120L22 112M48 120L24 139M134 151L151 138M134 151L157 161M42 231L17 242" stroke="#83ccff" stroke-width="2"/>
-  <path d="M48 120L30 122M134 151L148 150M42 231L26 221" stroke="#e3f4ff" stroke-width="1"/>
+    const number = `<g ${staticArt?'':'mask="url(#cqa-ink-mask)"'}>
+<path d="${numeral}" fill="#526eac" stroke="#c5cbd2" stroke-width="3.2" stroke-linejoin="round"/>
+<path d="${numeral}" fill="#526eac" stroke="#142032" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M114 22L119 51L92 72L37 126M40 132L119 151L86 198L71 246L59 283" fill="none" stroke="#7894c7" stroke-width="1.05" stroke-linecap="round"/>
+<path d="M123 60L132 70M80 205L69 227L63 256" fill="none" stroke="#344e83" stroke-width="1.4"/>
+</g>`;
+    const fx=staticArt?'':`
+<g class="cqa-brush-fx" fill="#85b4ea" pointer-events="none">
+    <path class="cqa-brush-0" d="M47 116L9 136L36 128L18 144L48 129Z M46 122L20 123L36 118Z"/>
+    <path class="cqa-brush-1" d="M128 149L164 160L142 164L169 179L132 161Z M137 151L149 150L157 154Z"/>
+    <path class="cqa-brush-2" d="M54 269L28 303L45 284L38 305L62 275Z M55 283L24 288L48 278Z"/>
 </g>
 <g class="cqa-impact" fill="none" stroke-linecap="round">
-  <ellipse class="cqa-impact-ring" cx="150" cy="277" rx="43" ry="7" stroke="#8ecaff" stroke-width="2"/>
-  <path d="M150 277L117 261M150 277L179 259M150 277L104 281M150 277L191 281" stroke="#ccefff" stroke-width="1.8"/>
-  <path d="M150 277L142 258M150 277L160 255" stroke="#f8fcff" stroke-width="2.5"/>
+  <ellipse cx="89" cy="286" rx="35" ry="5" stroke="#8ecaff" stroke-width="1.5"/>
+  <path d="M89 286L65 274M89 286L113 270M89 286L56 290M89 286L123 289" stroke="#ccefff" stroke-width="1.5"/>
 </g>`;
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 300" aria-hidden="true">
-${traced}
-<g class="cqa-cape" ${staticArt?'':'clip-path="url(#cqa-cape-clip)"'}>
-  <g class="cqa-cape-fabric">${cape}</g>
-</g>
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 250 310" aria-hidden="true">
+${masks}
+<g class="cqa-cape" ${staticArt?'':'clip-path="url(#cqa-cape-clip)"'}><g class="cqa-cape-fabric">${cape}</g></g>
 <g class="cqa-sword">${sword}</g>
-<g class="cqa-number" ${staticArt?'':'mask="url(#cqa-five-mask)"'}>${number}</g>
-${trail}
+<g class="cqa-number">${number}</g>
+${fx}
 </svg>`;
 }
 
@@ -171,6 +158,4 @@ function cinqAscensionScene() {
     d.addEventListener('close',()=>d.remove(),{once:true});
     document.body.append(d);
     d.showModal();
-    // SVG를 동적으로 열어도 매번 현재 시점에서 CSS 검흔과 동시에 시작한다.
-    logo.querySelector('animateMotion')?.beginElementAt?.(.25);
 }
