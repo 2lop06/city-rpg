@@ -2536,5 +2536,6 @@ function ringMaestroScene() {
     b.onclick = () => d.close();
     d.addEventListener('close',() => d.remove(), {once: true});
     document.body.append(d);
+    prepareReleaseCeremony(d,art,b,"ring");
     d.showModal();
 }

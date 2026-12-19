@@ -84,7 +84,7 @@ function skillEffectText(e) {
     if(e.type==='damage') detail=(e.damageType||'타격')+' '+(e.amount!=null?e.amount:'')+
         (e.multiplier!=null?' 기본 공격력 ×'+e.multiplier:'')+(e.maxHpRatio?' 최대 HP '+e.maxHpRatio*100+'%':'')+
         (e.missingHpRatio?' 잃은 HP '+e.missingHpRatio*100+'%':'')+(e.lastDamageRatio?' 직전 피해 ×'+e.lastDamageRatio:'')+
-        (e.hits>1?' × '+e.hits+'타':'')+(e.critical?' · 치명타 가능':'');
+        (e.hits>1?' × '+e.hits+'타'+(e.interval?' ('+e.interval+'초 간격)':''):'')+(e.critical?' · 치명타 가능':'');
     else if(e.type==='liuSplash') detail='나머지 적 공격력 ×'+e.multiplier+' · 화상 '+e.power+'/'+e.count;
     else if(e.type==='keywords') detail=(e.rules||[]).map(keywordRuleText).join(' / ');
     else if(e.type==='buff') detail=(e.name||'')+' '+e.duration+'초 · '+Object.entries(e.mods||{}).map(([k,v])=>({attack:'공격력',speed:'공격 속도',damageTaken:'받는 피해',crit:'치명타',accuracy:'명중률',cooldown:'쿨다운',healing:'회복량'}[k]||k)+' '+(skillAddMods.includes(k)?(v>=0?'+':'')+Math.round(v*100)+'%p':'×'+v)).join(', ');
@@ -94,7 +94,17 @@ function skillEffectText(e) {
     else if(e.type==='evade') detail=(e.count||1)+'회 / '+(e.duration||0)+'초';
     else if(e.type==='cooldown') detail=(e.seconds>0?'+':'')+e.seconds+'초 ('+(e.scope||'all')+')';
     else detail=[e.resource?({hp:'HP',sp:'SP',shield:'보호막'}[e.resource]||e.resource):'',e.amount,e.ratio!=null?'최대치 '+e.ratio*100+'%':'',e.lastDamageRatio!=null?'피해 ×'+e.lastDamageRatio:''].filter(x=>x!==undefined&&x!=='').join(' ');
-    return [side,label,detail,(e.repeat>1?' · '+e.repeat+'회 반복':''),(e.delay?'('+e.delay+'초 후)':''),(e.chance!=null?'('+e.chance+'%)':'')].filter(Boolean).join(' ');
+    return [side,label,detail,(e.triggerKeywords?' · 기존 '+(Array.isArray(e.triggerKeywords)?e.triggerKeywords.join('·'):'피격형 키워드')+' 발동':''),(e.repeat>1?' · '+e.repeat+'회 반복':''),(e.delay?'('+e.delay+'초 후)':''),(e.chance!=null?'('+e.chance+'%)':'')].filter(Boolean).join(' ');
+}
+
+function skillEffectRows(e,prefix=''){
+    const when=e.when?skillRuleRows({trigger:{event:'timer'},cd:0,costs:[],condition:e.when}).slice(1):[];
+    const note=when.length?' ['+when.join(' / ')+']':'';
+    const rows=[prefix+skillEffectText(e)+note];
+    for(const r of e.keywordRules||[])rows.push(prefix+'명중: '+keywordRuleText(r));
+    for(const f of e.onHit||[])rows.push(...skillEffectRows(f,prefix+'명중: '));
+    for(const f of e.onMiss||[])rows.push(...skillEffectRows(f,prefix+'불발: '));
+    return rows;
 }
 
 // 전투 내 저장 가능한 스킬 인스턴스. 동일 장비 ID의 스킬은 공유 (양손 중복 발동 방지).
@@ -288,10 +298,10 @@ function skillDamage(b,x,e,ctx) {
     if(crit){n*=1.6;if(u.k.호흡)consume(u,'호흡');}
     const oldShield=v.shield||0;
     const d=hurt(b,v,n*guard*(e.ignoreResist?1:resist(b,v,damageType)),'skill');
-    battleImpact(b,u,v,damageType,!!crit,true);
+    battleImpact(b,u,v,damageType,!!crit,true,{skill:true,weapon:x.id});
     blog(b,x.spec.name+' · '+(crit?'치명타 ':'')+d+' 피해');
     if(b.done)return;
-    if(e.triggerKeywords&&v.hp)triggerHitKeywords(b,v);
+    if(e.triggerKeywords&&v.hp)triggerHitKeywords(b,v,e.triggerKeywords);
     if(e.keywordRules?.length)applyKeywordRules(b,u,v,e.keywordRules,'skill:'+x.key,{normal:false});
     if(u===b.q)chainRetaliate(b,d);
     const hit={...ctx,...source,damage:d,connected:true,critical:!!crit};
@@ -382,15 +392,16 @@ function castSkill(b,x,event={},fromTrigger=false) {
         x.pending={at:b.time+k.windup,ctx:event};
         if(k.lockAttack)u.skillLockUntil=Math.max(u.skillLockUntil||0,x.pending.at);
         blog(b,k.name+' · 준비 '+k.windup+'초');
+        releaseSkillWindup(b,x);
     }else finishSkill(b,x,event);
     return true;
 }
 function finishSkill(b,x,ctx) {
     const k=x.spec,u=skillOwner(b,x),v=skillOpponent(b,x);
-    delete x.pending;
+    delete x.pending;releaseClearWindup(x);
     if(!u.hp||!v.hp||b.done)return;
     blog(b,(u===b.p?'고유 스킬 · ':'적 고유 스킬 · ')+k.name);
-    if(u===b.p)weaponSkillEffect(b,k.name);else enemySkillEffect(b,k.name);
+    if(u===b.p)weaponSkillEffect(b,k.name,k,x.id);else enemySkillEffect(b,k.name,0,k,x.id);
     runSkillEffects(b,x,k.effects,ctx);
     emitSkillEvent(b,u,'cast',{source:'skill',skill:x.key,weapon:x.id});
     emitSkillEvent(b,v,'enemyCast',{source:'skill',skill:x.key,weapon:x.id});
@@ -408,7 +419,7 @@ function skillTick(b) {
         if(x.owner==='enemy'&&b.training&&!b.reactiveTraining)continue;
         const u=skillOwner(b,x),k=x.spec;
         if(x.pending){
-            if(k.interruptible&&u.stun>0){delete x.pending;u.skillLockUntil=b.time;blog(b,k.name+' · 경직으로 시전 취소');}
+            if(k.interruptible&&u.stun>0){delete x.pending;releaseClearWindup(x);u.skillLockUntil=b.time;blog(b,k.name+' · 경직으로 시전 취소');}
             else if(b.time+1e-6>=x.pending.at)finishSkill(b,x,x.pending.ctx);
         }
     }

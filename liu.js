@@ -192,7 +192,8 @@ function liuGroupPanel(b,parent){
             if(!ally){card.type='button';card.onclick=()=>{if(liuSelectTarget(b,u.id)){save();updateBattle(b);}};}
             const art=el('div',null,card,'liu-unit-art');
             const weapon=liuDefaultWeapon(g.section);
-            art.innerHTML=u===b.p?currentPlayerSprite():ally?playerSprite('assoc_liu',u.leader?1:0,[{id:weapon,slots:liuWeaponSlots(weapon)}],'point',null,g.section):enemySprite(b.id);
+            art.innerHTML=u===b.p?currentPlayerSprite():ally?playerSprite('assoc_liu',u.leader?1:0,[{id:weapon,slots:liuWeaponSlots(weapon)}],'point',null,g.section,spriteSeed(u.id)%4):enemySprite(b.id,g.enemies.indexOf(u),u.leader);
+            art.innerHTML=art.innerHTML.replace('viewBox="-66 -25 252 185"','viewBox="-20 -5 160 160"');
             const info=el('div',null,card,'liu-unit-info');
             el('strong',u.name+(u.leader?' · 지휘관':''),info);
             const hp=meter(info,'HP',ally?'green':'red'),status=el('small','',info);
@@ -232,6 +233,7 @@ function liuGroupUpdate(b){
         if(g.enemies.includes(u))c.card.disabled=!u.hp||!!b.done;
     }
     if(view.q.name)view.q.name.textContent=b.q.name+' · 집중 교전';
+    if(view.q.actor&&view.q.actor.dataset.focus!==g.focus){view.q.actor.dataset.focus=g.focus;view.q.actor.innerHTML=enemySprite(b.id,g.enemies.indexOf(b.q),b.q.leader);}
 }
 function liuEmotionPanel(b,parent){
     if(b.liuEmotion==null)return null;
@@ -304,5 +306,6 @@ function liuAscensionScene() {
     b.onclick=()=>d.close();
     d.addEventListener('close',()=>d.remove(),{once:true});
     document.body.append(d);
+    prepareReleaseCeremony(d,art,b,"liu");
     d.showModal();
 }

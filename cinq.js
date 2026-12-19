@@ -157,5 +157,6 @@ function cinqAscensionScene() {
     b.onclick=()=>d.close();
     d.addEventListener('close',()=>d.remove(),{once:true});
     document.body.append(d);
+    prepareReleaseCeremony(d,art,b,"cinq");
     d.showModal();
 }

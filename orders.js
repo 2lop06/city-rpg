@@ -399,5 +399,6 @@ function thumbSuccessionScene() {
     b.onclick = () => d.close();
     d.addEventListener('close',() => d.remove(), {once: true});
     document.body.append(d);
+    prepareReleaseCeremony(d,art,b,"thumb");
     d.showModal();
 }

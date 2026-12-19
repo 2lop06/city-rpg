@@ -78,46 +78,11 @@ function enemySkillMotion(arena, actor, target, name, speed = 1, hit = 0) {
     );
 }
 
-function playEnemyEffect(arena, target, name, speed = 1, hit = 0, actor = null) {
-    const art = enemyEffectArt[name];
-    if (!art || !arena?.isConnected) return false;
-    const r = arena.getBoundingClientRect(), t = target.getBoundingClientRect();
-    enemySkillMotion(arena, actor, target, name, speed, hit);
-    const n = el('div', null, arena, 'enemy-special-fx');
-    n.style.left = `${t.left+t.width/2-r.left}px`;
-    n.style.top = `${t.top+t.height*.5-r.top}px`;
-    n.style.setProperty('--enemy-fx-color', art[0]);
-    n.style.setProperty('--enemy-fx-duration', `${(name==='사선 베기'?360:720)/Math.sqrt(speed)}ms`);
-    n.innerHTML = `<svg viewBox="0 0 200 170" aria-hidden="true"><g transform="rotate(${name==='사선 베기'?[-25,35,-65][hit%3]:0} 100 85)">${art[1]}</g></svg>`;
-    n.dataset.effect = name;
-    n.addEventListener('animationend',() => n.remove(), {once: true});
-    setTimeout(() => n.remove(), 1200);
-    return true;
+function playEnemyEffect(arena,target,name,speed=1,hit=0,actor=null,spec=null,id=''){
+    return playReleaseSkillEffect(arena,actor,target,name,speed,spec,id,true,hit);
 }
-
-function enemySkillEffect(b, name, hit = 0) {
-    if (view?.battle !== b) return false;
-    return playEnemyEffect(view.p.actor.closest('.arena'), view.p.actor, name, b.speed, hit, view.q.actor);
+function enemySkillEffect(b,name,hit=0,spec=null,id=b.id){
+    if(view?.battle!==b)return false;
+    return playEnemyEffect(view.p.actor.closest('.arena'),view.p.actor,name,b.speed,hit,view.q.actor,spec,id);
 }
-
-function previewEnemyEffects() {
-    const d = el('dialog', null, document.body, 'zone-confirm');
-    el('h3', '적 고유 스킬 연출', d);
-    const arena = el('div', null, d, 'arena realtime-arena');
-    const p = fighter(arena, false);
-    const q = fighter(arena, true, 'pilgrimage_enemy_0');
-    for (const name of Object.keys(enemyEffectArt)) {
-        const button = el('button', name, d);
-        button.type = 'button';
-        button.onclick = () => {
-            playEnemyEffect(arena, p.actor, name, 1, 0, q.actor);
-            if (name === '사선 베기') for (let i = 1; i < 3; i++) setTimeout(() => {
-                if (d.open) playEnemyEffect(arena, p.actor, name, 1, i, q.actor)
-            }, i * 220);
-        };
-    }
-    const close = el('button', '닫기', d);
-    close.onclick = () => d.close();
-    d.addEventListener('close',() => d.remove(), {once: true});
-    d.showModal();
-}
+function previewEnemyEffects(){previewReleaseSkills(true);}

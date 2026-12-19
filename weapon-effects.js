@@ -116,60 +116,11 @@ const weaponEffectArt = {
     ]
 };
 
-function playWeaponEffect(arena, actor, target, name, speed = 1) {
-    const art = weaponEffectArt[name];
-    if (!art || !arena?.isConnected || !actor || !target) return false;
-    const[color, mode, svg] = art, reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const a = actor.parentNode.getBoundingClientRect(), t = target.parentNode.getBoundingClientRect(), r = arena.getBoundingClientRect(), dest = mode === 'self' ? a: t;
-    const duration = (name === '지령' ? 1250: 700) / Math.sqrt(speed);
-    const n = el('div', null, arena, 'weapon-special-fx');
-    n.dataset.effect = name;
-    n.style.color = color;
-    n.style.left = `${dest.left+dest.width/2-r.left}px`;
-    n.style.top = `${dest.top+dest.height*.48-r.top}px`;
-    n.style.setProperty('--weapon-fx-duration', duration + 'ms');
-    n.innerHTML = `<svg viewBox="0 0 200 170" aria-hidden="true">${svg}</svg>`;
-    if (!reduced) {
-        const x = (t.left + t.width / 2 - a.left - a.width / 2) * .78;
-        const frames = mode === 'melee' ? [
-            {translate: '0px 0px'},
-            {translate: `${x}px -4px`, offset: .25},
-            {translate: `${x}px 0px`, offset: .45},
-            {translate: '0px 0px'}
-        ]: mode === 'ranged' ? [{translate: '0px 0px'}, {translate: '-12px -3px', offset: .25}, {translate: '0px 0px'}]: [{scale: '1'}, {scale: '1.06', offset: .35}, {scale: '1'}];
-        motion(actor, frames, {duration: duration * .65, easing: 'ease-out'});
-        if (mode === 'melee' || mode === 'ranged') motion(
-            target,
-            [
-                {translate: '0px 0px'},
-                {translate: '0px 0px', offset: .25},
-                {translate: '12px -3px', offset: .5},
-                {translate: '0px 0px'}
-            ],
-            {duration: duration * .7}
-        );
-    }
-    n.addEventListener('animationend',() => n.remove(), {once: true});
-    setTimeout(() => n.remove(), duration + 150);
-    return true;
+function playWeaponEffect(arena,actor,target,name,speed=1,spec=null,id=''){
+    return playReleaseSkillEffect(arena,actor,target,name,speed,spec,id,false);
 }
-
-function weaponSkillEffect(b, name) {
-    if (view?.battle !== b) return false;
-    return playWeaponEffect(view.p.actor.closest('.arena'), view.p.actor, view.q.actor, name, b.speed);
+function weaponSkillEffect(b,name,spec=null,id=''){
+    if(view?.battle!==b)return false;
+    return playWeaponEffect(view.p.actor.closest('.arena'),view.p.actor,view.q.actor,name,b.speed,spec,id);
 }
-
-function previewWeaponEffects() {
-    const d = el('dialog', null, document.body, 'zone-confirm');
-    el('h3', '장비 고유 스킬 연출', d);
-    const arena = el('div', null, d, 'arena realtime-arena'), p = fighter(arena, false), q = fighter(arena, true, 'thug');
-    for (const name of Object.keys(weaponEffectArt)) {
-        const button = el('button', name, d);
-        button.type = 'button';
-        button.onclick = () => playWeaponEffect(arena, p.actor, q.actor, name);
-    }
-    const close = el('button', '닫기', d);
-    close.onclick = () => d.close();
-    d.addEventListener('close',() => d.remove(), {once: true});
-    d.showModal();
-}
+function previewWeaponEffects(){previewReleaseSkills(false);}

@@ -109,7 +109,7 @@ const workshopSkillPresets = {
         name:'정밀 천공',cd:7,trigger:{event:'hit',every:5,weapon:'own'},firstDelay:0,
         condition:{targetKeyword:{keyword:'파열',power:5,count:1}},
         description:'파열을 활용한 정밀 관통. 명중 시 기존 파열을 한 차례 발동.',
-        effects:[{type:'damage',damageType:'관통',multiplier:1.1,triggerKeywords:true,critical:true}]
+        effects:[{type:'damage',damageType:'관통',multiplier:1.1,triggerKeywords:['파열'],critical:true}]
     }),
     charm: combatSkill({
         name:'응급 차폐',cd:12,firstDelay:0,maxUses:1,
@@ -135,7 +135,7 @@ const workshopSkillPresets = {
     egoCore: combatSkill({
         name:'의지의 일격',cd:8,trigger:'manual',
         costs:[{resource:'sp',amount:12}],
-        description:'정신력 12 소모. 고정 공격력 30 피해와 정신력 회복.',
+        description:'정신력 12 소모. 기본 타격 피해 30(내성 적용), 명중 시 정신력 4 회복.',
         effects:[{type:'damage',amount:30,legacyFixed:true,onHit:[{type:'spirit',amount:4}]}]
     })
 };
@@ -178,7 +178,7 @@ function makeChainSkill(c) {
 function makeStarSkill(id,damage) {
     const p=starProfiles[id], base={name:p[6],cd:p[7],trigger:'timer'};
     if(id==='starWisdom')return combatSkill({...base,description:'상대 파열을 한 차례 발동하고 추가 부여하는 관통 일격.',
-        effects:[{type:'damage',damageType:p[3],amount:damage,triggerKeywords:true,keywordRules:[skillK('파열',5,2)]}]});
+        effects:[{type:'damage',damageType:p[3],amount:damage,triggerKeywords:['파열'],keywordRules:[skillK('파열',5,2)]}]});
     if(id==='starForce')return combatSkill({...base,trigger:'manual',windup:.65,lockAttack:true,description:'중량 타격 후 진동폭발. 준비 중 경직으로 중단 가능.',
         effects:[{type:'damage',damageType:p[3],amount:damage,keywordRules:[skillK('진동',5,2),{burst:true}]}]});
     if(id==='starSpeed')return combatSkill({...base,trigger:{event:'crit',weapon:'own'},firstDelay:1,description:'치명타 명중 시 두 번의 연격과 호흡/공속 강화.',

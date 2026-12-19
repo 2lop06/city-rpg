@@ -206,11 +206,7 @@ function renderItemDetails(g, parent, full = false) {
         part.lastChild.classList.add('eq-info-name');
         for(const row of skillRuleRows(k))el('small',row,part,'muted');
         if(k.description)el('div',k.description,part,'eq-info-line');
-        for(const e of k.effects){
-            el('div',skillEffectText(e),part,'eq-info-line');
-            for(const r of e.keywordRules||[])el('div','명중: '+keywordRuleText(r),part,'eq-info-line');
-            for(const f of e.onHit||[])el('div','명중: '+skillEffectText(f),part,'eq-info-line');
-        }
+        for(const e of k.effects)for(const row of skillEffectRows(e))el('div',row,part,'eq-info-line');
     }
     if (full && g.description) section('설명', [g.description]);
     if (full && g.lore) {

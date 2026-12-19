@@ -682,41 +682,81 @@ function middleAscensionScene() {
     d.className = 'oracle-ascension middle-ascension ceremony-rework cr-middle';
     d.setAttribute('aria-label', rankTitle('middle', 3) + ' 승진 연출');
     const art = el('div', null, d, 'oracle-ascension-art'), logo = el('div', null, art, 'middle-ascension-logo');
-    const chain = (points, dx, dy, delay) => `<g class="ma-chain" style="--dx:${dx}px;--dy:${dy}px;--delay:${delay + .55}s">${points.map(([x,y,a,w=15],i)=>`<g class="ma-link" style="--link:${i}" transform="translate(${x} ${y}) rotate(${a})"><rect x="${-w/2}" y="-4.7" width="${w}" height="9.4" rx="3.8" fill="#29123e" stroke="#110b19" stroke-width="2.8"/><rect x="${-w/2+1.4}" y="-3.3" width="${w-2.8}" height="6.6" rx="2.5" fill="none" stroke="#7837ad" stroke-width="3.5"/><path d="M${-w/2+2} -3L${w/2-3} -3" stroke="#b063d2" stroke-width="1" opacity=".85"/></g>`).join('')}</g>`;
-    logo.innerHTML = `<svg viewBox="42 8 116 184" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
- <g class="ma-book" stroke="#100d16" stroke-width="2.4" stroke-linejoin="round">
- <path d="M62 151L77 139 131 141 147 154 149 162 145 175 149 185 136 181 78 182 60 174Z" fill="#251533"/>
- <path d="M62 151L76 143 126 145 146 153 145 162 132 167 75 174 61 166Z" fill="#3b2058"/>
- <path d="M66 155L73 162 69 170 62 166Z" fill="#73349e"/><path d="M145 160Q125 167 110 169L76 174 67 168 67 174 77 179Q108 177 125 174L148 178 147 172 149 161Z" fill="#d9d5c3"/>
- <path d="M77 179Q112 174 128 175L147 181 148 185 136 181 77 182Z" fill="#593084"/><path d="M79 175Q111 174 126 171L146 174M119 174Q135 174 147 178" fill="none" stroke-width="1.1"/>
- <path d="M75 144L83 151 78 158 86 163 85 168M91 145L88 153 94 160 92 168M125 146L120 154 125 159 122 166M135 148L132 155 138 158 132 164" fill="none" stroke="#9142b4" stroke-width="2.3"/>
- <path d="M78 153Q85 143 92 153T106 153T120 153T134 153M78 165Q85 155 92 165T106 165T120 165T134 165" fill="none" stroke="#a14ac2" stroke-width="1.5"/>
- </g>
- <g class="ma-skull" stroke="#100e13" stroke-width="2" stroke-linejoin="round">
- <path d="M79 68L60 88 54 105 65 111 66 126 72 139 81 132 91 129 103 128 117 130 130 138 136 130 145 124 140 117 143 102 140 88 132 76 132 60 125 59 110 54 102 58 85 62Z" fill="#d5d1be"/>
- <path d="M59 105L66 111 67 125 73 134 79 130 74 115 79 109 69 106 66 91Z" fill="#aaa796" stroke="none"/>
- <path d="M117 77L132 78 140 89 141 101 136 98 130 88 120 86Z" fill="#eeead6" stroke="none"/>
- <path d="M75 84L82 80 92 83 96 92M110 80L119 79 129 84" fill="none" stroke="#827c70" stroke-width="1.2"/>
- <path d="M68 91Q80 83 90 92L91 104Q85 109 72 116L68 108Z M111 88Q125 86 138 98Q137 105 130 109L115 103Q109 100 111 88Z" fill="#08080b"/>
- <path d="M101 96Q99 105 95 110Q92 117 98 117L102 112 106 116Q113 117 110 110L104 98Z" fill="#08080b"/>
- <path d="M70 128L76 124 74 130M79 128L77 135M90 87L93 94 94 89M110 86L107 93 106 88M128 114L140 120 143 118M128 118L138 124 143 122M128 124L132 131" fill="none" stroke-width="1.2"/>
- <path d="M76 132Q101 119 130 132L132 145 119 151 86 151 73 143Z" fill="#b9b5a2" stroke-width="1.5"/>
- <path d="M82 134Q84 128 90 128L93 138 84 142Z M90 128Q93 123 98 125L101 135 93 138Z M98 125Q102 121 106 124L108 134 101 135Z M106 124Q111 121 114 125L115 135 108 134Z M114 125Q120 124 122 128L123 137 115 135Z M122 128Q127 127 129 131L129 139 123 137Z" fill="#e0dcc9" stroke-width="1.6"/>
- </g>
- <g class="ma-crest" stroke="#100e13" stroke-width="2" stroke-linejoin="round">
- <path d="M79 25L99 14 100 24 101 52 109 52 107 61 85 64 79 68 67 65 68 57 82 53 80 34Z" fill="#d5d1be"/>
- <path d="M79 25L99 14 100 24 92 25 90 35 87 37 84 31 82 37 79 34Z" fill="#653098"/>
- <path d="M84 39L87 52 83 54M96 28L97 51" fill="none" stroke="#999484" stroke-width="1"/>
- </g>
- ${chain([[65,70,-23,17],[77,66,-12],[90,65,5],[103,67,17],[116,72,23],[130,78,28],[138,83,35]],-155,-75,1.6)}
- ${chain([[66,79,-18,18],[79,76,-17],[92,73,-20],[105,68,-30],[118,62,-35]],-170,30,1.72)}
- ${chain([[111,59,-38,22],[97,70,-42,19],[85,83,-48,18],[75,96,-58,18],[67,109,-72,17],[64,123,85,16],[67,136,65,17],[73,145,40,14]],155,-130,1.85)}
- ${chain([[108,80,10],[121,83,20],[133,89,28],[145,96,38,13]],170,-45,1.98)}
- ${chain([[139,135,-54,16],[132,144,-39,16],[123,149,-14,15]],155,120,2.05)}
- ${chain([[69,149,48,14],[65,159,65,13],[75,169,20,13]],-155,120,2.12)}
- ${chain([[77,151,25,15],[84,160,40,15],[96,166,8,16],[110,166,-12,16],[124,161,-28,16],[137,151,-45,15]],0,150,2.2)}
- <g class="ma-seal" transform="rotate(-9 104 151)" stroke="#130f1b" stroke-linejoin="round"><ellipse cx="104" cy="151" rx="21" ry="14" fill="#2a173b" stroke-width="2.5"/><ellipse cx="104" cy="151" rx="18.5" ry="11.5" fill="#dedac6" stroke-width="1.8"/><ellipse cx="104" cy="151" rx="15.2" ry="9" fill="#d2cfbc" stroke-width="1"/><path d="M110 142L103 149 106 146M92 158L111 151 99 156M92 152L114 154" fill="none" stroke-width=".9"/></g><g class="ceremony-fx cr-ma-book-dust" fill="none" stroke="#ac73d0" stroke-width="1.6" stroke-linecap="round"><path d="M62 177L43 180M67 180L54 190M147 179L165 185M144 180L152 194"/><path d="M51 175H46M161 179H167" stroke-width="2.4"/></g>
- <g class="ceremony-fx cr-ma-lock-flash" fill="none" stroke="#d4a2ff" stroke-width="1.6" stroke-linecap="round"><path d="M69 78L46 68M136 83L157 67M138 144L163 151M73 158L48 172M103 153L95 168"/><ellipse cx="104" cy="151" rx="25" ry="18"/></g></svg>`;
+    // 신작 로고: 해골, 세로 골편, 장부, 사슬 링크, 봉인 인장을 각각 독립 레이어로 만든다.
+    // 타원형 고리는 실제 내부 구멍과 금속 테두리를 가진다. 링크별 출현 시점은 기존과 같다.
+    const capsule = (w,h) => `M${(-w+h)/2} ${-h/2}H${(w-h)/2}A${h/2} ${h/2} 0 0 1 ${(w-h)/2} ${h/2}H${(-w+h)/2}A${h/2} ${h/2} 0 0 1 ${(-w+h)/2} ${-h/2}Z`;
+    const chain = (points,dx,dy,delay) => `<g class="ma-chain" style="--dx:${dx}px;--dy:${dy}px;--delay:${(delay+.55).toFixed(2)}s">${points.map(([x,y,a,w=18,h=9],i)=>{
+        const inner = capsule(w-6,h-4);
+        return `<g class="ma-link" style="--link:${i}" transform="translate(${x} ${y}) rotate(${a})">
+        <path d="${inner}" fill="#14091c" opacity=".85"/>
+        <path d="${capsule(w,h)} ${inner}" fill-rule="evenodd" fill="#67369b" stroke="#120c19" stroke-width="1.65" stroke-linejoin="round"/>
+        <path d="M${-w/2+4} ${-h/2+1.5}H${w/2-4}" fill="none" stroke="#a06ada" stroke-width="1.05" stroke-linecap="round" opacity=".85"/>
+        <path d="M${-w/2+4} ${h/2-1.3}H${w/2-4}" fill="none" stroke="#40215c" stroke-width=".9" stroke-linecap="round"/>
+        </g>`;
+    }).join('')}</g>`;
+    logo.innerHTML = `<svg viewBox="8 0 144 224" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round">
+<!-- 장부: 어두운 표지, 겹친 종이, 모서리의 자색 보강. -->
+<g class="ma-book" stroke="#130e19" stroke-width="2.7">
+  <path d="M22 191L38 182L113 183L137 195L134 203L138 215L121 219L42 218L19 208Z" fill="#39204f"/>
+  <path d="M24 194L39 187L110 188L133 196L120 201L43 207L22 202Z" fill="#59327a"/>
+  <path d="M43 207Q90 204 120 201L134 196L132 204L136 211L120 210L43 216L22 208L22 202Z" fill="#dbd6c0"/>
+  <path d="M39 210Q84 209 120 204L132 204M45 213Q91 211 122 208L134 210" fill="none" stroke="#716b60" stroke-width="1"/>
+  <path d="M23 197L37 190L41 196L39 203L24 208Z" fill="#693a8d" stroke-width="1.3"/>
+  <path d="M38 188L51 194L47 202M108 190L115 195L120 198M124 215L133 214" fill="none" stroke="#a467c4" stroke-width="1.5"/>
+</g>
+<!-- 길게 솟은 골편. 실제 해골·사슬과 분리되어 별도로 낙하한다. -->
+<g class="ma-crest" stroke="#150e19" stroke-width="2.8">
+  <path d="M57 28L60 16L82 7L91 13L90 43L93 55L108 62L104 74L50 78L44 64L59 58Z" fill="#e2ddc7"/>
+  <path d="M60 16L82 7L91 13L90 28L80 25L77 34L70 27L64 32Z" fill="#623490"/>
+  <path d="M58 34L66 47L65 60L57 64L50 64L55 76L45 64L59 58Z" fill="#a59e89" stroke="none"/>
+  <path d="M87 35L84 54L91 65M64 18L73 15" fill="none" stroke="#81796a" stroke-width="1.25"/>
+  <path d="M67 31L69 39L73 36M94 62L98 70" fill="none" stroke="#1d1620" stroke-width="1.5"/>
+</g>
+<!-- 비대칭으로 각진 두개골과 열린 악골. 빈 영역은 실제 어두운 색으로 채운다. -->
+<g class="ma-skull" stroke="#151019" stroke-width="2.65">
+  <path d="M44 66L57 56Q76 51 96 58L116 66L130 86L135 101L131 116L139 128L130 133L128 151L118 162L118 181L105 197L84 202L61 198L46 185L43 167L33 154L28 136L32 123L24 108L31 89Z" fill="#dcd7c1"/>
+  <path d="M31 89L40 73L52 66L45 86L42 103L35 114L43 128L37 138L45 156L47 177L59 189L70 196L61 198L46 185L43 167L33 154L28 136L32 123L24 108Z" fill="#a69f8d" stroke="none"/>
+  <path d="M102 67L116 66L130 86L135 101L130 112L126 94L113 78Z" fill="#f1ebd5" stroke="none"/>
+  <path d="M36 96Q42 82 57 81L72 86L78 98L70 109L44 119L37 109Z" fill="#0d0b11"/>
+  <path d="M88 88L105 82Q122 82 128 96L124 106L115 113L98 107L87 100Z" fill="#0d0b11"/>
+  <path d="M82 100L76 112Q70 121 76 126L82 119L87 126Q94 122 87 112Z" fill="#0e0b12" stroke-width="1.5"/>
+  <path d="M38 126L51 120L54 135L43 145L37 140M119 119L131 127L123 140L112 134M57 141L61 130L69 133M98 132L106 128L109 142" fill="none" stroke="#5c574e" stroke-width="1.35"/>
+  <path d="M41 147Q60 138 82 140Q107 139 123 148L119 181L105 196L82 200L59 193L45 179Z" fill="#aaa48e"/>
+  <path d="M48 158Q80 147 116 156L115 176L103 187L82 190L61 184L49 174Z" fill="#120d17" stroke-width="1.65"/>
+  <!-- 윗니는 서로 다른 높이와 폭의 독립 도형. -->
+  <g fill="#e5dfca" stroke="#211a22" stroke-width="1.4">
+    <path d="M47 151L53 145L59 145L61 156L52 162Z"/>
+    <path d="M59 145L66 141L72 143L74 155L62 159Z"/>
+    <path d="M72 143L78 140L84 141L84 154L74 156Z"/>
+    <path d="M84 141L90 140L97 143L96 155L84 154Z"/>
+    <path d="M97 143L104 143L109 147L108 159L96 155Z"/>
+    <path d="M109 147L116 150L120 156L114 164L108 159Z"/>
+  </g>
+  <path d="M47 177L54 168L57 183L68 190L82 193L96 190L107 183L111 169L119 177L116 188L105 197L84 202L61 198L49 189Z" fill="#d8d2bb" stroke-width="1.9"/>
+  <path d="M56 184L63 181L68 189M103 183L110 179M67 196L72 192M86 197L92 194" fill="none" stroke="#817969" stroke-width="1.1"/>
+  <path d="M42 75L48 70L55 70M114 72L121 80M30 111L36 119M128 114L123 119M39 152L43 160M125 152L119 159M62 62L65 69M95 61L92 67" fill="none" stroke="#777067" stroke-width="1.25"/>
+  <path d="M59 75L65 73L71 76M111 75L117 80M32 129L39 127M128 137L122 143" fill="none" stroke="#332a32" stroke-width="1.2"/>
+</g>
+<!-- 크라운을 감는 교차 사슬과 양옆 악골을 따라 내려오는 사슬. -->
+${chain([[35,74,-17,18,8],[48,69,-12,18,9],[61,67,3,18,8],[74,68,13,19,9],[87,73,18,18,8],[100,79,20,19,9],[113,84,24,19,9],[126,91,31,18,8]],-150,-80,1.60)}
+${chain([[39,85,-14,17,7],[52,81,-17,18,9],[65,77,-22,18,8],[78,71,-30,19,9]],-165,35,1.72)}
+${chain([[94,58,-38,18,9],[85,66,-45,19,9],[75,77,-48,19,9],[64,89,-50,19,9],[54,101,-54,19,9],[43,113,-58,18,8],[36,126,-67,17,8]],155,-136,1.85)}
+${chain([[102,66,7,17,8],[115,71,22,18,9],[128,78,30,17,8]],170,-50,1.98)}
+${chain([[128,143,-56,18,8],[122,156,-65,19,9],[116,169,-56,18,8],[108,182,-45,19,9],[97,191,-25,18,9]],150,120,2.05)}
+${chain([[34,144,64,18,9],[39,157,68,19,8],[45,170,61,18,9],[53,182,50,18,8],[64,192,25,19,9]],-155,124,2.12)}
+${chain([[39,191,48,17,8],[51,199,22,19,9],[66,202,5,19,8],[81,203,-5,20,10],[96,201,-12,19,9],[111,197,-22,19,8],[126,190,-28,17,9]],0,155,2.20)}
+<!-- 독자적으로 디자인한 타원형 봉인: 깨진 원과 가로지르는 결속 자국. -->
+<g class="ma-seal" transform="rotate(-8 81 177)" stroke="#1a1220" stroke-width="2">
+  <ellipse cx="81" cy="177" rx="28" ry="18" fill="#462360" stroke-width="3"/>
+  <ellipse cx="81" cy="177" rx="23" ry="14.5" fill="#ded8c1"/>
+  <ellipse cx="81" cy="177" rx="18.5" ry="10.5" fill="#c6c0ad" stroke="#71665f" stroke-width="1"/>
+  <path d="M63 180Q78 167 99 171M63 183L76 180L80 185L91 175L99 176" fill="none" stroke="#47413f" stroke-width="1.4"/>
+  <path d="M75 171L80 170M91 184L96 181" fill="none" stroke="#f1ecd2" stroke-width="1.2"/>
+</g>
+<!-- 기존 연출의 착지/결속 FX도 새로운 부품에 맞춰 위치를 정리한다. -->
+<g class="ceremony-fx cr-ma-book-dust" fill="none" stroke="#ac73d0" stroke-width="1.6"><path d="M22 199L7 200M37 214L25 222M130 200L149 202M121 214L134 222"/></g>
+<g class="ceremony-fx cr-ma-lock-flash" fill="none" stroke="#d4a2ff" stroke-width="1.6"><path d="M42 82L17 70M126 85L147 67M119 167L145 178M44 173L17 185M82 178L81 204"/><ellipse cx="81" cy="177" rx="30" ry="21"/></g>
+</svg>`;
     el('div', 'THE MIDDLE', art, 'ma-kicker');
     el('h2', rankTitle('middle', 3), art, 'ma-title');
     el('div', '이어지는 원한', art, 'ma-subtitle');
@@ -725,5 +765,6 @@ function middleAscensionScene() {
     b.onclick = () => d.close();
     d.addEventListener('close',() => d.remove(), {once: true});
     document.body.append(d);
+    prepareReleaseCeremony(d,art,b,"middle");
     d.showModal();
 }

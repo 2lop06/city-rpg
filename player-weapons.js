@@ -6,7 +6,7 @@
 
 // Weapon art in local grip coordinates: (0,0) is the center of the fist.
 // 무기 SVG 미리보기 목록. 새 무기를 marketWeaponRates에 등록하면 이 목록에도 포함된다.
-const weaponArtIds = [
+const weaponArtIds = [...new Set([
     ...Object.keys(marketWeaponRates),
     'knife',
     'blade',
@@ -43,8 +43,9 @@ const weaponArtIds = [
     'starFlame',
     'caduceus',
     'thyrsus',
-    'chrysolyre','ruinStillBlade','ruinNullEdge',...Object.keys(ruinWeaponRates)
-];
+    'chrysolyre','ruinStillBlade','ruinNullEdge',...Object.keys(ruinWeaponRates),
+    ...Object.keys(gear).filter(id=>gear[id].slot==='weapon'), 'unarmed'
+])];
 
 // 무기 ID별 SVG. switch에 case를 추가. 손잡이 중심 (0,0) 기준이며 기본 방향은 위쪽(-Y). 미등록 ID는 기본 검 모양.
 function weaponArt(id, school = 'point') {
@@ -52,25 +53,35 @@ function weaponArt(id, school = 'point') {
     const line = (d, c, w = 1.4) => p(d, 'none', `stroke="${c}" stroke-width="${w}"`);
     const r = (x, y, w, h, f, rx = 1) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${f}"/>`;
     const gold = '#c9a56b', steel = '#bfcbd0', dark = '#30343e', purple = '#8052a7';
-    const grip = (c = '#59453b') => r(-3, -7, 6, 14, c) + r(-4, 7, 8, 3, dark);
-    const sword = (l = 47, w = 6, c = steel, edge = '#eef1ed', guard = gold, handle = '#59453b') => grip(handle) + p(`M${-w} -8L${-w} ${-l+9}L0 ${-l}L${w} ${-l+9}L${w} -8Z`, c) + line(`M0 ${-l+9}V-10`, edge) + r(-w - 3, -10, w * 2 + 6, 4, guard);
+    const grip = (c = '#59453b') => r(-3,-7,6,14,c)+line('M-2 -5L2 -3M-2 -1L2 1M-2 3L2 5','#a1927e',.75)+r(-4,7,8,3,dark)+line('M-2 8H2','#a0a2a2',.65);
+    const twoGrip = (c='#413a35')=>r(-3.2,-7,6.4,23,c)+line('M-2 -5L2 -2M-2 1L2 4M-2 7L2 10M-2 13L2 15','#918478',.85)+r(-5,15,10,4,dark);
+    const sword = (l = 47, w = 6, c = steel, edge = '#eef1ed', guard = gold, handle = '#59453b') => (isTwoHandArt(id)?twoGrip(handle):grip(handle))
+        +p(`M${-w} -8L${-w} ${-l+9}L0 ${-l}L${w} ${-l+9}L${w} -8Z`,c)
+        +p(`M0 ${-l+2}L${w-1} ${-l+10}L${w-1} -10H0Z`,'#20242b','stroke="none" opacity=".25"')
+        +line(`M${-w+1.5} -12V${-l+10}L0 ${-l+2}`,edge,.9)
+        +line(`M0 ${-l+10}V-11`,edge,.8)+r(-w-3,-10,w*2+6,4,guard)+line(`M${-w-1} -9H${w+1}`,'#f4e4b4',.7);
     const chain = (c = purple) => Array.from(
         {length: 6},
         (_, i) => `<ellipse cx="${i*1.8}" cy="${-i*6}" rx="${i%2?3:5}" ry="5" transform="rotate(${i*8} ${i*1.8} ${-i*6})" fill="none" stroke="#17141f" stroke-width="4"/><ellipse cx="${i*1.8}" cy="${-i*6}" rx="${i%2?3:5}" ry="5" transform="rotate(${i*8} ${i*1.8} ${-i*6})" fill="none" stroke="${c}" stroke-width="2"/>`
     ).join('');
-    const hammer = (c = steel, energy = gold) => grip() + r(-3, -37, 6, 30, dark) + p('M-16 -48L12 -48L17 -42L17 -31L-16 -31Z', c) + r(-12, -45, 4, 11, energy) + r(8, -45, 4, 11, energy);
-    const gun = (l, w, bayonet = false, heavy = false) => grip() + p(`M-6 7L-9 19L-3 20L4 6L${w} -4L${w} -24L${-w} -24L${-w} -4Z`, '#713d39') + r(-w, -l, w * 2, l - 23, dark) + r(-w - 1, -l, w * 2 + 2, 5, gold) + r(-w - 1, -23, w * 2 + 2, 4, gold) + line('M-3 -19V-5', gold, 2) + (bayonet ? p(`M${w} -${l-6}L${w+6} -${l+13}L${w+8} -${l-1}L${w+3} -${l-8}Z`, steel): '') + (heavy ? r(-w - 4, -18, 4, 13, steel): '');
+    const hammer = (c = steel, energy = gold) => (isTwoHandArt(id)?twoGrip():grip())+r(-3,-37,6,30,dark)+line('M-1 -31V-10','#848c94',.8)+p('M-16 -48L12 -48L17 -42L17 -31L-16 -31Z',c)+p('M-16 -48H12L17 -42H-11Z','#f5f1df','stroke="none" opacity=".25"')+r(-12,-45,4,11,energy)+r(8,-45,4,11,energy)+line('M-13 -32H14','#171b21',1.2);
+    const gun = (l, w, bayonet = false, heavy = false) => grip() + p(`M-6 7L-9 19L-3 20L4 6L${w} -4L${w} -24L${-w} -24L${-w} -4Z`, '#713d39') + r(-w, -l, w * 2, l - 23, dark) + r(-w - 1, -l, w * 2 + 2, 5, gold) + r(-w - 1, -23, w * 2 + 2, 4, gold) + line('M-3 -19V-5',gold,1.3)+r(-w*.54,-l-4,w*1.08,5,'#292c32')+line(`M${-w+1} ${-l+7}V-25`,'#b7c0c5',.85)+p('M-3 -19H3V-11H-3Z','#737b80','stroke-width="1"')+p('M-3 4Q9 3 7 -5H3','none','stroke="#c1ae92" stroke-width="1.25"')+ (bayonet ? p(`M${w} -${l-6}L${w+6} -${l+13}L${w+8} -${l-1}L${w+3} -${l-8}Z`, steel): '') + (heavy ? r(-w - 4, -18, 4, 13, steel): '');
     const relic=gear[id];
     if(relic?.ruinShape){
         const t=ruinThemes[relic.ruinTheme], c=t.color, f=t.dark, d=relic.ruinDepth;
+        const depthOrnaments=Array.from({length:d},(_,i)=>p(`M0 ${-20-i*8}l3 -3 -3 -3 -3 3Z`,c,'stroke-width=".8"')).join('');
+        let core;
         switch(relic.ruinShape){
-            case 'hammer': return hammer(f,c)+r(-13,-45,26,3,c)+line('M0 -30V-10',c);
-            case 'spear': return grip(f)+r(-2,-48-d*6,4,43+d*6,f)+p(`M0 -${65+d*5}L9 -46L0 -40L-9 -46Z`,c);
-            case 'staff': return grip(f)+r(-2,-48-d*4,4,41+d*4,c)+p('M0 -69L11 -56L0 -44L-11 -56Z',f,'stroke="'+c+'" stroke-width="2"')+p('M0 -64L5 -56L0 -49L-5 -56Z',c);
-            case 'rapier': return sword(57+d*4,2.8,f,c,c)+line('M-11 -10Q0 -22 11 -10',c,2.5);
-            case 'sabre': return grip(f)+p(`M-5 -8Q-20 -39 8 -${48+d*6}Q4 -29 6 -8Z`,f,'stroke="'+c+'" stroke-width="2"')+r(-9,-10,18,4,c);
-            default: return sword(49+d*5,5+d,f,c,c)+line('M-4 -16L3 -25L-3 -37L2 -46',c,2.2);
+            case 'hammer': core=hammer(f,c)+r(-13,-45,26,3,c)+line('M0 -30V-10',c);
+                if(d>=2)core+=p('M-18 -47L-23 -39L-17 -28H-12V-47ZM17 -47L23 -39L17 -28H12V-47Z',f,'stroke="'+c+'" stroke-width="1.4"');
+                break;
+            case 'spear': core=twoGrip(f)+r(-2,-48-d*6,4,43+d*6,f)+line('M-1 -46V-10',c,1.25)+p(`M0 -${65+d*5}L${6+d*2} -46L0 -40L${-6-d*2} -46Z`,c)+p(`M0 -${65+d*5}V-43L${6+d*2} -46Z`,f,'stroke="none" opacity=".7"');break;
+            case 'staff': core=twoGrip(f)+r(-2,-48-d*4,4,41+d*4,c)+p('M0 -69L11 -56L0 -44L-11 -56Z',f,'stroke="'+c+'" stroke-width="2"')+p('M0 -64L5 -56L0 -49L-5 -56Z',c)+ (d>=2?line('M-6 -44Q-24 -59 0 -76Q24 -59 6 -44',c,1.4):'');break;
+            case 'rapier': core=sword(57+d*4,2.8,f,c,c)+line('M-11 -10Q0 -22 11 -10',c,2.5)+(d>=2?line('M-10 -9Q-16 4 -5 11M10 -9Q16 4 5 11',c,1.5):'');break;
+            case 'sabre': core=twoGrip(f)+p(`M-5 -8Q-20 -39 8 -${48+d*6}Q4 -29 6 -8Z`,f,'stroke="'+c+'" stroke-width="2"')+line(`M-2 -11Q-11 -32 8 -${48+d*6}`,c,1.1)+r(-9,-10,18,4,c);break;
+            default: core=sword(49+d*5,5+d,f,c,c)+line('M-4 -16L3 -25L-3 -37L2 -46',c,2.2);
         }
+        return core+depthOrnaments+(d===3?line('M-12 -12L-16 -3L-9 5M12 -12L16 -3L9 5',c,1.6):'');
     }
     switch (id)
     {
@@ -81,7 +92,7 @@ function weaponArt(id, school = 'point') {
         case 'marketAxe':
         return grip() + r(-3, -38, 6, 31, dark) + p('M0 -42L16 -47L20 -28L0 -31Z', steel);
         case 'marketSpear':
-        return grip() + r(-2, -63, 4, 56, dark) + p('M0 -76L7 -59L0 -51L-7 -59Z', steel);
+        return twoGrip() + r(-2,-63,4,56,'#7b8085')+line('M-1 -58V-10','#c3c9c9',1)+p('M0 -76L7 -59L0 -51L-7 -59Z', steel);
         case 'marketSabre':
         return grip() + p('M-5 -8Q-15 -37 8 -53Q0 -30 5 -8Z', steel) + r(-9, -10, 18, 4, gold);
         case 'marketMace':
@@ -210,7 +221,7 @@ function weaponArt(id, school = 'point') {
         case 'formScythe':
         return grip() + r(-2, -45, 4, 38, dark) + p('M0 -45Q-21 -57 -30 -38Q-14 -47 0 -39Z', steel);
         default:
-        return sword();
+        return gear[id]?.type==='타격'?hammer('#84939c','#bcb39d'):gear[id]?.type==='관통'?sword(57,3):sword();
     }
 }
 
@@ -275,15 +286,58 @@ const playerWeaponPoses = Object.freeze({
     })
 });
 
-function playerWeaponPoseForRecord(r) {
-    if (!r?.slots?.includes('right') || !r.slots.includes('left')) return null;
-    return Object.hasOwn(playerWeaponPoses,r.id) ? playerWeaponPoses[r.id] : null;
+// Gear-defined grip is authoritative; support hands are in local weapon coordinates.
+function isTwoHandArt(id){
+    return (gear[id]?.placements||[]).some(p=>p.includes('right')&&p.includes('left'));
 }
-
+const rangedWeaponIds=new Set(['thumbMusket','thumbCarbine','thumbRifle','thumbHeavy','impactCannon']);
+function weaponGripClass(id,school='point'){
+    if(rangedWeaponIds.has(id))return 'ranged';
+    if(id==='liuGloves')return 'fist';
+    if(id==='liuTwinSwords')return 'dual';
+    if(id==='liuGlaive'||id==='marketSpear'||gear[id]?.ruinShape==='spear'||gear[id]?.ruinShape==='staff'||id==='thyrsus')return 'pole';
+    if(playerDragWeapons.has(id)||id==='marketMaul'||gear[id]?.ruinShape==='hammer')return 'heavy';
+    if(id==='ringWeapon'&&school==='beast')return 'heavy';
+    return 'blade';
+}
+function releasePoint(grip,h){
+    const r=grip.angle*Math.PI/180, scale=grip.scale||1;
+    return [grip.x+scale*(h.x*Math.cos(r)-h.y*Math.sin(r)),grip.y+scale*(h.x*Math.sin(r)+h.y*Math.cos(r))];
+}
+// Sleeve polygon follows shoulder -> elbow -> wrist, exactly ending at the weapon's grip.
+function gripSleeve(a,b,c,width=6){
+    const normal=(p,q)=>{const dx=q[0]-p[0],dy=q[1]-p[1],l=Math.hypot(dx,dy)||1;return [-dy/l*width,dx/l*width];};
+    const n=normal(a,b), m=normal(b,c), mid=[(n[0]+m[0])/2,(n[1]+m[1])/2];
+    const xy=(p,v,k)=>p.map((x,i)=>(x+v[i]*k).toFixed(2)).join(' ');
+    return 'M'+xy(a,n,1)+'L'+xy(b,mid,1)+'L'+xy(c,m,.67)+'L'+xy(c,m,-.67)+'L'+xy(b,mid,-1)+'L'+xy(a,n,-1)+'Z';
+}
+function playerWeaponPoseForRecord(r,school='point') {
+    if (!r?.slots?.includes('right') || !r.slots.includes('left')) return null;
+    if(Object.hasOwn(playerWeaponPoses,r.id))return playerWeaponPoses[r.id];
+    const kind=weaponGripClass(r.id,school);
+    if(kind==='dual'||kind==='fist')return null;
+    let grip,hands,label;
+    if(kind==='ranged'){grip={x:75,y:72,angle:85,scale:.94};hands=[{x:0,y:0},{x:0,y:-22}];label='양손 견착';}
+    else if(kind==='pole'){grip={x:64,y:76,angle:67,scale:r.id==='liuGlaive'?.88:.82};hands=[{x:0,y:8},{x:0,y:-22}];label='장병기 양손 가드';}
+    else if(kind==='heavy'){const short=r.id==='hammer'||r.id==='marketMaul'||gear[r.id]?.ruinShape==='hammer';grip={x:38,y:87,angle:short?-153:-116,scale:short?1.02:r.id==='zweiHander'?.86:r.id==='chrysolyre'?.85:.93};hands=[{x:0,y:1},{x:0,y:12}];label='중량 무기 끌기';}
+    else {grip={x:77,y:67,angle:53,scale:.9};hands=[{x:0,y:0},{x:0,y:12}];label='양손 전방 가드';}
+    if(r.id==='caduceus'){hands=[{x:0,y:-7},{x:0,y:7}];grip={x:72,y:73,angle:34,scale:.98};label='변환 무기 양손 파지';}
+    if(r.id==='ringWeapon'&&school==='point'){hands=[{x:0,y:2},{x:0,y:-18}];}
+    if(r.id==='ringWeapon'&&school==='body'){hands=[{x:0,y:2},{x:0,y:12}];}
+    // nearest shoulder takes the nearest hand; avoid interpenetrating forearms.
+    const pts=hands.map(h=>releasePoint(grip,h)).sort((a,b)=>a[0]-b[0]);
+    const leftElbow=[Math.min(34,pts[0][0]-10),Math.max(65,pts[0][1]+10)];
+    const rightElbow=[Math.max(83,pts[1][0]+4),Math.max(64,pts[1][1]+11)];
+    const armPaths=[gripSleeve([42,57],leftElbow,pts[0]),gripSleeve([77,57],rightElbow,pts[1])];
+    return {key:kind+'-guard',label,grip,hands,armPaths,
+        legPath:'M42 99L31 115L27 135L42 138L55 116L61 108L76 119L89 138L101 134L89 110L77 99Z',
+        shoePath:'M27 132L42 134L44 139H23L24 135ZM88 133L100 131L105 137V139H87Z',
+        anklePath:'M30 129L43 132M89 132L99 129'};
+}
 // 아군 복장과 무기 레이어 양쪽에서 공유. 실제 장착 기록이 양손일 때만 자세 활성화.
-function playerGripPose(records) {
+function playerGripPose(records, school='point') {
     for (const record of records || []) {
-        const pose = playerWeaponPoseForRecord(record);
+        const pose = playerWeaponPoseForRecord(record,school);
         if (pose) return {record, pose};
     }
     return null;
@@ -335,19 +389,19 @@ function playerWeaponLayer(records, school = 'point', form = null) {
     return records.map(({id, slots}) => {
         if (!Array.isArray(slots)) return '';
         if(['liuGloves','liuTwinSwords'].includes(id)&&slots.includes('right')&&slots.includes('left'))return ['right','left'].map(hand=>{const a=playerHandAnchors[hand];return `<g data-weapon="${id}" data-hand="${hand}" transform="translate(${a.x} ${a.y}) rotate(${hand==='right'?25:-25})">${liuFire(id)}${weaponArt(id,school)}</g>`;}).join('');
-        const pose = playerWeaponPoseForRecord({id,slots});
-        if (pose) return `<g data-weapon="${id}" data-hand="both" data-grip-pose="${pose.key}" transform="${playerGripTransform(pose)}">${weaponArt(id,school)}</g>`;
+        const pose = playerWeaponPoseForRecord({id,slots},school);
+        if (pose) return `<g data-weapon="${id}" data-hand="both" data-grip-pose="${pose.key}" transform="${playerGripTransform(pose)}">${liuFire(id)}${id==="caduceus"&&form!=null?caduceusWeaponArt(form):weaponArt(id,school)}${pose.key==='blade-guard'||pose.key==='heavy-guard'?'<path d="M-3 6H3V17H-3Z" fill="#3a3535" stroke-width="1.4"/><path d="M-2 8L2 10M-2 12L2 14" stroke="#9a8b79" stroke-width=".8"/><path d="M-4 17H4V20H-4Z" fill="#6e6e73" stroke-width="1.4"/>':''}</g>`;
         if (playerDragWeapons.has(id) && slots.includes('right') && slots.includes('left')) {
             const scale = id === 'hammer' ? 47 / (48 * .8): 1;
             const angle = id === 'hammer' ? -143: id==='zweiHander'?-117:-124;
             return `<g data-weapon="${id}" data-hand="both" transform="translate(39 89) rotate(${angle}) scale(${scale})">${liuFire(id)}${weaponArt(id,school)}<rect x="-3" y="-8" width="6" height="17" rx="1" fill="${id==='zweiHander'?'#28313a':'#59453b'}" stroke="#15191e" stroke-width="1.5"/></g>`;
         }
-        if (slots.includes('special')) return id === 'loyaltyChain' ? `<g data-weapon="${id}" data-hand="special">${loyaltyChainBody()}</g>`: '';
+        if (slots.includes('special')) return id==='ringArt'?'<g data-weapon="ringArt" data-hand="special" opacity=".8" stroke-width="1.2"><path d="M33 104Q60 113 87 104L81 111Q60 121 39 111Z" fill="#b59a70"/><path d="M38 111L43 107M51 115L56 111M66 115L71 111M77 112L81 108" stroke="#e8d9b2"/></g>':id === 'loyaltyChain' ? `<g data-weapon="${id}" data-hand="special">${loyaltyChainBody()}</g>`: '';
         const hand = slots.includes('right') ? 'right': slots.includes('left') ? 'left': null;
         if (!hand || id === 'unarmed') return '';
         if (id === 'loyaltyChain') return `<g data-weapon="${id}" data-hand="${hand}">${loyaltyChainHand(hand)}</g>`;
         const a = playerHandAnchors[hand];
-        const angle = id==='cinqRapier'?(hand==='right'?62:-35):guns.includes(id) ? 90: hand === 'right' ? 18: -18;
+        const angle = id==='cinqRapier'?(hand==='right'?62:-35):guns.includes(id) ? (hand==='right'?90:-24): hand === 'right' ? 18: -18;
         const art = id === 'caduceus' && form != null ? caduceusWeaponArt(form): weaponArt(id, school);
         return `<g data-weapon="${id}" data-hand="${hand}" transform="translate(${a.x} ${a.y}) rotate(${angle})">${liuFire(id)}${art}</g>`;
     }).join('');
@@ -376,15 +430,16 @@ function previewPlayerWeapons(initialHand = 'right', initialPoseOnly = false) {
         const add = (id, slots, school = 'point', label = '', form = null) => {
             const c = el('div', null, grid, 'enemy-gallery-card');
             c.innerHTML = playerSprite(id==='zweiHander'?'assoc_zwei':id==='shiKatana'?'assoc_shi':id==='cinqRapier'?'assoc_cinq':Object.hasOwn(liuWeapons,id)?'assoc_liu':null, 0, [{id, slots}], school, form,liuWeapons[id]||6);
-            if(Object.hasOwn(playerWeaponPoses,id)) c.classList.add('weapon-pose-card');
+            if(playerWeaponPoseForRecord({id,slots},school))c.classList.add('weapon-pose-card');
             el('strong', label || gear[id]?.name || id, c);
         };
         for (const id of weaponArtIds) {
             if (!gear[id]) continue;
-            const pose = Object.hasOwn(playerWeaponPoses,id) ? playerWeaponPoses[id] : null;
-            const drag = playerDragWeapons.has(id);
-            if (onlyPose && !pose && !drag) continue;
-            const slots = pose || drag || ['liuGloves','liuTwinSwords'].includes(id) ? ['right', 'left']: [hand];
+            const offered=gear[id].placements||[];
+            const slots=offered.find(p=>p.length===1&&p[0]===hand)||offered.find(p=>p.includes('right')&&p.includes('left'))||offered[0]||[hand];
+            const pose=playerWeaponPoseForRecord({id,slots});
+            const drag=pose?.key==='heavy-guard';
+            if(onlyPose&&!pose&&!['liuGloves','liuTwinSwords'].includes(id))continue;
             add(id, slots, 'point', pose ? gear[id].name+' · '+pose.label : drag ? gear[id].name+' · 양손 끌기' : '');
             if (id === 'ringWeapon') {
                 add(id, slots, 'beast', '약지 · 야수파');
@@ -400,7 +455,7 @@ function previewPlayerWeapons(initialHand = 'right', initialPoseOnly = false) {
             {id: 'loyaltyChain', slots: ['special']}
         ]);
         el('strong', '의리사슬 · 양손 + 특수', chains);
-        for (let i = 0; i < 9; i++) add('caduceus', [hand], 'point', '카두세우스 · ' + caduceusForms[i][0], i);
+        for (let i = 0; i < 9; i++) add('caduceus', ['right','left'], 'point', '카두세우스 · ' + caduceusForms[i][0], i);
         const c = el('div', null, grid, 'enemy-gallery-card');
         c.innerHTML = playerSprite(null, 0, [{id: 'blade', slots: ['right']}, {id: 'knife', slots: ['left']}]);
         el('strong', '양손 개별 무기', c);

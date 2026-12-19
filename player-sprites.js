@@ -7,23 +7,29 @@
 // Shared 120×150 combat rig. Anatomical right (screen right) grip 103,72;
 // left grip 25,88. Weapon art is independent of clothing and hands.
 const playerSpriteRanks = {
-    thumb: ['솔다토', '카포', '언더보스'],
-    index: ['수행자', '대행자'],
+    thumb: ['솔다토', '카포', '언더보스', '대부'],
+    index: ['수행자', '대행자', '신탁대행자'],
     middle: ['작은아우', '큰아우', '작은형님/누님', '큰형님/누님'],
     ring: ['스튜던트', '도슨트', '마에스트로'],
     assoc_zwei: ['부원','부장'],
     assoc_shi: ['부원','부장'],
     assoc_cinq: ['부원','부장'],
-    assoc_liu: ['부원','부장']
+    assoc_liu: ['부원','부장'],
+    office: ['신입 해결사','정식 해결사','선임 해결사'],
+    gang: ['신입 조직원','정식 조직원','간부'],
+    workshop: ['견습생','기술자','선임 기술자'],
+    company: ['수습 직원','정식 직원','팀장'],
+    pinky: ['조직원','간부']
 };
 // 모든 아군 직위 복장에 공통으로 쓰는 손 좌표.
 const playerHandAnchors = Object.freeze({right: Object.freeze({x: 103, y: 72}), left: Object.freeze({x: 25, y: 88})});
 
 // 기본 인체, 직위별 복장, 무기 레이어를 합친 SVG.
-function playerSprite(member = null, rank = 0, weapon = true, school = "point", form = null, section = 6) {
+function playerSprite(member = null, rank = 0, weapon = true, school = "point", form = null, section = 6, variant = 0) {
     rank = Math.max(0, Math.min(playerSpriteRanks[member]?.length - 1 || 0, Number(rank) || 0));
     const gold = '#c9a56b', skin = '#b8a18c', thumb = member === 'thumb', idx = member === 'index', mid = member === 'middle', ring = member === 'ring', zwei = member === 'assoc_zwei', shi = member === 'assoc_shi', cinq = member === 'assoc_cinq', liu = member === 'assoc_liu', redCoat=liu&&section<=4;
-    const coat = liu?(redCoat?'#98393a':'#292c33'):cinq ? '#284a76': shi ? '#25252b': zwei ? '#273d59': thumb ? '#773b38': idx ? '#292e35': mid ? ['#55505c', '#49404f', '#39313f', '#302936'][rank]: ring ? '#e0ded3': '#465e68';
+    const civilianColors={office:'#475765',gang:'#66504a',workshop:'#626b60',company:'#536278',pinky:'#4d4b58',civilian:'#766b5e'};
+    const coat = liu?(redCoat?'#98393a':'#292c33'):cinq ? '#284a76': shi ? '#25252b': zwei ? '#273d59': thumb ? '#773b38': idx ? '#292e35': mid ? ['#55505c', '#49404f', '#39313f', '#302936'][rank]: ring ? '#e0ded3': civilianColors[member]||'#465e68';
     const trim = liu?'#af5050':cinq ? '#c5ad79': shi ? '#c83c45': zwei ? '#bda975': thumb ? gold: idx ? '#b7b8b5': mid ? '#8452a5': ring ? '#a9a79e': '#637b83';
     const path = (d, fill, extra = '') => `<path d="${d}" fill="${fill}" ${extra}/>`;
     let back = '', body = '', details = '', arms = '', tattoos = '', head = '';
@@ -43,7 +49,7 @@ function playerSprite(member = null, rank = 0, weapon = true, school = "point", 
         '#deded5'
     ) + path(rank ? 'M32 58L23 120M82 57L93 122': 'M35 58L30 88M83 58L88 90', 'none', 'stroke="#a4a8a7" stroke-width="1.4"');
     if (thumb && rank) back = path(
-        rank === 2 ? 'M43 47L26 55L21 128L48 121L60 108L75 123L98 130L91 54L77 47Z': 'M42 49L32 57L27 116L52 108L60 102L77 110L92 117L86 56L77 49Z',
+        rank >= 2 ? 'M43 47L26 55L21 128L48 121L60 108L75 123L98 130L91 54L77 47Z': 'M42 49L32 57L27 116L52 108L60 102L77 110L92 117L86 56L77 49Z',
         '#51282b'
     );
     if (ring && rank === 1) back = path('M42 49L32 58L25 124L53 117L60 104L78 120L94 125L86 56L77 49Z', '#c8c5bb') + path('M32 90L29 119M86 88L90 119', 'none', 'stroke="#8e8a80" stroke-width="1.5"');
@@ -100,7 +106,7 @@ function playerSprite(member = null, rank = 0, weapon = true, school = "point", 
             details += path(`M${40+i*3} ${55+i*3}l9 2M${71-i*3} ${57+i*3}l9 -2`, 'none', `stroke="${gold}" stroke-width="2.4"`);
         }
         for (let y = 79; y < 101; y += 8) details += `<circle cx="65" cy="${y}" r="1.6" fill="${gold}" stroke="none"/>`;
-        if (rank === 2) details += path('M39 65Q51 86 77 65M39 70Q52 91 77 70', 'none', `stroke="${gold}" stroke-width="1.5"`);
+        if (rank >= 2) details += path('M39 65Q51 86 77 65M39 70Q52 91 77 70', 'none', `stroke="${gold}" stroke-width="1.5"`);
     }
     if (idx) {
         details += path('M43 48L60 58L77 48L83 56L60 68L37 56Z', '#eeeee5');
@@ -113,6 +119,24 @@ function playerSprite(member = null, rank = 0, weapon = true, school = "point", 
         if (rank >= 1) details += path('M39 53L35 66L44 72L49 63Z', '#777083', 'stroke-width="1.5"') + path('M72 82L79 87L74 94L68 89Z', '#785a79', 'stroke="none"') + path('M37 88L43 91L40 96Z', '#a66c55', 'stroke="none"');
         if (rank === 2) details += path('M40 54L35 64L43 69M77 54L85 64L77 69', 'none', `stroke="${gold}" stroke-width="2"`) + path('M43 51L34 49L29 57L42 62L50 55ZM77 51L86 49L91 57L78 62L70 55Z', '#c9a56b', 'stroke-width="1.5"') + path('M53 57L60 65L67 57L64 75L60 81L56 75Z', '#675365', 'stroke-width="1.5"') + path('M40 73Q52 88 42 102M79 73Q68 88 78 102', 'none', `stroke="${gold}" stroke-width="1.8"`);
     }
+    // Local material highlights (no global filters or duplicate SVG IDs).
+    body += path('M42 52L34 101L40 100L49 67L46 58Z','#ffffff','stroke="none" opacity=".055"')
+        +path('M77 52L87 105H79L72 74Z','#080b10','stroke="none" opacity=".19"');
+    details+=path('M34 103H84','none','stroke="#15191e" stroke-width="1.15" opacity=".6"');
+    if(thumb&&rank===3)details+=path('M39 52L29 53L34 65L46 60ZM81 52L91 53L86 65L74 60Z',gold,'stroke-width="1.4"')+path('M39 66Q57 89 81 66','none','stroke="#dccc91" stroke-width="2"');
+    if(idx&&rank===2)details+=path('M36 55L60 70L84 55L76 73L60 82L44 73Z','#eeeee5','stroke-width="1.2"')+path('M60 67L64 72L60 78L56 72Z',gold,'stroke-width=".9"');
+    if(civilianColors[member]&&member!=='civilian'){
+        details+=path('M36 82L47 84L46 92L35 91ZM73 84L84 82L85 91L74 92Z',coat,'stroke-width="1.2"')
+            +path('M39 84L45 85M76 85L82 84','none','stroke="#a2a6a2" stroke-width="1"');
+        if(member==='workshop')details+=path('M44 69H76L80 103H40Z','#58534a','stroke-width="1.4"')+path('M48 86H72V96H48Z','#7b7562','stroke-width="1"');
+        if(member==='company')details+=path('M70 62H79V74H70Z','#d9d6cb','stroke-width="1"')+path('M72 65H77M72 68H77','none','stroke="#687a85" stroke-width="1"');
+        if(rank)details+=Array.from({length:Math.min(3,rank)},(_,i)=>path(`M${38+i*3} 57l5 -2`,'none','stroke="#b9a479" stroke-width="1.5"')).join('');
+    }
+    if(zwei||shi||cinq||liu){
+        // section & command detail remains visible without inventing extra uniform badges.
+        const bars=Math.max(1,Math.min(6,7-(Number(section)||6)));
+        details+=Array.from({length:bars},(_,i)=>path(`M${39+i*2.5} 60l1.5 -2.2`,'none',`stroke="${trim}" stroke-width=".9"`)).join('');
+    }
     arms = path('M42 55L31 61L19 83L28 89L45 68Z', coat) + path('M76 55L86 61L94 76L100 66L109 72L97 88L87 85L73 68Z', coat);
     if (ring && rank) arms += path('M20 80L29 85M98 67L107 73', 'none', `stroke="${rank===2?gold:'#777083'}" stroke-width="3"`);
     if (mid) {
@@ -121,19 +145,33 @@ function playerSprite(member = null, rank = 0, weapon = true, school = "point", 
         tattoos = marks.slice(0, rank + 1).map(d => path(d, 'none', 'stroke="#69418b" stroke-width="1.7"')).join('');
         if (rank === 3) tattoos += path('M48 42l5 3-2 5M70 42l-4 4 3 4', 'none', 'stroke="#69418b" stroke-width="1.5"');
     }
-    head = `<circle cx="60" cy="33" r="16" fill="${skin}"/><path d="M43 32 Q39 8 64 13 Q82 16 78 36 L65 24 L45 38Z" fill="#24282e"/>`;
+    const hairColor=['#24282e','#4c3934','#55545a','#7b6855'][Math.abs(Number(variant)||0)%4];
+    const hairShape=['M43 32Q39 8 64 13Q82 16 78 36L65 24L45 38Z','M42 32Q38 12 55 9L73 12Q83 18 78 35L67 23L55 27L44 39Z','M43 30Q45 9 63 11Q80 12 79 37L73 47L71 27L57 22L46 37Z','M43 34Q40 14 60 11L72 17L80 34L70 23L57 29L45 40Z'][Math.abs(Number(variant)||0)%4];
+    head=path('M54 43H66L69 51L60 56L51 51Z',skin,'stroke-width="1.4"')
+        +path('M43 32Q42 14 60 14Q78 14 77 33L73 43L60 48L47 43Z',skin)
+        +path('M70 28L74 30L73 42L60 47L61 42Z','#806b5e','stroke="none" opacity=".38"')
+        +path(hairShape,hairColor)+path('M46 25Q52 15 65 16M48 29L58 21','none','stroke="#a2a09d" stroke-width="1" opacity=".4"')
+        +path('M61 41L65 42','none','stroke="#816c60" stroke-width=".75" opacity=".75"');
     if(cinq)head+=path('M36 24Q38 7 46 5Q58 9 69 5Q78 8 80 23Z','#2a4f80')
         + path('M36 21Q58 26 80 20L82 25Q60 30 34 26Z','#c5ad79','stroke-width="1.5"')
         + path('M20 24Q25 18 38 24Q60 30 88 18Q95 20 94 25Q79 36 52 33Q26 32 20 24Z','#365e94','stroke-width="2.3"')
         + path('M25 26Q48 34 73 27','none','stroke="#7093bc" stroke-width="1.3"')
         + (rank?path('M77 19Q86 2 95 3Q94 14 83 23Z','#e1d9bb','stroke-width="1.2"'):'');
     const records = Array.isArray(weapon) ? weapon: weapon ? [{id: 'blade', slots: ['right']}]: [];
-    const grip = playerGripPose(records);
+    const grip = playerGripPose(records,school);
     const pose = grip?.pose;
     const drag = !pose && playerDragRecord(records);
+    const paired=records.find(r=>['liuGloves','liuTwinSwords'].includes(r.id)&&r.slots.includes('right')&&r.slots.includes('left'));
+    const pairedKey=paired?.id==='liuGloves'?'fist-guard':paired?'dual-guard':null;
     let legPath = 'M42 99L34 138H48L59 108L70 138H85L77 99';
     let shoePath = 'M34 132H48V138H32ZM70 132H85L87 138H70Z';
     let anklePath = 'M35 128L49 128M70 128L84 128';
+    if(pairedKey){
+        legPath='M42 99L29 116L24 136L42 138L51 119L60 109L76 117L88 137L101 134L90 112L77 99Z';
+        shoePath='M24 132L41 134L44 139H21L22 135ZM87 133L100 131L105 137V139H86Z';
+        anklePath='M27 128L41 132M88 128L99 129';
+        arms=path(gripSleeve([42,57],[30,74],[25,88],7),coat)+path(gripSleeve([77,57],[96,56],[103,72],7),coat);
+    }
     if (drag) {
         arms = path('M76 55L85 62L69 85L47 89L42 81L63 74L70 57Z', coat) + path('M42 55L31 61L23 79L27 94L37 91L34 80L47 68Z', coat);
         if (mid) arms += path('M27 77L23 79L27 94L37 91L34 80Z', skin) + path('M63 74L69 85L47 89L42 81Z', skin);
@@ -151,6 +189,15 @@ function playerSprite(member = null, rank = 0, weapon = true, school = "point", 
         if(shi) arms += drag ? path('M27 83L36 86M44 81L48 88','none','stroke="#d84b51" stroke-width="2.5"') : path('M21 80L30 85M99 67L107 73','none','stroke="#d84b51" stroke-width="2.5"');
         if(zwei) arms += drag ? path('M27 83L36 86M44 81L48 88','none','stroke="#bda975" stroke-width="2.3"') : path('M21 80L30 85M99 67L107 73','none','stroke="#bda975" stroke-width="2.3"');
     }
+    if(pose&&pose.key!=='high-guard'){
+        const cuff=trim;
+        const pts=pose.hands.map(h=>releasePoint(pose.grip,h));
+        // wrist highlight follows the same anchors as the weapon.
+        arms+=pts.map(([x,y])=>path(`M${x-3.5} ${y+3}l6 -1`,'none',`stroke="${cuff}" stroke-width="1.65"`)).join('');
+    }
+    if(!pose&&records.some(r=>r.id==='liuGloves')){
+        arms+=path('M20 79L30 85M99 66L108 72','none','stroke="#cf9c71" stroke-width="2.2"');
+    }
     const handColor=liu&&records.some(r=>r.id==='liuGloves')?'#543132':cinq?'#222834':skin;
     let hands = drag ? path('M29 88Q34 85 39 89L40 94L35 98L29 94Z', handColor) + path('M39 80Q44 77 49 81L50 86L45 90L39 86Z', handColor): path('M20 83Q25 81 29 85L30 91L25 94L20 91Z', handColor) + path('M98 68Q103 65 108 69L109 75L104 79L98 76Z', handColor);
     if (pose) {
@@ -161,11 +208,12 @@ function playerSprite(member = null, rank = 0, weapon = true, school = "point", 
             `<g data-grip="${i+1}" transform="translate(${h.x} ${h.y})">${path('M-3.5 -5.7Q-7 -3.8 -5.7 1.5L-4.6 4.6Q-.7 6.2 4.4 4.9L5.6 1.9L5.5 -2.5Q4.8 -5.1 2.2 -5.6Z',glove,'stroke-width="1.7"')}${path('M-3.4 -2.4Q.5 -.7 3.9 -2M-3 1.4L3.7 1.2','none',`stroke="${crease}" stroke-width=".85"` )}</g>`
         ).join('')}</g>`;
     }
+    if(records.some(r=>r.id==='liuGloves'))hands=path('M21 86L28 89M99 71L106 74','none','stroke="#cfa173" stroke-width="1.2"');
     const legacyWeapon = playerWeaponLayer(records, school, form);
     // 얼굴을 가로지르는 자세에서는 팔을 머리 앞에 그려 올린 손과 소매의 연결이 끊기지 않게 한다.
     const armsLayer = `<g data-part="arms">${arms}</g>`, headLayer = `<g data-part="head">${head}</g>`;
     const upperLayers = pose?.armsOverHead ? headLayer+armsLayer : armsLayer+headLayer;
-    return `<svg ${pose?'class="player-special-pose" data-player-pose="'+pose.key+'"':drag?'class="player-drag-pose"':''} viewBox="0 0 120 150" style="overflow:visible" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><ellipse cx="60" cy="141" rx="${pose?.legPath?47:38}" ry="6" fill="#0008"/><g stroke="#15191e" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><g data-part="back">${back}</g><g data-part="legs">${path(legPath,ring?'#c9c8bf':shi||liu?'#222228':'#424951')}${path(shoePath,'#25282e')}${shi?path(anklePath,'none','stroke="#d84b51" stroke-width="2.5"'):''}</g><g data-part="body">${body}${details}</g>${upperLayers}<g data-part="tattoos">${tattoos}</g><g data-part="weapon">${legacyWeapon}</g><g data-part="hands">${hands}</g></g></svg>`;
+    return `<svg ${pose?'class="player-special-pose'+(pose.key==='heavy-guard'?' player-drag-pose':'')+'" data-player-pose="'+pose.key+'"':pairedKey?'class="player-special-pose" data-player-pose="'+pairedKey+'"':drag?'class="player-drag-pose"':''} viewBox="-66 -25 252 185" style="overflow:visible" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><ellipse cx="60" cy="141" rx="${pose?.legPath?47:38}" ry="6" fill="#0008"/><g stroke="#15191e" stroke-width="2.35" stroke-linejoin="round" stroke-linecap="round"><g data-part="back">${back}</g><g data-part="legs">${path(legPath,ring?'#c9c8bf':shi||liu?'#222228':'#424951')}${path(shoePath,'#25282e')}${pose?'':path('M40 105L38 127M78 105L81 127','none','stroke="#a9a7a4" stroke-width="1" opacity=".28"')}${shi?path(anklePath,'none','stroke="#d84b51" stroke-width="2.5"'):''}</g><g data-part="body">${body}${details}</g>${upperLayers}<g data-part="tattoos">${tattoos}</g><g data-part="weapon">${legacyWeapon}</g><g data-part="hands">${hands}</g></g></svg>`;
 
 }
 
@@ -177,7 +225,8 @@ function currentPlayerSprite() {
         typeof s !== 'undefined' ? s.loadout || []: [],
         typeof s !== 'undefined' ? s.life?.ring?.school: null,
         s?.battle?.visualCaduceusForm ?? null,
-        a?.member==='assoc_liu'?(associationState()?.section||6):6
+        a?.member?.startsWith('assoc_')?(associationState()?.section||6):6,
+        0
     );
 }
 
@@ -187,13 +236,19 @@ function previewPlayerSprites() {
     const close = el('button', '닫기', d);
     close.onclick = () => d.close();
     const grid = el('div', null, d, 'enemy-gallery-grid');
-    for (const[member, ranks] of Object.entries(playerSpriteRanks)) ranks.forEach((name, rank) => {
-        if(member==='assoc_liu')return;
-        const c = el('div', null, grid, 'enemy-gallery-card');
-        c.innerHTML = playerSprite(member, rank, member==='assoc_zwei'?[{id:'zweiHander',slots:['right','left']}]:member==='assoc_shi'?[{id:'shiKatana',slots:['right','left']}]:member==='assoc_cinq'?[{id:'cinqRapier',slots:['right']}]:false);
-        el('strong',({thumb: '엄지', index: '검지', middle: '중지', ring: '약지', assoc_zwei:'츠바이 협회',assoc_shi:'시 협회',assoc_cinq:'섕크 협회',assoc_liu:'리우 협회'})[member] + ' · ' + name, c);
-    });
-    for(let section=6;section>=1;section--)for(const rank of [0,1]){const c=el('div',null,grid,'enemy-gallery-card');const id=liuDefaultWeapon(section);c.innerHTML=playerSprite('assoc_liu',rank,[{id,slots:liuWeaponSlots(id)}],'point',null,section);el('strong','리우 협회 '+section+'과 '+(rank?'부장':'부원'),c);}
+    const defaults={thumb:['thumbMusket','thumbCarbine','thumbRifle','thumbHeavy'],index:['indexSword','indexRapier','chrysolyre'],middle:['loyaltyChain','loyaltyChain','loyaltyChain','loyaltyChain'],ring:['ringWeapon','ringWeapon','ringWeapon']};
+    const add=(member,rank,name,section=6)=>{
+        let id=member==='assoc_zwei'?'zweiHander':member==='assoc_shi'?'shiKatana':member==='assoc_cinq'?'cinqRapier':member==='assoc_liu'?liuDefaultWeapon(section):defaults[member]?.[rank];
+        const records=id?[{id,slots:gear[id]?.placements?.[0]||['right']}]:[];
+        const c=el('div',null,grid,'enemy-gallery-card');
+        c.innerHTML=playerSprite(member,rank,records,'point',null,section);
+        el('strong',(affiliations[member]?.name||'무소속')+(member?.startsWith('assoc_')?' '+section+'과':'')+' · '+name,c);
+    };
+    add(null,0,'일반');
+    for(const [member,ranks] of Object.entries(playerSpriteRanks)){
+        if(member.startsWith('assoc_'))for(let section=6;section>=1;section--)ranks.forEach((name,rank)=>add(member,rank,name,section));
+        else ranks.forEach((name,rank)=>add(member,rank,name));
+    }
     d.addEventListener('close',() => d.remove(), {once: true});
     d.showModal();
 }

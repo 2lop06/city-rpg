@@ -5991,3 +5991,144 @@ dialog.thumb-succession-scene {
     background: #39271f;
 }
 .game-content nav button.ruin-entry-button:disabled { opacity: .45; }
+
+/* v1.47.39 — release visual pass. The art canvas is wider than the body so long
+   weapons, grip poses and enemy appendages do not get cropped at the SVG edge. */
+.realtime-arena {
+    height: clamp(185px, 33vw, 238px);
+    background: radial-gradient(ellipse at 50% 43%,rgba(104,121,137,.11),transparent 61%),
+        linear-gradient(180deg,#161b23 0%,#252e38 67%,#3a4147 68%,#23292e 100%);
+    isolation:isolate;
+}
+.realtime-arena::before {
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:repeating-linear-gradient(90deg,transparent 0 59px,#8094a011 60px,#12182266 62px,transparent 64px 83px),
+        linear-gradient(0deg,#171b2255,transparent 32%,#1b222a22 50%);
+    mask-image:linear-gradient(180deg,#000 0%,#000 70%,transparent 74%);
+}
+.realtime-arena::after {
+    content:"";position:absolute;inset:auto 0 0;height:28%;pointer-events:none;z-index:-1;
+    background:repeating-linear-gradient(0deg,#14191e55 0 1px,transparent 2px 14px);
+}
+.realtime-arena .combatant {padding-bottom:11px;z-index:1;min-width:0;}
+.realtime-arena .actor {width:clamp(142px,34vw,224px);max-width:none;flex:none;filter:drop-shadow(0 4px 3px #0007);}
+.realtime-arena .actor svg {overflow:visible;}
+.realtime-arena .effects {z-index:4;pointer-events:none;}
+.realtime-arena .actor.release-stunned::before {
+    content:"";position:absolute;left:42%;top:8%;width:21%;height:10%;border-radius:50%;
+    border-top:2px solid #edc77c;border-bottom:1px dashed #edc77c;opacity:.8;animation:release-stun 1.05s ease-in-out infinite alternate;
+}
+.realtime-arena .actor.release-shielded::after {
+    content:"";position:absolute;inset:18% 27% 14%;border:1.4px solid #94c9e6a0;border-radius:48% 48% 39% 39%;
+    box-shadow:inset 0 0 12px #7fcbe326;pointer-events:none;
+}
+@keyframes release-stun{from{transform:translateX(-5%) rotate(-6deg)}to{transform:translateX(5%) rotate(6deg)}}
+.release-evade {animation:release-evade .32s ease-out}
+@keyframes release-evade{0%,100%{opacity:1}35%{opacity:.42}}
+.release-miss {color:#e3ecf4!important;text-shadow:0 1px 3px #17202b;}
+.release-shot-trail {
+    position:absolute;z-index:9;height:2px;transform-origin:left center;pointer-events:none;
+    background:linear-gradient(90deg,#fff6d3,#ffcf83 65%,#fff4cf);
+    box-shadow:0 0 5px #ffbb68;animation:release-shot .19s ease-out both;
+}
+.release-shot-trail::before{
+    content:"";position:absolute;width:18px;height:18px;left:-7px;top:-8px;background:#ffe4b0;
+    clip-path:polygon(50% 0,64% 36%,100% 50%,64% 64%,50% 100%,36% 64%,0 50%,36% 36%);
+}
+@keyframes release-shot {0%{opacity:1;scale:.15 1}35%{opacity:.95;scale:1 1}100%{opacity:0;scale:1 .4}}
+.release-skill-fx{
+    position:absolute;width:clamp(112px,38%,220px);aspect-ratio:200/170;
+    transform:translate(-50%,-50%);pointer-events:none;z-index:10;
+    animation:release-fx-container var(--rv-time,.65s) linear both;
+}
+.release-skill-fx svg{display:block;width:100%;height:100%;overflow:visible;}
+.release-skill-fx .rv-fill{fill:currentColor;fill-opacity:.81;stroke:none}
+.release-skill-fx .rv-shield{fill:currentColor;fill-opacity:.12;stroke:currentColor;stroke-width:2.8}
+.release-skill-fx .rv-core{stroke:#fff5df;stroke-width:2.3;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.release-skill-fx .rv-trail{stroke:currentColor;stroke-width:2.1;fill:none;stroke-linecap:round;opacity:.75}
+.release-skill-fx .rv-ring{fill:none;stroke:currentColor;stroke-width:2.2;opacity:.66;stroke-dasharray:82 13}
+.release-skill-fx .rv-flame{fill:currentColor;stroke:#fff0b7;stroke-width:.7;opacity:.9}
+.release-skill-fx .rv-spark{stroke:currentColor;stroke-width:2;stroke-linecap:round;fill:none}
+.release-skill-fx .rv-body,.release-skill-fx .rv-wave,.release-skill-fx .rv-particles{
+    transform-box:view-box;transform-origin:100px 85px;
+}
+.release-skill-fx .rv-body{animation:release-fx-body var(--rv-time,.65s) cubic-bezier(.15,.8,.2,1) both;}
+.release-skill-fx .rv-wave{animation:release-fx-wave var(--rv-time,.65s) ease-out both;}
+.release-skill-fx .rv-particles{animation:release-fx-particles var(--rv-time,.65s) ease-out both;}
+.release-skill-fx[data-kind="stab"] .rv-body,.release-skill-fx[data-kind="shot"] .rv-body{animation-name:release-fx-stab;transform-origin:0 85px;}
+.release-skill-fx[data-kind="shield"] .rv-body,.release-skill-fx[data-kind="restore"] .rv-body,.release-skill-fx[data-kind="focus"] .rv-body{animation-name:release-fx-guard;}
+.release-skill-fx[data-kind="lightning"] .rv-body{animation-name:release-fx-lightning;}
+.release-skill-fx[data-effect="지령"] .rv-body{animation-name:release-fx-seal;}
+.release-skill-fx[data-kind="flameSlash"] .rv-body,.release-skill-fx[data-kind="flameWheel"] .rv-body{animation-name:release-fx-flame;}
+@keyframes release-fx-container{0%,100%{opacity:0}12%,64%{opacity:1}}
+@keyframes release-fx-body{0%{opacity:0;transform:scale(.52) rotate(-12deg)}21%{opacity:1;transform:scale(1.05) rotate(0)}64%{opacity:.92;transform:scale(1)}100%{opacity:0;transform:scale(1.13) rotate(4deg)}}
+@keyframes release-fx-wave{0%,12%{opacity:0;transform:scale(.3)}30%{opacity:.85}100%{opacity:0;transform:scale(1.27)}}
+@keyframes release-fx-particles{0%,17%{opacity:0;transform:scale(.35)}34%{opacity:.95}100%{opacity:0;transform:scale(1.47)}}
+@keyframes release-fx-stab{0%{opacity:0;transform:scaleX(.06)}19%{opacity:1;transform:scaleX(1)}53%{opacity:.85;transform:scaleX(1)}100%{opacity:0;transform:scaleX(1.1) scaleY(.5)}}
+@keyframes release-fx-guard{0%{opacity:0;transform:scale(.65)}28%{opacity:1;transform:scale(1.02)}72%{opacity:.8;transform:scale(1)}100%{opacity:0;transform:scale(1.06)}}
+@keyframes release-fx-lightning{0%{opacity:0;transform:scaleY(.2)}19%,30%{opacity:1;transform:scaleY(1)}40%{opacity:.3}48%{opacity:.85}100%{opacity:0;transform:scaleY(1.05)}}
+@keyframes release-fx-seal{0%{opacity:0;transform:scale(1.35)}28%{opacity:1;transform:scale(1)}70%{opacity:.9}100%{opacity:0;transform:scale(.9)}}
+@keyframes release-fx-flame{0%{opacity:0;transform:scale(.65) translateY(8px)}24%{opacity:1;transform:scale(1)}75%{opacity:.82;transform:scale(1.03)}100%{opacity:0;transform:translateY(-9px) scale(1.05)}}
+.enemy-gallery-grid{grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:8px;}
+.enemy-gallery-grid .enemy-gallery-card {overflow:hidden;min-width:0;padding:7px;}
+.enemy-gallery-grid .enemy-gallery-card svg {max-width:185px;width:100%;height:auto;overflow:hidden;}
+.enemy-gallery-grid.weapon-pose-filter .enemy-gallery-card svg{max-width:190px;}
+.enemy-gallery-card .enemy-gallery-art {background:radial-gradient(ellipse at 50% 54%,#414953,#272e37 70%);}
+.enemy-gallery-card .enemy-gallery-art svg{max-width:185px;}
+.release-skill-preview {width:min(720px,94vw);max-height:90vh;overflow:auto;}
+.release-skill-preview .release-skill-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(158px,1fr));gap:6px;margin-top:12px;}
+.release-skill-list button{border-left:3px solid var(--skill-tone,#9cb3c4);text-align:left;font-size:.77rem;overflow-wrap:anywhere;}
+.release-skill-preview input{width:100%;}
+.liu-unit-art{width:52px;flex-basis:52px;height:54px;}
+.liu-unit.hostile .liu-unit-art svg{transform:scaleX(-1);}
+@media(max-width:480px){
+    .realtime-arena .actor{width:clamp(126px,40vw,174px);}
+    .realtime-arena .combatant{padding-bottom:13px;}
+    .liu-unit-art{width:35px;flex-basis:35px;height:42px;}
+}
+@media(prefers-reduced-motion:reduce){
+    .release-skill-fx .rv-body,.release-skill-fx .rv-wave,.release-skill-fx .rv-particles{animation:none!important;transform:none!important;}
+    .release-skill-fx{animation-name:enemy-fx-fade;}
+    .release-shot-trail,.release-stunned::before,.release-evade{animation:none!important;}
+}
+
+/* Promotion scenes: all existing emblem paths remain in their original files.
+   Small atmospheric vector particles sit behind the logo, without compositing filters. */
+.release-ceremony {isolation:isolate;--ceremony-eyebrow:clamp(13px,2.3vmin,17px);--ceremony-rank:clamp(28px,5.5vmin,46px);--ceremony-caption:clamp(16px,2.9vmin,23px);}
+.release-ceremony :is(.oracle-ascension-art,.thumb-succession-art,.index-proxy-art){position:relative;z-index:1;gap:clamp(8px,1.6vmin,14px);min-height:100%;padding:clamp(16px,3.2vmin,32px);box-sizing:border-box;}
+.release-ceremony-atmosphere{position:absolute;inset:0;pointer-events:none;z-index:0;display:grid;place-items:center;color:var(--release-color);opacity:0;animation:release-scene-ambient 1.2s .12s both;}
+.release-ceremony-atmosphere svg{width:min(76vmin,500px);height:auto;max-width:100%;overflow:hidden;}
+.release-ceremony-lines{opacity:.36;stroke-dasharray:450;stroke-dashoffset:450;animation:release-scene-lines var(--release-draw-time,2.6s) .18s ease-out both;}
+.release-ceremony-fragment{opacity:0;animation:release-scene-fragment .85s calc(var(--release-fragment-start,1.5s) + var(--rv-i)*.065s) ease-out both;}
+.release-ceremony :is(.thumb-succession-kicker,.index-proxy-kicker,.oa-kicker,.ma-kicker,.ra-kicker,.za-kicker,.sha-kicker,.cqa-kicker,.lia-kicker){
+    font-size:var(--ceremony-eyebrow);font-weight:500;letter-spacing:.15em;
+    animation:release-scene-text .36s calc(var(--release-done) + .08s) both;
+}
+.release-ceremony :is(.thumb-succession-title,.index-proxy-art h2,.oa-title,.ma-title,.ra-title,.za-title,.sha-title,.cqa-title,.lia-title){
+    font-size:var(--ceremony-rank);font-weight:700;line-height:1.23;
+    animation:release-scene-text .48s calc(var(--release-done) + .24s) both;
+}
+.release-ceremony :is(.thumb-succession-sub,.index-proxy-art p,.oa-quote,.oa-name,.ma-subtitle,.ra-subtitle,.za-subtitle,.sha-subtitle,.cqa-subtitle,.lia-subtitle){
+    font-size:var(--ceremony-caption);font-weight:400;line-height:1.45;animation:release-scene-text .4s calc(var(--release-done) + .43s) both;
+}
+.release-ceremony :is(.thumb-succession-continue,.index-proxy-art button,.oa-continue,.ma-continue,.ra-continue,.za-continue,.sha-continue,.cqa-continue,.lia-continue){
+    min-width:132px;min-height:40px;animation:release-scene-text .3s calc(var(--release-done) + .70s) both;
+}
+.release-ceremony-skip{position:absolute;z-index:2;right:clamp(10px,2.6vw,30px);top:clamp(10px,2.6vw,30px);padding:6px 10px;background:transparent;border:1px solid #ffffff35;color:#ddd;font-size:.79rem;}
+.release-ceremony-skip[hidden]{display:none!important;}
+.release-ceremony-finished .release-ceremony-atmosphere{display:none;}
+@keyframes release-scene-ambient {0%{opacity:0}100%{opacity:.45}}
+@keyframes release-scene-lines {to{stroke-dashoffset:0}}
+@keyframes release-scene-fragment {0%,100%{opacity:0}35%{opacity:.6}}
+@keyframes release-scene-text {from{visibility:hidden;opacity:0}to{visibility:visible;opacity:1}}
+@media(max-height:460px){.release-ceremony :is(.oracle-ascension-art,.thumb-succession-art,.index-proxy-art){justify-content:flex-start;padding-top:40px;}}
+@media(prefers-reduced-motion:reduce){
+    .release-ceremony-atmosphere,.release-ceremony-skip{display:none!important;}
+    .release-ceremony :is(.thumb-succession-kicker,.index-proxy-kicker,.oa-kicker,.ma-kicker,.ra-kicker,.za-kicker,.sha-kicker,.cqa-kicker,.lia-kicker,.thumb-succession-title,.index-proxy-art h2,.oa-title,.ma-title,.ra-title,.za-title,.sha-title,.cqa-title,.lia-title,.thumb-succession-sub,.index-proxy-art p,.oa-quote,.oa-name,.ma-subtitle,.ra-subtitle,.za-subtitle,.sha-subtitle,.cqa-subtitle,.lia-subtitle,.thumb-succession-continue,.index-proxy-art button,.oa-continue,.ma-continue,.ra-continue,.za-continue,.sha-continue,.cqa-continue,.lia-continue){animation:none!important;visibility:visible;opacity:1;transform:none;filter:none;}
+}
+
+/* Existing skill windup — non-interactive and scoped to the actor. */
+.release-windup{position:absolute;z-index:9;bottom:6%;left:50%;transform:translateX(-50%);white-space:nowrap;pointer-events:none;background:#151920e8;border:1px solid currentColor;border-radius:4px;padding:3px 8px;font-size:.72rem;overflow:hidden;}
+.release-windup::after{content:"";position:absolute;left:0;bottom:0;height:2px;width:100%;background:currentColor;transform-origin:left;animation:release-windup-fill var(--windup-time,1s) linear both;}
+@keyframes release-windup-fill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@media(prefers-reduced-motion:reduce){.release-windup::after{animation:none;}}

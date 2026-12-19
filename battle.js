@@ -98,60 +98,68 @@ function resist(b, u, k) {
     return (u === b.q||b.liuGroup?.enemies.includes(u)) ? (enemies[b.id].res?.[k] ?? 1):u===b.p?(b.mods?.res?.[k] ?? 1):1
 }
 
-function fx(b, u, n, kind) {
-    if (view?.battle !== b) return;
+function fx(b,u,n,kind){
+    if(view?.battle!==b)return;
     if(b.liuGroup){liuGroupFlash(b,u);if(u!==b.p&&u.id!==b.liuGroup.focus)return;}
-    const side = u === b.p ? view.p: view.q;
-    const node = el('span', String(n), side.effects, 'damage-float ' + kind);
-    node.style.setProperty('--drift', `${Math.random()*44-22}px`);
-    node.addEventListener('animationend',() => node.remove(), {once: true});
-    side.actor.classList.remove('hit-flash');
-    void side.actor.offsetWidth;
-    side.actor.classList.add('hit-flash');
-    const spark = el('i', null, side.effects, 'impact ' + kind);
-    spark.addEventListener('animationend',() => spark.remove(), {once: true})
+    const side=u===b.p?view.p:view.q;
+    const message=typeof n==='string',miss=message&&/빗나감|회피/.test(n);
+    releaseVisualBudget(side.effects,'.damage-float,.impact',20);
+    const node=el('span',String(n),side.effects,'damage-float '+kind+(miss?' release-miss':''));
+    node.style.setProperty('--drift',`${Math.random()*24-12}px`);
+    node.addEventListener('animationend',()=>node.remove(),{once:true});setTimeout(()=>node.remove(),1400);
+    // Recoveries, status labels and evades must not flash as if they suffered damage.
+    if(message){
+        if(miss){side.actor.classList.remove('release-evade');void side.actor.offsetWidth;side.actor.classList.add('release-evade');}
+        return;
+    }
+    if(!(n>0))return;
+    side.actor.classList.remove('hit-flash');void side.actor.offsetWidth;side.actor.classList.add('hit-flash');
+    const spark=el('i',null,side.effects,'impact '+kind);
+    spark.addEventListener('animationend',()=>spark.remove(),{once:true});setTimeout(()=>spark.remove(),1000);
 }
 
 // Visual-only choreography. Never changes combat clocks or damage.
 const motionAnimations = new WeakMap();
 
-function motion(node, frames, options) {
-    if (!node?.animate) return;
-    motionAnimations.get(node)?.cancel();
-    const a = node.animate(frames, options);
-    motionAnimations.set(node, a);
-    return a;
+function motion(node, frames, options, priority=1) {
+    if(!node?.animate)return;
+    const prev=motionAnimations.get(node);
+    if(prev?.animation?.playState==='running'&&prev.priority>priority)return prev.animation;
+    prev?.animation?.cancel();
+    const animation=node.animate(frames,options);
+    motionAnimations.set(node,{animation,priority});
+    return animation;
 }
 
-function combatImpact(arena, attacker, target, type, critical = false, speed = 1, burst = false) {
+function combatImpact(arena, attacker, target, type, critical = false, speed = 1, burst = false, meta={}) {
     if (!arena || !attacker || !target || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const ar = attacker.getBoundingClientRect(), tr = target.getBoundingClientRect(), rr = arena.getBoundingClientRect();
     const dir = ar.left < tr.left ? 1: -1, distance = Math.abs((tr.left + tr.width / 2) - (ar.left + ar.width / 2));
-    const reach = Math.max(0, distance - Math.min(ar.width, tr.width) * .58), push = Math.min(28, rr.width * .065) * (critical ? 1.4: 1), duration = (burst ? 205: 440) / Math.sqrt(speed);
+    const ranged=!!meta.ranged||rangedWeaponIds.has(meta.weapon), reach = Math.max(0, distance - Math.min(ar.width,tr.width)*.45), push = Math.min(28, rr.width * .065) * (critical ? 1.4: 1), duration = (burst ? 205: 440) / Math.sqrt(speed);
     const x = dir * reach, y = dir * push;
-    const dragging = !!attacker.querySelector('.player-drag-pose');
-    if (dragging) motion(
-        attacker,
-        [
-            {translate: '0px 0px', offset: 0},
-            {translate: `${x*.45}px 0px`, offset: .22},
-            {translate: `${x}px 0px`, offset: .46},
-            {translate: `${x*.75}px 0px`, offset: .65},
-            {translate: '0px 0px', offset: 1}
-        ],
-        {duration: duration * 1.15, easing: 'ease-in-out'}
-    );
-    else motion(
-        attacker,
-        [
-            {translate: '0px 0px', offset: 0},
-            {translate: `${x}px -4px`, offset: .18},
-            {translate: `${x}px -4px`, offset: .30},
-            {translate: `${x*.65}px 0px`, offset: .56},
-            {translate: '0px 0px', offset: 1}
-        ],
-        {duration, easing: 'ease-out'}
-    );
+    const dragging=!!attacker.querySelector('.player-drag-pose');
+    if(!meta.skill){
+        let frames;
+        if(ranged)frames=[{translate:'0px 0px'},{translate:(-dir*8)+'px -2px',offset:.16},{translate:'0px 0px'}];
+        else if(dragging)frames=[{translate:'0px 0px',rotate:'0deg'},{translate:`${-dir*5}px 2px`,rotate:`${-dir*7}deg`,offset:.18},{translate:`${x*.84}px -3px`,rotate:`${dir*7}deg`,offset:.44},{translate:`${x*.68}px 0px`,offset:.61},{translate:'0px 0px',rotate:'0deg'}];
+        else if(type==='관통')frames=[{translate:'0px 0px'},{translate:`${x}px -3px`,offset:.24},{translate:`${x*.9}px -3px`,offset:.4},{translate:'0px 0px'}];
+        else if(type==='참격')frames=[{translate:'0px 0px',rotate:'0deg'},{translate:`${-dir*5}px 0px`,rotate:`${-dir*9}deg`,offset:.12},{translate:`${x}px -4px`,rotate:`${dir*8}deg`,offset:.31},{translate:`${x*.55}px 0px`,rotate:`${dir*2}deg`,offset:.55},{translate:'0px 0px',rotate:'0deg'}];
+        else frames=[{translate:'0px 0px',scale:'1'},{translate:`${x*.2}px -6px`,scale:'1.035',offset:.2},{translate:`${x*.87}px 0px`,offset:.4},{translate:'0px 0px',scale:'1'}];
+        motion(attacker,frames,{duration:duration*(dragging?1.1:.95),easing:'ease-out'});
+    }
+    if(ranged){
+        // Tracer and muzzle flash remain in arena coordinates, not at the target's body.
+        const line=el('div',null,arena,'release-shot-trail');
+        const sw=attacker.querySelector?.('[data-weapon="'+meta.weapon+'"],[data-enemy-weapon="gun"]');
+        const sr=sw?.getBoundingClientRect?.()||ar;
+        const ax=dir===1?sr.right:sr.left,ay=sr.top+sr.height*.35;
+        const tx=tr.left+tr.width/2,ty=tr.top+tr.height*.47;
+        const length=Math.hypot(tx-ax,ty-ay),angle=Math.atan2(ty-ay,tx-ax)*180/Math.PI;
+        if(Number.isFinite(length)&&length>0){
+            line.style.left=(ax-rr.left)+'px';line.style.top=(ay-rr.top)+'px';line.style.width=length+'px';line.style.rotate=angle+'deg';
+        }else line.remove();
+        setTimeout(()=>line.remove(),260);
+    }
     motion(
         target,
         [
@@ -163,12 +171,13 @@ function combatImpact(arena, attacker, target, type, critical = false, speed = 1
         ],
         {duration, easing: 'ease-out'}
     );
-    const kind = type === '참격' ? 'cut': type === '관통' ? 'stab': 'smash';
+    const kind = ranged?'stab':type === '참격' ? 'cut': type === '관통' ? 'stab': 'smash';
+    releaseVisualBudget(arena,'.cinematic-hit',12);
     const hit = el('div', null, arena, 'cinematic-hit distinct-hit ' + kind + (critical ? ' heavy': ''));
     hit.style.left = `${tr.left+tr.width*.5-rr.left}px`;
     hit.style.top = `${tr.top+tr.height*.48-rr.top}px`;
     hit.style.setProperty('--direction', dir);
-    hit.style.setProperty('--delay', `${duration*.18}ms`);
+    hit.style.setProperty('--delay', `${meta.skill||ranged?0:duration*.18}ms`);
     hit.style.setProperty('--fx-time', `${(burst?240:420)/Math.sqrt(speed)}ms`);
     const shapes = {
         cut: '<path class="edge" d="M18 106 Q38 25 145 17 Q73 45 36 119Z"/><path class="core" d="M18 106 Q49 35 145 17"/><path class="trail" d="M10 96 Q45 15 132 12"/>',
@@ -182,7 +191,7 @@ function combatImpact(arena, attacker, target, type, critical = false, speed = 1
         spark.style.setProperty('--length', `${kind==='stab'?38:18+Math.random()*24}px`);
     }
     setTimeout(() => hit.remove(), duration + 650);
-    const shake = kind === 'smash' ? 6: kind === 'stab' ? 2: 3;
+    const shake = meta.skill?1:kind === 'smash' ? 4: kind === 'stab' ? 1.5: 2;
     motion(
         arena,
         [
@@ -195,10 +204,10 @@ function combatImpact(arena, attacker, target, type, critical = false, speed = 1
     );
 }
 
-function battleImpact(b, u, v, type, critical = false, burst = false) {
+function battleImpact(b, u, v, type, critical = false, burst = false, meta={}) {
     if (view?.battle !== b) return;
     if(b.liuGroup){liuGroupStrikeFlash(b,u);if((u!==b.p&&u.id!==b.liuGroup.focus)||(v!==b.p&&v.id!==b.liuGroup.focus))return;}
-    combatImpact(view.p.actor.closest('.arena'),(u === b.p ? view.p: view.q).actor,(v === b.p ? view.p: view.q).actor, type, critical, b.speed, burst);
+    combatImpact(view.p.actor.closest('.arena'),(u === b.p ? view.p: view.q).actor,(v === b.p ? view.p: view.q).actor, type, critical, b.speed, burst,{...meta,ranged:u===b.q?enemyUsesRanged(b.id,b.liuGroup?b.liuGroup.enemies.indexOf(u):0):rangedWeaponIds.has(meta.weapon)});
 }
 
 function previewBattleImpact() {
@@ -270,12 +279,13 @@ function consume(u, k) {
 }
 
 // 피격 시 파열·침잠 소비. 스킬은 triggerKeywords:true인 경우에만 사용.
-function triggerHitKeywords(b,v) {
-    if(v.k.파열) {
+function triggerHitKeywords(b,v,only=null) {
+    const enabled=k=>!Array.isArray(only)||only.includes(k);
+    if(enabled('파열')&&v.k.파열) {
         const d=hurt(b,v,v.k.파열.power*resist(b,v,'파열'),'rupture');
         consume(v,'파열');skillStatusEvent(b,v,'파열',d);
     }
-    if(v.k.침잠) {
+    if(v.hp&&enabled('침잠')&&v.k.침잠) {
         const n=Math.round(v.k.침잠.power*resist(b,v,'침잠'));
         v.sp=Math.max(0,v.sp-n);consume(v,'침잠');skillStatusEvent(b,v,'침잠',n);
     }
@@ -289,7 +299,7 @@ function attack(b, u, v, weaponId, form, sourceKey) {
         keywordRules: form.keywordRules ?? (form.kw ? keywordRules({kw:form.kw}) : []),
         atk: gear[weaponId].atk * form.mult
     }: gear[weaponId || b.weapons[0]];
-    const event={source:form?.skill?'skill':'basic',weapon:player?(weaponId||b.weapons[0]):b.id,damageType:player?w.type:'타격'};
+    const event={source:form?.skill?'skill':'basic',weapon:player?(weaponId||b.weapons[0]):b.id,damageType:player?w.type:(['참격','관통','타격'].includes(e.type)?e.type:'타격')};
     const miss=(evaded=false)=>{skillAttemptEvents(b,u,v,event,false,0,false,false,evaded);return false;};
     if (!form?.subhit) u.attacks++;
     emitSkillEvent(b,u,'beforeAttack',event);
@@ -330,7 +340,7 @@ function attack(b, u, v, weaponId, form, sourceKey) {
     if (crit && u.k.호흡) consume(u, '호흡');
     const oldShield=v.shield||0;
     const d = hurt(b, v, n * resist(b, v, type) * (.85 + Math.random() * .3), crit ? 'critical': type === '참격' ? 'slash': type === '관통' ? 'pierce': 'physical');
-    battleImpact(b, u, v, type, crit, !!form && (!!b.caduceus?.burst || !!form.burst));
+    battleImpact(b,u,v,type,crit,!!form&&(!!b.caduceus?.burst||!!form.burst),{weapon:player?(weaponId||b.weapons[0]):b.id});
     blog(b, `${player?'해결사':b.liuGroup?u.name:e.name} · ${crit?'치명타 ':''}${d} 피해`);
     if (b.done) return true;
     if (!form?.subhit) triggerHitKeywords(b,v);
@@ -497,10 +507,10 @@ function closeBattle() {
     render()
 }
 
-function fighter(parent, enemy, id) {
+function fighter(parent, enemy, id,variant=0,leader=false) {
     const wrap = el('div', null, parent, 'combatant ' + (enemy ? 'enemy': 'player'));
     const actor = el('div', null, wrap, 'actor');
-    actor.innerHTML = enemy ? enemySprite(id || 'thug'): currentPlayerSprite();
+    actor.innerHTML = enemy ? enemySprite(id||'thug',variant,leader):currentPlayerSprite();
     const effects = el('div', null, wrap, 'effects');
     return {actor, effects}
 }
@@ -596,6 +606,8 @@ function updateBattle(b) {
         });
         const status = [...Object.entries(u.k).map(([k,x])=>k==='충전'?`충전 ${x.power}/${keywordPowerCap}`:`${k} ${x.power}/${x.count}`),...activeSkillBuffs(b,u).map(a=>`${a.name}${a.stacks>1?' ×'+a.stacks:''} ${(a.until-b.time).toFixed(1)}초`),...(u.skillEvadeUntil>b.time&&u.skillEvade?['회피 '+u.skillEvade+'회']:[])].join(' · ')||'상태 이상 없음';
         if (v.kw.textContent !== status) v.kw.textContent = status;
+        v.actor.classList.toggle('release-stunned',u.stun>0);
+        v.actor.classList.toggle('release-shielded',(u.shield||0)>0);
         v.actor.classList.toggle('burning', !!u.k.화상);
         v.actor.classList.toggle('fallen', u.hp <= 0)
     }
@@ -659,11 +671,11 @@ function renderBattle() {
     const arena = el('div', null, panel, 'arena realtime-arena');
     const escortActor = b.escort ? el('div',null,arena,'escort-client'):null;
     if(escortActor){
-        escortActor.innerHTML = playerSprite(null,0,false);
+        escortActor.innerHTML=playerSprite('civilian',0,false,'point',null,6,spriteSeed(b.escort.name)%4).replace('viewBox="-66 -25 252 185"','viewBox="0 0 120 150"');
         el('small',b.escort.name,escortActor);
     }
     Object.assign(p, fighter(arena, false));
-    Object.assign(q, fighter(arena, true, b.id));
+    Object.assign(q,fighter(arena,true,b.id,b.liuGroup?b.liuGroup.enemies.indexOf(b.q):0,!!b.q.leader));
     const log = el('div', null, panel, 'battle-log');
     for (const t of b.logs.slice(-60)) el('div', t, log);
     const c = el('div', null, panel, 'battle-controls');
