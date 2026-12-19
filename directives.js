@@ -316,7 +316,7 @@ put({
 function indexProxyScene() {
     if (document.querySelector('.index-proxy-scene')) return;
     const d = document.createElement('dialog');
-    d.className = 'index-proxy-scene';
+    d.className = 'index-proxy-scene ceremony-rework cr-index';
     d.setAttribute('aria-label', '대행자');
     const art = el('div', null, d, 'index-proxy-art');
     const logo = el('div', null, art, 'index-proxy-logo');
@@ -326,9 +326,13 @@ function indexProxyScene() {
 <g fill="#e1f6ff" filter="url(#ixGlow80)"><path d="M84 98 C48 119 37 154 46 190 C55 229 85 245 120 245 C157 245 187 223 195 187 C203 152 188 116 154 98 C183 120 195 154 186 184 C176 218 151 238 120 238 C88 238 61 219 51 185 C42 153 55 121 84 98Z"/><path d="M83 99 C56 119 47 149 55 178 C65 207 90 225 120 225 C151 225 177 205 185 176 C193 147 180 116 154 99 C178 120 187 148 179 175 C170 202 147 220 120 220 C92 220 70 201 60 176 C50 149 59 121 83 99Z"/></g></g>
 <g class="index-flower" fill="#63baff" filter="url(#ixGlow80)"><path d="M119 40 C109 51 103 57 111 64 L120 72 C132 65 132 54 119 40Z"/><path d="M110 70 C101 58 93 60 81 65 C86 78 97 86 111 79 L101 73Z"/><path d="M126 70 C137 57 148 61 157 69 C148 82 137 87 125 78 L137 73Z"/><path d="M109 82 C96 84 94 94 95 111 L106 110 C113 99 114 89 109 82Z"/><path d="M127 82 C141 85 144 96 141 110 L131 107 C126 97 124 89 127 82Z"/></g>
 <g class="index-hand" fill="none" stroke="#e1f5ff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" filter="url(#ixGlow80)">
-<path d="M104 151 C108 130 110 105 112 83 L113 66 C126 79 129 100 125 121 L121 145 L133 142 Q138 142 140 147 L145 142 Q150 140 148 146 L143 155 L146 167 L147 179 L137 196 Q133 201 131 194 L132 184 L137 179 L127 173 L116 178 Q128 188 130 201 L128 214 Q117 217 106 213 C97 199 92 184 92 172 L96 160 Q98 154 104 151Z"/>
-<path d="M113 78 C124 92 124 111 120 134 M112 89 C113 110 110 132 107 149 M104 151 Q120 145 133 142 M98 160 Q117 151 134 151 L144 164 M94 169 Q114 159 132 159 L146 178 M140 147 L143 155" fill="none"/>
-</g></svg>`;
+<path pathLength="1" d="M104 151 C108 130 110 105 112 83 L113 66 C126 79 129 100 125 121 L121 145 L133 142 Q138 142 140 147 L145 142 Q150 140 148 146 L143 155 L146 167 L147 179 L137 196 Q133 201 131 194 L132 184 L137 179 L127 173 L116 178 Q128 188 130 201 L128 214 Q117 217 106 213 C97 199 92 184 92 172 L96 160 Q98 154 104 151Z"/>
+<path pathLength="1" d="M113 78 C124 92 124 111 120 134 M112 89 C113 110 110 132 107 149 M104 151 Q120 145 133 142 M98 160 Q117 151 134 151 L144 164 M94 169 Q114 159 132 159 L146 178 M140 147 L143 155" fill="none"/>
+</g>
+<g class="ceremony-fx cr-index-orbit" fill="none" stroke="#83caff" stroke-width="1.25"><circle cx="120" cy="149" r="100" pathLength="1"/><circle cx="120" cy="149" r="110" stroke-dasharray="1 15" opacity=".6"/></g>
+<path class="ceremony-fx cr-index-thread" d="M119 39C119 83 116 103 112 150L106 210" pathLength="1" stroke="#e6faff" stroke-width="2" stroke-linecap="round" fill="none"/>
+<g class="ceremony-fx cr-index-bloom" fill="none" stroke="#b7eaff" stroke-width="1.7"><path d="M119 30V12M93 50L79 38M145 50L160 38M84 78H65M156 78H175"/><circle cx="119" cy="76" r="45" opacity=".5"/></g>
+</svg>`;
     el('div', 'THE INDEX', art, 'index-proxy-kicker');
     el('h2', '대행자', art);
     el('p', '지령이 가르키는 곳', art);

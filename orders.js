@@ -369,7 +369,7 @@ put({
 function thumbSuccessionScene() {
     if (document.querySelector('.thumb-succession-scene')) return;
     const d = document.createElement('dialog');
-    d.className = 'thumb-succession-scene';
+    d.className = 'thumb-succession-scene ceremony-rework cr-thumb';
     d.setAttribute('aria-label', '언더보스 승계');
     const art = el('div', null, d, 'thumb-succession-art');
     const emblem = el('div', null, art, 'thumb-assembly');
@@ -384,6 +384,12 @@ function thumbSuccessionScene() {
  <g class="thumb-piece thumb-grip thumb-grip-3"><path d="M117 103 L132 92 L140 154 L126 166 Z" fill="url(#thumbGold75)" stroke="#17130e" stroke-width="2.5"/></g>
  <g class="thumb-piece thumb-grip thumb-grip-4"><path d="M106 113 L117 103 L126 166 L101 183 L76 169 L98 146 Z" fill="url(#thumbGold75)" stroke="#17130e" stroke-width="3"/></g>
  <g class="thumb-piece thumb-grip thumb-grip-5 thumb-final-grip"><path d="M56 65 L108 38 L153 49 L59 112 L60 91 Z" fill="url(#thumbGold75)"/><path d="M59 112 L60 91 L56 65 L108 38 L153 49" fill="none" stroke="#17130e" stroke-width="3" stroke-linejoin="round"/></g>
+ <path class="ceremony-fx cr-thumb-rim" d="M101 22 L161 41 L157 142 L130 168 L101 188 L70 171 L40 140 L40 42 Z" fill="none" stroke="#fff0b0" stroke-width="3" stroke-linejoin="round" pathLength="1"/>
+ <path class="ceremony-fx cr-thumb-slash" d="M28 145L172 43" fill="none" stroke="#f8dda2" stroke-width="3" stroke-linecap="round" pathLength="1"/>
+ <g class="ceremony-fx cr-thumb-sparks" fill="none" stroke="#edc878" stroke-width="1.9" stroke-linecap="round">
+   <path d="M52 110L32 97M61 119L37 122M153 62L173 44M156 73L181 69M113 150L120 167M95 148L82 167"/>
+   <path d="M32 97L28 93M37 122L31 122M173 44L177 40M181 69L185 69" stroke-width="3"/>
+ </g>
  </svg>`;
     el('div', 'THE THUMB', art, 'thumb-succession-kicker');
     el('h2', '언더보스', art, 'thumb-succession-title');

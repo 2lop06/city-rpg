@@ -1,4 +1,4 @@
-# CITY-RPG v1.47.12 제작자 안내서
+# CITY-RPG v1.47.13 제작자 안내서
 
 이 버전은 직접 콘텐츠를 만들기 쉽게 정리한 v1.47.2를 기반으로 **키워드 및 스킬 시스템을 개편한 버전**이다.
 새 콘텐츠 예제는 주석 상태라서 기본 게임에 추가되지 않는다.
@@ -536,3 +536,10 @@ associations.js의 `associationSalaryRates`에서 과별 분기 급여와 `assoc
 - `associations.js`의 `associationSectionEntryScene`에 협회별 장면 함수를 등록한다. 승진/스카웃의 실제 발령 시에만 호출되며, 기존 1과 소속 상태를 불러오거나 부장으로 바뀔 때는 호출되지 않는다.
 - `zwei.js`의 `zweiAscensionEmblem()`, `zweiAscensionScene()`이 SVG와 대화상자 작성 예시다. 장면 함수는 미리보기에서도 쓰므로 게임 상태 변경을 넣지 않는다.
 - `style.css` 끝부분의 --ceremony-eyebrow, --ceremony-rank, --ceremony-caption 변수로 모든 승진 연출의 세 텍스트 크기를 함께 설정한다.
+
+
+## v1.47.13 — 기존 승진·계승 연출 리워크
+- `orders.js` 엄지 언더보스, `directives.js` 검지 대행자, `oracle.js` 신탁대행자 3종, `revenge.js` 중지 큰형님/누님, `ring.js` 약지 마에스트로 등 7개 연출을 리워크했다. 츠바이 1과 연출은 v1.47.12 그대로다.
+- 각 장면은 기존 SVG 원형을 유지한다. 새 효과 레이어는 class="ceremony-fx"를 사용하며 마지막 프레임에서 숨긴다. 애니메이션은 style.css 하단의 v1.47.13 블록에서 관리한다.
+- 공통 `--cr-done`은 로고가 완성되는 순간을 지정한다. 각 장면별 값을 바꾸면 영문 소속명·직급·문구·계속 버튼의 등장 시점도 함께 이동한다. CSS의 prefers-reduced-motion 분기는 모든 움직임을 제거하여 즉시 완성 화면을 표시한다.
+- 연출 미리보기는 개발자 모드의 기존 연출 탭에서 실행한다. 시험 재생은 실제 승진·공적·소지품·시간을 변경하지 않는다.

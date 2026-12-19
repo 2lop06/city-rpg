@@ -679,10 +679,10 @@ function pilgrimageBook(trigger) {
 function middleAscensionScene() {
     if (document.querySelector('.middle-ascension')) return;
     const d = document.createElement('dialog');
-    d.className = 'oracle-ascension middle-ascension';
+    d.className = 'oracle-ascension middle-ascension ceremony-rework cr-middle';
     d.setAttribute('aria-label', rankTitle('middle', 3) + ' 승진 연출');
     const art = el('div', null, d, 'oracle-ascension-art'), logo = el('div', null, art, 'middle-ascension-logo');
-    const chain = (points, dx, dy, delay) => `<g class="ma-chain" style="--dx:${dx}px;--dy:${dy}px;--delay:${delay}s">${points.map(([x,y,a,w=15])=>`<g transform="translate(${x} ${y}) rotate(${a})"><rect x="${-w/2}" y="-4.7" width="${w}" height="9.4" rx="3.8" fill="#29123e" stroke="#110b19" stroke-width="2.8"/><rect x="${-w/2+1.4}" y="-3.3" width="${w-2.8}" height="6.6" rx="2.5" fill="none" stroke="#7837ad" stroke-width="3.5"/><path d="M${-w/2+2} -3L${w/2-3} -3" stroke="#b063d2" stroke-width="1" opacity=".85"/></g>`).join('')}</g>`;
+    const chain = (points, dx, dy, delay) => `<g class="ma-chain" style="--dx:${dx}px;--dy:${dy}px;--delay:${delay + .55}s">${points.map(([x,y,a,w=15],i)=>`<g class="ma-link" style="--link:${i}" transform="translate(${x} ${y}) rotate(${a})"><rect x="${-w/2}" y="-4.7" width="${w}" height="9.4" rx="3.8" fill="#29123e" stroke="#110b19" stroke-width="2.8"/><rect x="${-w/2+1.4}" y="-3.3" width="${w-2.8}" height="6.6" rx="2.5" fill="none" stroke="#7837ad" stroke-width="3.5"/><path d="M${-w/2+2} -3L${w/2-3} -3" stroke="#b063d2" stroke-width="1" opacity=".85"/></g>`).join('')}</g>`;
     logo.innerHTML = `<svg viewBox="42 8 116 184" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
  <g class="ma-book" stroke="#100d16" stroke-width="2.4" stroke-linejoin="round">
  <path d="M62 151L77 139 131 141 147 154 149 162 145 175 149 185 136 181 78 182 60 174Z" fill="#251533"/>
@@ -715,7 +715,8 @@ function middleAscensionScene() {
  ${chain([[139,135,-54,16],[132,144,-39,16],[123,149,-14,15]],155,120,2.05)}
  ${chain([[69,149,48,14],[65,159,65,13],[75,169,20,13]],-155,120,2.12)}
  ${chain([[77,151,25,15],[84,160,40,15],[96,166,8,16],[110,166,-12,16],[124,161,-28,16],[137,151,-45,15]],0,150,2.2)}
- <g class="ma-seal" transform="rotate(-9 104 151)" stroke="#130f1b" stroke-linejoin="round"><ellipse cx="104" cy="151" rx="21" ry="14" fill="#2a173b" stroke-width="2.5"/><ellipse cx="104" cy="151" rx="18.5" ry="11.5" fill="#dedac6" stroke-width="1.8"/><ellipse cx="104" cy="151" rx="15.2" ry="9" fill="#d2cfbc" stroke-width="1"/><path d="M110 142L103 149 106 146M92 158L111 151 99 156M92 152L114 154" fill="none" stroke-width=".9"/></g></svg>`;
+ <g class="ma-seal" transform="rotate(-9 104 151)" stroke="#130f1b" stroke-linejoin="round"><ellipse cx="104" cy="151" rx="21" ry="14" fill="#2a173b" stroke-width="2.5"/><ellipse cx="104" cy="151" rx="18.5" ry="11.5" fill="#dedac6" stroke-width="1.8"/><ellipse cx="104" cy="151" rx="15.2" ry="9" fill="#d2cfbc" stroke-width="1"/><path d="M110 142L103 149 106 146M92 158L111 151 99 156M92 152L114 154" fill="none" stroke-width=".9"/></g><g class="ceremony-fx cr-ma-book-dust" fill="none" stroke="#ac73d0" stroke-width="1.6" stroke-linecap="round"><path d="M62 177L43 180M67 180L54 190M147 179L165 185M144 180L152 194"/><path d="M51 175H46M161 179H167" stroke-width="2.4"/></g>
+ <g class="ceremony-fx cr-ma-lock-flash" fill="none" stroke="#d4a2ff" stroke-width="1.6" stroke-linecap="round"><path d="M69 78L46 68M136 83L157 67M138 144L163 151M73 158L48 172M103 153L95 168"/><ellipse cx="104" cy="151" rx="25" ry="18"/></g></svg>`;
     el('div', 'THE MIDDLE', art, 'ma-kicker');
     el('h2', rankTitle('middle', 3), art, 'ma-title');
     el('div', '이어지는 원한', art, 'ma-subtitle');
