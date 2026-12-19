@@ -67,7 +67,9 @@ function enemySprite(id) {
         let style = enemyStyles[boss] || enemyStyles[id];
         if (id === 'echo') art = enemyArt.memory;
         if (id === 'oracleDummy') art = '<path d="M55 45H65V138H55Z" fill="#7b6550"/><path d="M29 48H91L83 100H37Z" fill="#8b7760"/><circle cx="60" cy="29" r="17" fill="#a18b70"/><path d="M20 138H100" stroke="#7b6550" stroke-width="7"/>';
-        if (/^fixerEnemy[0-5]$/.test(id)) style = fixerEnemyStyles[Number(id.slice(-1))];
+        if (/^fixer(?:Duel|Assassination|Ruin)?Enemy[0-5]$/.test(id)) style = fixerEnemyStyles[Number(id.slice(-1))];
+        if (id.startsWith('fixerDuelEnemy')) style = ['#505e6b', 'sword', 'hair'];
+        if (id.startsWith('fixerRuinEnemy')) style = ['#56544d', 'great', 'mask'];
         if (id.startsWith('bearer_')) style = ['#514654', 'great', 'hair'];
         if (id.startsWith('revenge_')) style = fixerEnemyStyles[Array.from(id).reduce((a, c) => a + c.charCodeAt(0), 0) % 5];
         art = art || enemyHuman(...(style || ['#78635b', 'sword', 'hair']));

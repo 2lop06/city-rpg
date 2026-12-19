@@ -66,7 +66,7 @@ const inactiveRecruitment = ['workshop', 'company'];
 
 function joinReason(id) {
     const a = affiliations[id];
-    return inactiveRecruitment.includes(id) ? '현재 신규 채용을 진행하지 않습니다.': id === 'pinky' ? '소지는 일반 가입이 불가능합니다.': id === 'index' && directiveState().expelled ? '검지에서 제적되어 재가입할 수 없습니다.': directiveState().hunt ? '추적 사건을 먼저 해결해야 합니다.': !a ? '알 수 없는 소속': membership() ? '현재 소속에서 먼저 탈퇴해야 합니다.': !zoneAffiliationAllowed(id) ? '해당 소속의 활동 지역에서 문의하세요.': '';
+    return a?.scoutOnly ? '협회의 스카웃을 통해서만 가입할 수 있습니다.': fixerState().active ? '진행 중인 의뢰를 먼저 마치세요.': inactiveRecruitment.includes(id) ? '현재 신규 채용을 진행하지 않습니다.': id === 'pinky' ? '소지는 일반 가입이 불가능합니다.': id === 'index' && directiveState().expelled ? '검지에서 제적되어 재가입할 수 없습니다.': directiveState().hunt ? '추적 사건을 먼저 해결해야 합니다.': !a ? '알 수 없는 소속': membership() ? '현재 소속에서 먼저 탈퇴해야 합니다.': !zoneAffiliationAllowed(id) ? '해당 소속의 활동 지역에서 문의하세요.': '';
 }
 
 function joinAffiliation(id) {
@@ -106,7 +106,8 @@ function joinAffiliation(id) {
 function leaveAffiliation() {
     const a = s.life.social;
     if (!membership()) return;
-    if (a.member === 'office' && management().jobs.length) return;
+    if (a.member === 'office' && (management().jobs.length || fixerState().active)) return;
+    if (associationActive() && fixerState().active) return;
     if (a.member === 'ring') {
         ringState().work = null;
         ringState().review = null;
@@ -165,7 +166,7 @@ function promotionCost() {
 // 현재 소속의 공적과 각 전용 조건으로 진급 제안 가능 여부 확인.
 function promotionReady() {
     const a = s.life.social, m = membership();
-    if (a.member === 'office' || a.member === 'index') return false;
+    if (associationActive() || a.member === 'office' || a.member === 'index') return false;
     if (a.member === 'thumb' && a.rank >= 1) return false;
     if (a.member === 'middle' && a.rank >= 2) return false;
     if (a.member === 'ring') return zoneAffiliationAllowed('ring') && ringReady();
@@ -180,13 +181,22 @@ function affiliationHud(parent) {
     const a = s.life.social, m = membership();
     const box = el('section', null, parent, 'hud-affiliation');
     const reason = thumbActive() && thumbState().pending ? '받은 명령을 마친 뒤 가능합니다.': !safe() || s.battle || s.life.reportQueue.length ? '현재 사건을 마친 뒤 가능합니다.': '';
+    if (associationActive()) {
+        el('strong', m.name, box);
+        el('small', fixerRankName() + ' · 소속 해결사', box);
+        actionButton('협회 탈퇴', () => {
+            start('leave_' + a.member);
+            page = 'story';
+        }, fixerState().active ? '진행 중인 의뢰를 먼저 마치세요.': reason, box);
+        return;
+    }
     if (a.member === 'office') {
         if (managementBoss()) el('small', '사장', box);
         el('strong',(managementBoss() ? managementName(): currentOffice().name) + ' (' + currentOffice().grade + '급)', box);
         actionButton('사무소 탈퇴',() => {
             start('leave_office');
             page = 'story'
-        }, management().jobs.length ? '운영 중인 의뢰를 먼저 마치세요.': reason, box);
+        }, management().jobs.length || fixerState().active ? '진행 중인 의뢰를 먼저 마치세요.': reason, box);
         return;
     }
     if (!m && hasLicense()) {
@@ -229,6 +239,7 @@ function affiliationHud(parent) {
 
 function affiliationPool() {
     const id = s.life.social.member;
+    if (associationActive()) return [];
     if (id) return zoneAffiliationAllowed(id) ? ['job_' + id, 'job_' + id, 'job2_' + id]: [];
     return Object.keys(affiliations).filter(x => !joinReason(x)).map(x => 'join_' + x);
 }

@@ -50,7 +50,7 @@ function officeEffect(f) {
 
 // 사무소의 전용 사건 발생 처리.
 function officeAdvance() {
-    if (!fixerActive() || s.life.social.member || management().staff.length || s.day - (s.life.officeScoutDay ?? -20) < 20 || Math.random() >= .04) return false;
+    if (!fixerActive() || fixerState().active || s.life.social.member || management().staff.length || s.day - (s.life.officeScoutDay ?? -20) < 20 || Math.random() >= .04) return false;
     const list = officeCatalog.filter(o => officeEligible(o) && o.grade <= s.grade);
     if (!list.length) return false;
     s.life.officeScoutDay = s.day;

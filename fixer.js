@@ -26,8 +26,14 @@ const fixerTypes = [
     ['보호', '의뢰인 호위', '의뢰인이 위험한 길을 지나야 한다.', '의뢰인과 약속 장소에서 만난다', '길목에서 습격자가 나타났다.'],
     ['조사', '실종 사건 조사', '연락이 끊긴 사람의 행방을 확인해야 한다.', '마지막 목격 장소를 조사한다', '흩어진 기록에서 단서를 찾아야 한다.'],
     ['회수', '분실 물품 회수', '의뢰인이 잃어버린 물품을 되찾아 달라고 한다.', '물품이 있는 장소를 찾아간다', '물품을 지키는 자가 앞을 막는다.'],
-    ['추적', '고립된 시민 구조', '위험 지역에 고립된 시민을 구해야 한다.', '고립된 시민의 위치를 확인한다', '탈출 경로를 확보해야 한다.']
+    ['추적', '고립된 시민 구조', '위험 지역에 고립된 시민을 구해야 한다.', '고립된 시민의 위치를 확인한다', '탈출 경로를 확보해야 한다.'],
+    ['대결', '대리 결투', '의뢰인은 자신의 이름을 걸고 성립한 결투에 대신 나설 해결사를 구한다.', '계약서와 결투 조건을 확인한다', '약속 장소에는 이미 상대가 기다리고 있다. 양측이 계약을 인정하고 서로의 눈을 바라본다.'],
+    ['암살', '비공개 의뢰', '정체를 밝히지 않은 의뢰인이 특정 대상의 제거를 요청했다. 계약은 공개되지 않는다.', '의뢰의 최종 조건을 확인한다', '계약에 적힌 대상과 마주했다. 이제 의뢰를 완수할지 물러날지 결정해야 한다.'],
+    ['유적', '지하 유적 탐사', '오래된 시설의 조사와 지정 유물의 회수를 의뢰받았다. 귀환까지 여러 차례의 탐사가 필요하다.', '유적 탐사를 시작한다', '유적의 깊은 곳에서 마지막 임무를 수행한다.']
 ];
+// 저장된 의뢰의 기존 0~4번은 그대로 유지한다.
+const FIXER_DUEL = 5, FIXER_ASSASSINATION = 6, FIXER_RUIN = 7;
+const fixerPublicTypes = [0, 1, 2, 3, 4, FIXER_DUEL, FIXER_RUIN];
 const fixerPlaces = ['폐창고', '낡은 주택가', '공방 거리', '지하 통로', '물류 구역', '버려진 건물', '시장 골목', '외곽 도로'];
 
 // 해결사 의뢰와 진급 상태 초기화·조회.
@@ -140,28 +146,88 @@ function fixerRange() {
     return s.grade >= 8 ? [0, 1, 2]: s.grade >= 6 ? [1, 2, 3]: s.grade >= 4 ? [2, 3, 4]: s.grade >= 2 ? [3, 4, 5]: [4, 5];
 }
 
-// 의뢰 목록 생성·갱신.
+// 유형에 따른 기본 보수. 유적은 진행 길이를 감안해 보수를 높인다.
+function fixerReward(d, type, random = Math.random()) {
+    const multiplier = type === FIXER_RUIN ? 2.5: type === FIXER_ASSASSINATION ? 1.4: 1;
+    return Math.round([1800, 5000, 12000, 30000, 100000, 250000][d] * multiplier * (.85 + random * .3) / 100) * 100;
+}
+
+function fixerContract(type, id, d) {
+    const range = fixerRange();
+    if (type === FIXER_RUIN) d = Math.max(4, d ?? (range.includes(5) && Math.random() < .2 ? 5: 4));
+    else d ??= range.length === 3 && Math.random() < .05 ? range[2]: range[Math.random() < .5 ? 0: 1];
+    return {
+        id, d, type,
+        place: type === FIXER_RUIN ? ['봉쇄된 지하 시설', '잊힌 지하 유적', '폐쇄된 옛 연구동'][Math.floor(Math.random() * 3)]: fixerPlaces[Math.floor(Math.random() * fixerPlaces.length)],
+        money: fixerReward(d, type), status: 'open'
+    };
+}
+
+// 의뢰 목록 생성·갱신. 암살은 절대 게시판에 생성하지 않는다.
 function fixerBoard() {
     const f = fixerState();
     if (!fixerActive()) return f.board;
-    if (f.quarter === s.life.quarter) return f.board;
-    f.quarter = s.life.quarter;
-    const range = fixerRange();
-    f.board = Array.from(
-        {length: 15},
-        (_, i) => {
-            const r = Math.random(), d = range.length === 3 && r < .05 ? range[2]: range[Math.random() < .5 ? 0: 1], type = Math.floor(Math.random() * fixerTypes.length), place = fixerPlaces[Math.floor(Math.random() * fixerPlaces.length)];
-            return {
-                id: `${f.quarter}-${i}`,
-                d,
-                type,
-                place,
-                money: Math.round([1800, 5000, 12000, 30000, 100000, 250000][d] * (.85 + Math.random() * .3) / 100) * 100,
-                status: 'open'
-            };
+    if (f.quarter === s.life.quarter) {
+        // 이전 버전에서 저장한 분기 게시판은 수락/완료 기록을 유지한다.
+        if (!f.boardVersion) {
+            for (const type of [FIXER_DUEL, FIXER_RUIN]) {
+                if (!f.board.some(a => a.type === type)) {
+                    const i = f.board.findIndex(a => a.status === 'open' && a.type < FIXER_DUEL);
+                    if (i >= 0) f.board[i] = fixerContract(type, f.board[i].id);
+                }
+            }
+            f.boardVersion = 1;
         }
-    );
+        return f.board;
+    }
+    f.quarter = s.life.quarter;
+    f.boardVersion = 1;
+    // 15건 중 유적 1건, 대결 1건을 보장하고 나머지는 일반 6종 혼합.
+    const types = [FIXER_RUIN, FIXER_DUEL, ...Array.from({length: 13}, () => Math.floor(Math.random() * 6))];
+    for (let i = types.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [types[i], types[j]] = [types[j], types[i]];
+    }
+    f.board = types.map((type, i) => fixerContract(type, `${f.quarter}-${i}`));
     return f.board;
+}
+
+// 비공개 의뢰: 별도의 제안 사건에서만 계약서를 받을 수 있다.
+// 제안 데이터는 저장되어 새로고침 후에도 같은 보수/위험도가 표시된다.
+function fixerPrivateEvents() {
+    const a = fixerState().privateOffer;
+    if (!a) return;
+    put({
+        id: 'fixer_private_offer',
+        title: '공개되지 않는 계약',
+        story: '길을 나서려던 당신 앞에 한 사람이 멈춰 섰다. 이름을 묻자 그는 계약에 필요한 것은 자신의 이름이 아니라 당신의 동의라고 답했다. 한 장의 서류에는 해결 대상과 보수만 적혀 있었다. 게시판에 올릴 수 없는 종류의 의뢰라는 설명이 덧붙었다.\n\n암살 의뢰 · ' + fixerDanger[a.d] + ' · 보수 ' + a.money.toLocaleString() + '안',
+        choices: [
+            {text: '비공개 의뢰를 수락한다', req: {privateContract: true}, fx: {fixerPrivate: 'accept'}, activity: 5, result: '계약이 성립했다. 다음 탐색부터 의뢰를 진행할 수 있다.'},
+            {text: '의뢰를 거절한다', fx: {fixerPrivate: 'decline'}, activity: 5, result: '상대는 서류를 거두었다. 이 이야기는 어디에도 계약으로 기록되지 않는다.'}
+        ]
+    });
+}
+
+function fixerPrivateAllowed() {
+    return fixerActive() && !fixerState().active && !managementBusy('self') && !s.zones.pending;
+}
+
+function fixerOpenPrivate(d) {
+    if (!fixerPrivateAllowed()) return false;
+    const f = fixerState();
+    f.privateSerial = (f.privateSerial || 0) + 1;
+    f.privateOffer = fixerContract(FIXER_ASSASSINATION, 'private-' + s.day + '-' + f.privateSerial, d);
+    f.privateDay = s.day;
+    fixerPrivateEvents();
+    start('fixer_private_offer');
+    return true;
+}
+
+function fixerPrivateAdvance() {
+    if (!fixerPrivateAllowed() || s.destination != null) return false;
+    const f = fixerState();
+    if (s.day - (f.privateDay ?? -10) < 10 || Math.random() >= .06) return false;
+    return fixerOpenPrivate();
 }
 
 // 해결사 의뢰 선택 결과 처리.
@@ -173,10 +239,16 @@ function fixerEffect(x) {
         journalAdd(s.grade + '급 해결사 승급');
         record(s.grade + '급 해결사 승급');
     }
+    if (x.fixerPrivate && f.privateOffer) {
+        if (x.fixerPrivate === 'accept' && fixerPrivateAllowed()) {
+            f.active = {...f.privateOffer, status: 'accepted', stage: 0, due: s.day + 1};
+        }
+        f.privateOffer = null;
+    }
     if (!x.fixerResult || !f.active) return;
     const a = f.active;
     if (x.fixerResult === 'stage') {
-        a.stage = 1;
+        a.stage = (a.stage || 0) + 1;
         a.due = s.day + 1;
         return;
     }
@@ -206,6 +278,12 @@ for (let d = 0; d < 6; d++) {
         hp: [25, 55, 100, 180, 320, 550][d],
         atk: [5, 10, 17, 26, 40, 60][d]
     };
+    enemies['fixerDuelEnemy' + d] = {...enemies['fixerEnemy' + d],
+        name: ['결투 신청자', '대리 결투인', '숙련된 결투인', '노련한 결투 해결사', '상급 결투 해결사', '최상급 결투 해결사'][d]};
+    enemies['fixerAssassinationEnemy' + d] = {...enemies['fixerEnemy' + d],
+        name: ['비공개 의뢰 대상', '무장한 의뢰 대상', '숙련된 의뢰 대상', '위험한 의뢰 대상', '도시 악몽급 의뢰 대상', '도시의 별급 의뢰 대상'][d]};
+    if (d >= 4) enemies['fixerRuinEnemy' + d] = {...enemies['fixerEnemy' + d],
+        name: d === 4 ? '유적의 침입자' : '유적 심부의 위협'};
 }
 
 // 해결사 진행 상황에 맞는 특별 사건 등장.
@@ -214,12 +292,13 @@ function fixerAdvance() {
     const a = fixerState().active;
     if (!a || s.day < a.due) return false;
     fixerEvents(a);
-    start(a.stage ? 'fixer_task_end': 'fixer_task_start');
+    start(a.type === FIXER_RUIN ? 'fixer_ruin_' + (a.stage || 0): a.stage ? 'fixer_task_end': 'fixer_task_start');
     return true;
 }
 
 // 의뢰에 맞는 세부 장면 생성.
 function fixerEvents(a) {
+    if (a.type === FIXER_RUIN) { fixerRuinEvents(a); return; }
     const t = fixerTypes[a.type];
     put({
         id: 'fixer_task_start',
@@ -237,11 +316,12 @@ function fixerEvents(a) {
     });
     const win = {fixerResult: 'win'}, fail = {fixerResult: 'fail'};
     const cs = [{
-        text: '위협을 직접 제압한다',
-        battle: 'fixerEnemy' + a.d,
+        text: a.type === FIXER_DUEL ? '결투에 응한다': a.type === FIXER_ASSASSINATION ? '계약을 이행한다': '위협을 직접 제압한다',
+        battle: (a.type === FIXER_DUEL ? 'fixerDuelEnemy': a.type === FIXER_ASSASSINATION ? 'fixerAssassinationEnemy': 'fixerEnemy') + a.d,
         fx: win,
         failFx: fail,
-        activity: 20
+        activity: 20,
+        ...(a.type === FIXER_DUEL ? {result: '결투의 판정이 끝났다. 의뢰인의 계약을 완수했다.'}: {})
     }];
     if (a.type === 2 || a.type === 4 || a.type === 3) cs.unshift({
         text: a.type === 2 ? '기록과 증언을 대조한다': a.type === 4 ? '안전한 탈출로를 찾는다': '경비의 빈틈을 이용한다',
@@ -289,7 +369,7 @@ function fixerHud(parent) {
         colorTitle() ? '특색 해결사 · 실적 ' + f.merit: s.grade === 1 ? '실적 ' + f.merit + ' / ' + colorMeritCost + ' · 특색 심사': `실적 ${f.merit} / ${fixerCost()}`,
         b
     );
-    if (f.active) el('small', '진행 중 · ' + fixerTypes[f.active.type][1], b);
+    if (f.active) el('small', '진행 중 · ' + fixerTypes[f.active.type][1] + (f.active.type === FIXER_RUIN ? ' · ' + fixerRuinStages[f.active.stage || 0][0]: ''), b);
     if (managementBoss()) {
         const op = el('button', managementPending() ? '운영 · 완료 ' + managementPending() + '건': '운영', b, managementPending() ? 'mg-notice': '');
         op.onclick = () => managementWindow(op);
@@ -329,7 +409,7 @@ function fixerQuest(trigger) {
         if (f.active && !f.active.managed) {
             const a = f.active, b = el('section', null, dialog, 'revenge-entry');
             el('strong', '진행 중 · ' + fixerTypes[a.type][1], b);
-            el('p', `${fixerDanger[a.d]} · ${a.place} · ${a.stage?'현장 임무':'현장 탐색'} 대기`, b);
+            el('p', `${fixerDanger[a.d]} · ${a.place} · ${a.type === FIXER_RUIN ? fixerRuinStages[a.stage || 0][0]: a.stage?'현장 임무':'현장 탐색'} 대기`, b);
             button(
                 '의뢰 포기',
                 () => {
@@ -346,6 +426,10 @@ function fixerQuest(trigger) {
                 !!reason()
             );
         }
+        const history = el('details', null, dialog, 'revenge-entry');
+        el('summary', '나의 의뢰 이력 · ' + associationHistory().reduce((a,b)=>a+b,0) + '건 완수', history);
+        el('p', associationHistory().map((n,i)=>fixerTypes[i][0] + ' ' + n + '건').join(' · '), history);
+        el('small', '직접 완수한 의뢰의 종류는 협회 스카웃에 영향을 줍니다.', history, 'muted');
         const filters = el('div', null, dialog, 'fixer-filters');
         for (const[label, values, current, change] of [
             ['의뢰 종류', fixerTypes.map(t => t[0]), typeFilter, v => typeFilter = v],
@@ -353,7 +437,7 @@ function fixerQuest(trigger) {
         ]) {
             const sel = el('select', null, filters);
             sel.setAttribute('aria-label', label);
-            for (const[i, t] of [[-1, label + ' 전체'], ...values.map((t, i) => [i, t])]) {
+            for (const[i, t] of [[-1, label + ' 전체'], ...values.map((t, i) => [i, t]).filter(([i]) => label !== '의뢰 종류' || fixerPublicTypes.includes(i))]) {
                 const o = el('option', t, sel);
                 o.value = i;
             }
@@ -364,7 +448,7 @@ function fixerQuest(trigger) {
                 refresh();
             };
         }
-        const filtered = board.filter(a => (typeFilter < 0 || a.type === typeFilter) && (dangerFilter < 0 || a.d === dangerFilter));
+        const filtered = board.filter(a => a.type !== FIXER_ASSASSINATION && (typeFilter < 0 || a.type === typeFilter) && (dangerFilter < 0 || a.d === dangerFilter));
         const pages = Math.max(1, Math.ceil(filtered.length / 5));
         fixerPage = clamp(fixerPage, 0, pages - 1);
         const nav = el('div', null, dialog, 'fixer-pages');
@@ -383,6 +467,7 @@ function fixerQuest(trigger) {
             el('small', fixerDanger[a.d] + ' · ' + t[0], b, 'fixer-danger');
             el('h3', a.place + ' · ' + t[1], b);
             el('p', t[2], b);
+            if (a.type === FIXER_RUIN) el('small', '장기 의뢰 · 도시 악몽 이상 · 여러 탐색에 걸쳐 진행', b, 'muted');
             el('p', `보수 ${a.money.toLocaleString()}안 · 예상 실적 +${fixerGain(a.d)}`, b);
             const why = a.status !== 'open' ? ({done: '완료', failed: '실패', accepted: '수락됨'}[a.status]): !managementBoss() && f.active ? '이미 진행 중인 의뢰가 있습니다.': reason();
             button(
@@ -408,4 +493,38 @@ function fixerQuest(trigger) {
     refresh();
     save();
     dialog.showModal();
+}
+
+// 장기 유적 의뢰: 본격적인 탐사 시스템 전까지 사용하는 6단계 기본 흐름.
+// 단계 하나를 끝낼 때마다 다음 탐색에서 이어지며 보상은 마지막 귀환 후 1회만 지급.
+const fixerRuinStages = [
+    ['탐사 준비', '의뢰인은 빛이 바랜 지도를 내밀었다. 지도에 남아 있는 것은 지하 시설의 대략적인 윤곽뿐이다. 그곳에서 돌아오지 못한 사람들의 기록은 서류의 여백에 작게 적혀 있었다. 의뢰인은 지정 유물을 찾아 돌아오는 것까지가 계약이라고 강조한다.', '탐사 계약의 조건을 확인하고 출발한다'],
+    ['유적 진입', '두꺼운 문 너머로 빛이 닿지 않는 통로가 이어진다. 한때 이곳을 사용했던 이들의 흔적이 마치 시간이 정지한 것처럼 남아 있다. 그러나 얼마 지나지 않아 당신을 향해 움직이는 위협을 발견한다.', '입구를 지키는 위협에 맞선다'],
+    ['내부 조사', '벽에는 오래전에 사라진 시설의 명칭이 희미하게 남아 있다. 어느 방향이 목적지로 이어지는지조차 분명하지 않다. 여기서 얻은 단서를 잘못 해석하면 같은 길을 다시 걷게 될 것이다.', '남아 있는 표식과 기록을 조사한다'],
+    ['심부 진입', '깊숙한 곳에 이르자 그동안 들리지 않던 소리가 울린다. 이제껏 걸어온 길보다 멀리 돌아가야 할지도 모른다. 그때 어둠 속에서 또 하나의 위협이 길을 막는다.', '심부의 위협에 맞선다'],
+    ['유물 확인', '파손된 보관 시설 한가운데에 계약서의 그림과 일치하는 물체가 놓여 있다. 당신은 이것이 지정 유물인지 확인한다. 그동안 걸어온 길을 생각하면 아직 임무가 끝난 것은 아니다.', '지정 유물을 확보한다'],
+    ['귀환 및 인계', '지하에서 벗어나자 도시의 소음이 낯설게 느껴졌다. 의뢰인은 한참 뒤에야 운반된 유물과 기록을 대조하고 계약서의 마지막 칸에 서명할 준비를 한다. 귀환한 당신에게는 이제 보수를 받을 권리가 생겼다.', '유물과 조사 기록을 의뢰인에게 인계한다']
+];
+
+function fixerRuinEvents(a) {
+    for (const [i, [title, story, text]] of fixerRuinStages.entries()) {
+        const final = i === fixerRuinStages.length - 1;
+        const combat = i === 1 || i === 3;
+        const choice = {
+            text,
+            fx: {fixerResult: final ? 'win': 'stage'},
+            activity: combat ? 20: 10,
+            ...(combat ? {battle: 'fixerRuinEnemy' + a.d, failFx: {fixerResult: 'fail'}}: {}),
+            result: final ? '계약의 모든 조건을 충족했다.': '탐사를 이어갈 준비를 마쳤다.'
+        };
+        put({
+            id: 'fixer_ruin_' + i,
+            title: '유적 탐사 · ' + title,
+            story: (i === 0 ? a.place + '. ': '') + story,
+            choices: [
+                choice,
+                {text: '탐사를 중단하고 귀환한다', fx: {fixerResult: 'fail'}, activity: 5, result: '의뢰를 끝까지 수행하지 못했다.'}
+            ]
+        });
+    }
 }

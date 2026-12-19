@@ -125,7 +125,8 @@ function syncBalance() {
         thumbGuard: 500,
         starMission: 1000
     };
-    for (let i = 0; i < 6; i++) fixed['fixerEnemy' + i] = [80, 150, 300, 600, 1200, 2500][i];
+    for (let i = 0; i < 6; i++) for (const type of ['fixerEnemy','fixerDuelEnemy','fixerAssassinationEnemy','fixerRuinEnemy'])
+        fixed[type + i] = [80, 150, 300, 600, 1200, 2500][i];
     for (const id of Object.keys(starProfiles)) fixed['bearer_' + id] = 1200;
     for (const[id, h] of Object.entries(fixed)) {
         const e = enemies[id];

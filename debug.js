@@ -270,7 +270,7 @@ function debugMode() {
         '소속',
         [
             ['', '무소속'],
-            ...Object.entries(affiliations).filter(([k]) => !['pinky', 'gang', ...inactiveRecruitment].includes(k) || k === s.life.social.member).map(([k, v]) => [k, v.name])
+            ...Object.entries(affiliations).filter(([k,v]) => (!v.scoutOnly && !['pinky', 'gang', ...inactiveRecruitment].includes(k)) || k === s.life.social.member).map(([k, v]) => [k, v.name])
         ]
     );
     member.value = s.life.social.member || '';
@@ -448,7 +448,7 @@ function debugMode() {
         }
     );
     const sg = num(office, '직원 등급', 9, 1, 9);
-    const focus = select(office, '특화 분야', [['random', '무작위'], ...managementFields.map((x, i) => [i, x])]);
+    const focus = select(office, '특화 분야', [['random', '무작위'], ...managementSpecialties.map(i => [i, managementFields[i]])]);
     action(
         office,
         '직원 1명 생성',
@@ -485,7 +485,7 @@ function debugMode() {
     );
     action(office, '직원 목록 갱신', staffList);
     const jobs = section('의뢰 테스트');
-    const jt = select(jobs, '의뢰 종류', fixerTypes.map((x, i) => [i, x[0]]));
+    const jt = select(jobs, '게시판 의뢰 종류', fixerPublicTypes.map(i => [i, fixerTypes[i][0]]));
     const jd = select(jobs, '재해 등급', fixerDanger.map((x, i) => [i, x]));
     const jp = select(jobs, '장소', fixerPlaces.map(x => [x, x]));
     action(
@@ -495,15 +495,11 @@ function debugMode() {
             requireFixer();
             const f = fixerState();
             fixerBoard();
-            const d = Number(jd.value);
-            f.board.unshift({
-                id: 'debug-' + s.life.quarter + '-' + Date.now(),
-                d,
-                type: Number(jt.value),
-                place: jp.value,
-                money: [1800, 5000, 12000, 30000, 100000, 250000][d],
-                status: 'open'
-            });
+            const type = Number(jt.value);
+            if (!fixerPublicTypes.includes(type)) throw Error('공개 의뢰 종류를 선택하세요.');
+            const a = fixerContract(type, 'debug-' + s.life.quarter + '-' + Date.now(), Number(jd.value));
+            if (type !== FIXER_RUIN) a.place = jp.value;
+            f.board.unshift(a);
         }
     );
     const job = select(jobs, '수행 중인 직원 의뢰', []);
@@ -539,6 +535,51 @@ function debugMode() {
         },
         {close: true}
     );
+    action(jobs, '비공개 암살 의뢰 제안', () => {
+        ready();
+        requireFixer();
+        if (!safe() || !fixerOpenPrivate(Number(jd.value))) throw Error('진행 중인 사건 또는 의뢰를 먼저 마치세요.');
+    }, {close: true});
+    const ac = section('협회 스카웃 테스트');
+    el('p', '스카웃은 개인 의뢰 성공 기록을 기준으로 추첨합니다. 테스트용 기록은 실제 저장에 추가됩니다.', ac, 'muted');
+    const assoc = select(ac, '협회', Object.entries(associationCatalog).map(([id,a]) => [id,a.name]));
+    const historyType = select(ac, '누적할 의뢰 종류', fixerTypes.map((t,i) => [i,t[0]]));
+    const historyCount = num(ac, '추가 성공 건수', 5, 1, 1000);
+    const assocReport = el('div', '', ac, 'inv-detail');
+    function showAssocReport() {
+        assocReport.replaceChildren();
+        const counts = associationHistory();
+        el('p', counts.map((n,i) => fixerTypes[i][0] + ' ' + n + '건').join(' · '), assocReport);
+        const list = associationWeights(counts), total = list.reduce((n,x) => n + x.weight,0);
+        for (const x of list) el('p', associationCatalog[x.id].name + ' · ' + (100*x.weight/total).toFixed(2) + '%', assocReport);
+        el('small', '위 수치는 스카웃 발생 후 어느 협회가 오는지의 확률입니다.', assocReport, 'muted');
+    }
+    showAssocReport();
+    action(ac, '의뢰 성공 기록 추가', () => {
+        requireFixer();
+        const type = Number(historyType.value);
+        if (!fixerTypes[type]) throw Error('의뢰 종류를 선택하세요.');
+        for(let i=0;i<val(historyCount);i++) fixerState().history.push({
+            ...fixerContract(type, 'debug-history-' + Date.now() + '-' + i),
+            status: 'done', ok:true, gain:0, date:lifeDate(), debug:true
+        });
+        showAssocReport();
+    });
+    action(ac, '스카웃 가중치 갱신', showAssocReport);
+    function scoutTestReady() {
+        ready();
+        if (!safe() || !associationScoutAllowed()) throw Error('의뢰·사무소 운영을 정리한 뒤 해결사 상태에서 테스트하세요.');
+        s.life.associationScoutQuarter = s.life.quarter;
+    }
+    action(ac, '선택 협회의 스카웃 제안', () => {
+        scoutTestReady();
+        if (!associationCatalog[assoc.value]) throw Error('협회를 선택하세요.');
+        start('association_scout_' + assoc.value);
+    }, {close: true});
+    action(ac, '실적 가중치로 스카웃 추첨', () => {
+        scoutTestReady();
+        start('association_scout_' + associationPick());
+    }, {close: true});
     const p = section('소지 테스트');
     const star = select(p, '별', Object.entries(starProfiles).map(([k, v]) => [k, v[0]]));
     function starReady() {

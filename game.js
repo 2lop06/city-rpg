@@ -95,7 +95,7 @@ function record(t) {
 
 // 선택지 req 조건: 스탯, 소지금, 아이템, 플래그, 가입 요건 등.
 function allowed(r = {}) {
-    return (!r.office || officeCatalog.some(o => o.id === r.office && officeEligible(o))) && (!r.officeGrade || officeCatalog.some(o => o.grade === r.officeGrade && officeEligible(o)))
+    return (!r.privateContract || fixerPrivateAllowed()) && (!r.associationScout || associationScoutAllowed()) && (!r.associationLeave || !fixerState().active) && (!r.office || officeCatalog.some(o => o.id === r.office && officeEligible(o))) && (!r.officeGrade || officeCatalog.some(o => o.grade === r.officeGrade && officeEligible(o)))
         && (!r.join || !joinReason(r.join))
         && (!r.flag || s.flags[r.flag])
         && (!r.notFlag || !s.flags[r.notFlag])
@@ -124,6 +124,7 @@ function effect(f = {}) {
     ringEffect(f);
     pinkyEffect(f);
     fixerEffect(f);
+    associationEffect(f);
     officeEffect(f);
     if (f.schedule) scheduleLife(f.schedule.id, f.schedule.delay);
     if (f.ending) {
@@ -217,6 +218,8 @@ function advance() {
     if (ringAdvance()) return;
     if (pinkyAdvance()) return;
     if (fixerAdvance()) return;
+    if (associationAdvance()) return;
+    if (fixerPrivateAdvance()) return;
     if (officeAdvance()) return;
     if (cityStep()) {
         spendLife(5);
@@ -334,7 +337,13 @@ function renderContent() {
     syncResources();
     if (fixerActive()) {
         fixerBoard();
-        if (fixerState().active) fixerEvents(fixerState().active);
+        const f = fixerState();
+        if (f.active) fixerEvents(f.active);
+        else if (s.phase === 'result' && /^fixer_(task_|ruin_)/.test(s.event || '')) {
+            const last = f.history.at(-1) || management().jobs.find(j => j.completed && j.team?.includes('self'));
+            if (last) fixerEvents(last);
+        }
+        if (f.privateOffer) fixerPrivateEvents();
     }
     closeItemMenu();
     hideEquipTip();
@@ -577,7 +586,7 @@ function previewStoryTyping() {
 
 // 진행 중 이야기/선택지/상점 및 진행 버튼 표시.
 function storyPage() {
-    el('h2', s.phase === 'ending' ? '결말': s.phase === 'crisis' ? '마음의 균열': event(s.event)?.title || '도시의 아침');
+    el('h2', s.phase === 'ending' ? '결말': s.phase === 'crisis' ? '마음의 균열': event(s.event)?.title || (s.event === 'fixer_private_offer' ? '공개되지 않는 계약': '도시의 아침'));
     for (const t of s.story) storyParagraph(t);
     if (marketScreen()) return;
     const box = choices();

@@ -18,7 +18,7 @@ function management() {
 }
 
 function managementKey() {
-    return fixerActive() ? (currentOffice()?.id || 'independent'): null;
+    return fixerActive() && !associationActive() ? (currentOffice()?.id || 'independent'): null;
 }
 
 function managementSync() {
@@ -46,11 +46,15 @@ function managementSync() {
     }
 }
 
-const managementFields = ['전투', '보호', '조사', '회수', '추적'];
+const managementFields = fixerTypes.map(t => t[0]);
+const managementSpecialties = fixerPublicTypes;
 
 function managementTraits(p, focus) {
-    if (!Number.isInteger(p.focus)) p.focus = Number.isInteger(focus) ? focus: Math.floor(Math.random() * 5);
-    if (!Number.isInteger(p.weak) || p.weak === p.focus) p.weak = (p.focus + 1 + Math.floor(Math.random() * 4)) % 5;
+    if (!Number.isInteger(p.focus)) p.focus = Number.isInteger(focus) ? focus: managementSpecialties[Math.floor(Math.random() * managementSpecialties.length)];
+    if (!Number.isInteger(p.weak) || p.weak === p.focus) {
+        const pool = managementSpecialties.filter(i => i !== p.focus);
+        p.weak = pool[Math.floor(Math.random() * pool.length)];
+    }
     return p;
 }
 
@@ -77,11 +81,11 @@ function managementCandidates(grade, focus) {
 
 function managementBoss() {
     const m = management();
-    return fixerActive() && m.boss && m.key === managementKey() && (m.key !== 'independent' || m.initialRecruitDone || m.staff.length > 0 || m.jobs.length > 0);
+    return fixerActive() && !associationActive() && m.boss && m.key === managementKey() && (m.key !== 'independent' || m.initialRecruitDone || m.staff.length > 0 || m.jobs.length > 0);
 }
 
 function managementRecruitable() {
-    return fixerActive() && managementKey() === 'independent' && !managementBoss();
+    return fixerActive() && !associationActive() && managementKey() === 'independent' && !managementBoss();
 }
 
 function managementBusy(id) {
@@ -339,7 +343,7 @@ function managementWindow(trigger) {
             if ((!initial || picks.length < 3) && !m.candidates.length && (!m.hiredQuarter || initial)) {
                 const r = el('div', null, body, 'mg-row');
                 const sel = el('select', null, r);
-                for (const[v, t] of [[-1, '전체 분야'], ...managementFields.map((x, i) => [i, x + ' 특화'])]) {
+                for (const[v, t] of [[-1, '전체 분야'], ...managementSpecialties.map(i => [i, managementFields[i] + ' 특화'])]) {
                     const o = el('option', t, sel);
                     o.value = v;
                 }
@@ -452,6 +456,7 @@ function managementWindow(trigger) {
                         refresh();
                     };
                 }
+                if (j.type === FIXER_RUIN) el('small', '유적 의뢰는 사장이 직접 참여해야 합니다.', c);
                 const chance = managementChance(j, team);
                 const r = el('div', null, c, 'mg-row');
                 el('small', team.length + '명 선택', r);
@@ -462,7 +467,7 @@ function managementWindow(trigger) {
                 button(
                     '인원 투입',
                     () => {
-                        if (!allowed() || !team.length || team.some(id => busy({id}))) return;
+                        if (!allowed() || !team.length || (j.type === FIXER_RUIN && !team.includes('self')) || team.some(id => busy({id}))) return;
                         j.team = [...team];
                         j.chance = managementChance(j, team);
                         j.due = s.day + 2 + j.d;
@@ -471,7 +476,7 @@ function managementWindow(trigger) {
                         refresh();
                     },
                     actions,
-                    !allowed() || !team.length,
+                    !allowed() || !team.length || (j.type === FIXER_RUIN && !team.includes('self')),
                     'mg-primary'
                 );
                 button(
