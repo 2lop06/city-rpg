@@ -320,18 +320,40 @@ function indexProxyScene() {
     d.setAttribute('aria-label', '대행자');
     const art = el('div', null, d, 'index-proxy-art');
     const logo = el('div', null, art, 'index-proxy-logo');
-    logo.innerHTML = `<svg viewBox="0 0 240 284" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-<defs><filter id="ixGlow80" x="-80%" y="-80%" width="260%" height="260%" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceAlpha" stdDeviation="12" result="wide"/><feFlood flood-color="#075dff" flood-opacity=".85" result="blue"/><feComposite in="blue" in2="wide" operator="in" result="halo"/><feGaussianBlur in="SourceAlpha" stdDeviation="4" result="near"/><feFlood flood-color="#168cff" result="cyan"/><feComposite in="cyan" in2="near" operator="in" result="glow"/><feGaussianBlur in="SourceGraphic" stdDeviation="1.2" result="soft"/><feMerge><feMergeNode in="halo"/><feMergeNode in="glow"/><feMergeNode in="soft"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
-<g class="index-moon">
-<g fill="#e1f6ff" filter="url(#ixGlow80)"><path d="M84 98 C48 119 37 154 46 190 C55 229 85 245 120 245 C157 245 187 223 195 187 C203 152 188 116 154 98 C183 120 195 154 186 184 C176 218 151 238 120 238 C88 238 61 219 51 185 C42 153 55 121 84 98Z"/><path d="M83 99 C56 119 47 149 55 178 C65 207 90 225 120 225 C151 225 177 205 185 176 C193 147 180 116 154 99 C178 120 187 148 179 175 C170 202 147 220 120 220 C92 220 70 201 60 176 C50 149 59 121 83 99Z"/></g></g>
-<g class="index-flower" fill="#63baff" filter="url(#ixGlow80)"><path d="M119 40 C109 51 103 57 111 64 L120 72 C132 65 132 54 119 40Z"/><path d="M110 70 C101 58 93 60 81 65 C86 78 97 86 111 79 L101 73Z"/><path d="M126 70 C137 57 148 61 157 69 C148 82 137 87 125 78 L137 73Z"/><path d="M109 82 C96 84 94 94 95 111 L106 110 C113 99 114 89 109 82Z"/><path d="M127 82 C141 85 144 96 141 110 L131 107 C126 97 124 89 127 82Z"/></g>
-<g class="index-hand" fill="none" stroke="#e1f5ff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" filter="url(#ixGlow80)">
-<path pathLength="1" d="M104 151 C108 130 110 105 112 83 L113 66 C126 79 129 100 125 121 L121 145 L133 142 Q138 142 140 147 L145 142 Q150 140 148 146 L143 155 L146 167 L147 179 L137 196 Q133 201 131 194 L132 184 L137 179 L127 173 L116 178 Q128 188 130 201 L128 214 Q117 217 106 213 C97 199 92 184 92 172 L96 160 Q98 154 104 151Z"/>
-<path pathLength="1" d="M113 78 C124 92 124 111 120 134 M112 89 C113 110 110 132 107 149 M104 151 Q120 145 133 142 M98 160 Q117 151 134 151 L144 164 M94 169 Q114 159 132 159 L146 178 M140 147 L143 155" fill="none"/>
-</g>
-<g class="ceremony-fx cr-index-orbit" fill="none" stroke="#83caff" stroke-width="1.25"><circle cx="120" cy="149" r="100" pathLength="1"/><circle cx="120" cy="149" r="110" stroke-dasharray="1 15" opacity=".6"/></g>
-<path class="ceremony-fx cr-index-thread" d="M119 39C119 83 116 103 112 150L106 210" pathLength="1" stroke="#e6faff" stroke-width="2" stroke-linecap="round" fill="none"/>
-<g class="ceremony-fx cr-index-bloom" fill="none" stroke="#b7eaff" stroke-width="1.7"><path d="M119 30V12M93 50L79 38M145 50L160 38M84 78H65M156 78H175"/><circle cx="119" cy="76" r="45" opacity=".5"/></g>
+    // SVG 전체를 CSS로 이동하거나 흐리게 하지 않는다.
+    // 각 경로의 투명도와 SVG 좌표만 시간에 따라 바꾼다. 초기값도 명시하여
+    // 대기 중인 레이어나 기본값(검정 채움)이 화면에 잠깐 비치는 것을 방지한다.
+    const moonPaths = ["M84 98 C48 119 37 154 46 190 C55 229 85 245 120 245 C157 245 187 223 195 187 C203 152 188 116 154 98 C183 120 195 154 186 184 C176 218 151 238 120 238 C88 238 61 219 51 185 C42 153 55 121 84 98Z", "M83 99 C56 119 47 149 55 178 C65 207 90 225 120 225 C151 225 177 205 185 176 C193 147 180 116 154 99 C178 120 187 148 179 175 C170 202 147 220 120 220 C92 220 70 201 60 176 C50 149 59 121 83 99Z"];
+    const petalPaths = ["M119 40 C109 51 103 57 111 64 L120 72 C132 65 132 54 119 40Z", "M110 70 C101 58 93 60 81 65 C86 78 97 86 111 79 L101 73Z", "M126 70 C137 57 148 61 157 69 C148 82 137 87 125 78 L137 73Z", "M109 82 C96 84 94 94 95 111 L106 110 C113 99 114 89 109 82Z", "M127 82 C141 85 144 96 141 110 L131 107 C126 97 124 89 127 82Z"];
+    const handPaths = ["M104 151 C108 130 110 105 112 83 L113 66 C126 79 129 100 125 121 L121 145 L133 142 Q138 142 140 147 L145 142 Q150 140 148 146 L143 155 L146 167 L147 179 L137 196 Q133 201 131 194 L132 184 L137 179 L127 173 L116 178 Q128 188 130 201 L128 214 Q117 217 106 213 C97 199 92 184 92 172 L96 160 Q98 154 104 151Z", "M113 78 C124 92 124 111 120 134 M112 89 C113 110 110 132 107 149 M104 151 Q120 145 133 142 M98 160 Q117 151 134 151 L144 164 M94 169 Q114 159 132 159 L146 178 M140 147 L143 155"];
+    const show = (begin, duration, alpha, transient=false) => {
+        const values = transient ? `0;${alpha};${alpha*.7};0` : `0;${alpha}`;
+        const times = transient ? '0;.22;.58;1' : '0;1';
+        return `opacity="0" data-ix-final-opacity="${transient?0:alpha}"><animate attributeName="opacity" begin="${begin}s" dur="${duration}s" values="${values}" keyTimes="${times}" fill="freeze"/>`;
+    };
+    const draw = (begin,duration) => `<animate attributeName="stroke-dashoffset" from="1" to="0" begin="${begin}s" dur="${duration}s" fill="freeze"/>`;
+    const halo = (d, filled, main, begin, duration, strokeDraw=false) => {
+        const line = (color, width, alpha, fill, cls='') => `<path ${cls?'class="'+cls+'" ':''}d="${d}" pathLength="1" fill="${fill}" stroke="${color}" stroke-width="${width}" ${strokeDraw?'stroke-dasharray="1" stroke-dashoffset="1"':''} ${show(begin,duration,alpha)}${strokeDraw?draw(begin,duration):''}</path>`;
+        return line('#1669ed',filled?11:12,.12,'none')+
+            line('#278fff',filled?6:7,.22,'none')+
+            line('#68baff',filled?2.5:4,.4,'none')+
+            line(filled?'none':main,2.2,1,filled?main:'none','ix-core');
+    };
+    // transform은 SVG 속성만 애니메이션: CSS transform-box, 그룹 opacity, 필터를 모두 피한다.
+    const movement = (content, begin, duration, cx, cy, dx, dy, scale=1, rotation=0) =>
+        `<g><animateTransform attributeName="transform" type="translate" from="${dx} ${dy}" to="0 0" begin="${begin}s" dur="${duration}s" calcMode="spline" keySplines=".18 .72 .25 1" fill="freeze"/><g transform="translate(${cx} ${cy})"><g><animateTransform attributeName="transform" type="rotate" from="${rotation}" to="0" begin="${begin}s" dur="${duration}s" fill="freeze"/><g><animateTransform attributeName="transform" type="scale" from="${scale}" to="1" begin="${begin}s" dur="${duration}s" fill="freeze"/><g transform="translate(${-cx} ${-cy})">${content}</g></g></g></g></g>`;
+    const petals = [[.88,119,56,0,-20,-9],[1.06,100,73,-23,-7,-24],[1.18,141,73,24,-7,24],[1.31,104,96,-13,18,-15],[1.42,135,96,13,18,15]];
+    const moon = movement(moonPaths.map(d=>halo(d,true,'#e1f6ff',.12,.95)).join(''),.12,1.10,120,171,0,18,.76,-13);
+    const flower = petalPaths.map((d,i)=>{
+        const [t,x,y,dx,dy,r]=petals[i];
+        return movement(halo(d,true,'#63baff',t,.54),t,.60,x,y,dx,dy,.35,r);
+    }).join('');
+    const hand = movement(handPaths.map((d,i)=>halo(d,false,'#e1f5ff',i?2.43:1.76,i?.57:1.04,true)).join(''),1.64,1.31,120,214,0,20,1,-4);
+    logo.innerHTML = `<svg viewBox="0 0 240 284" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" shape-rendering="geometricPrecision" fill="none" stroke="none">
+<g stroke-linecap="round" stroke-linejoin="round">${moon}${flower}${hand}</g>
+<g class="ix-fx" fill="none" stroke="#83caff" stroke-width="1.25"><circle fill="none" cx="120" cy="149" r="100" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" ${show(.18,1.18,.90,true)}${draw(.18,.84)}</circle><circle fill="none" cx="120" cy="149" r="110" stroke-dasharray="1 15" ${show(.32,1.10,.54,true)}</circle></g>
+<path class="ix-fx" d="M119 39C119 83 116 103 112 150L106 210" pathLength="1" stroke="#e6faff" stroke-width="2" stroke-linecap="round" fill="none" stroke-dasharray="1" stroke-dashoffset="1" ${show(2.76,.72,.95,true)}${draw(2.76,.58)}</path>
+<g class="ix-fx" fill="none" stroke="#b7eaff" stroke-width="1.7"><path fill="none" d="M119 30V12M93 50L79 38M145 50L160 38M84 78H65M156 78H175" ${show(3.01,.78,1,true)}</path><circle fill="none" cx="119" cy="76" r="45" ${show(3.01,.78,.5,true)}</circle></g>
 </svg>`;
     el('div', 'THE INDEX', art, 'index-proxy-kicker');
     el('h2', '대행자', art);
@@ -342,4 +364,24 @@ function indexProxyScene() {
     d.addEventListener('close',() => d.remove(), {once: true});
     document.body.append(d);
     d.showModal();
+    startIndexProxyVector(logo.querySelector("svg"));
+}
+
+// 대행자 그림의 시간축을 매번 0부터 시작한다. 일반 환경에서는 SVG 자체가 재생한다.
+// 동작 줄이기 또는 SVG 애니메이션 미지원이면 완성된 정지 로고를 보여준다.
+function startIndexProxyVector(svg) {
+    if (!svg) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (typeof svg.setCurrentTime === "function" && typeof svg.pauseAnimations === "function" && typeof svg.unpauseAnimations === "function") {
+        svg.pauseAnimations();
+        svg.setCurrentTime(reduced ? 10 : 0);
+        if (!reduced) svg.unpauseAnimations();
+        return;
+    }
+    // 명시한 최종 투명도와 완성된 선을 적용. 임시 효과는 모두 숨긴다.
+    svg.querySelectorAll("animate,animateTransform").forEach(el=>el.remove());
+    svg.querySelectorAll("[data-ix-final-opacity]").forEach(el=>{
+        el.setAttribute("opacity",el.getAttribute("data-ix-final-opacity"));
+        if (el.hasAttribute("stroke-dashoffset")) el.setAttribute("stroke-dashoffset","0");
+    });
 }

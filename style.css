@@ -5258,16 +5258,18 @@ dialog.thumb-succession-scene {
 .cr-index { --cr-done:3.76s; --cr-light:#c2efff; }
 .cr-index .index-moon { animation:cr-index-moon 1.10s .12s cubic-bezier(.25,.7,.2,1) both; }
 .cr-index .index-flower { animation:none; }
-.cr-index .index-flower > path { transform-box:fill-box; transform-origin:center; animation:cr-index-petal .60s var(--cr-petal-delay,.92s) both; }
-.cr-index .index-flower > path:nth-child(1) { --cr-petal-delay:.88s; --cr-petal-x:0px; --cr-petal-y:-20px; --cr-petal-r:-9deg; }
-.cr-index .index-flower > path:nth-child(2) { --cr-petal-delay:1.06s; --cr-petal-x:-23px; --cr-petal-y:-7px; --cr-petal-r:-24deg; }
-.cr-index .index-flower > path:nth-child(3) { --cr-petal-delay:1.18s; --cr-petal-x:24px; --cr-petal-y:-7px; --cr-petal-r:24deg; }
-.cr-index .index-flower > path:nth-child(4) { --cr-petal-delay:1.31s; --cr-petal-x:-13px; --cr-petal-y:18px; --cr-petal-r:-15deg; }
-.cr-index .index-flower > path:nth-child(5) { --cr-petal-delay:1.42s; --cr-petal-x:13px; --cr-petal-y:18px; --cr-petal-r:15deg; }
+.cr-index .index-flower > .ix-petal { transform-box:fill-box; transform-origin:center; animation:cr-index-petal .60s var(--cr-petal-delay,.92s) both; }
+.cr-index .index-flower > .ix-petal:nth-child(1) { --cr-petal-delay:.88s; --cr-petal-x:0px; --cr-petal-y:-20px; --cr-petal-r:-9deg; }
+.cr-index .index-flower > .ix-petal:nth-child(2) { --cr-petal-delay:1.06s; --cr-petal-x:-23px; --cr-petal-y:-7px; --cr-petal-r:-24deg; }
+.cr-index .index-flower > .ix-petal:nth-child(3) { --cr-petal-delay:1.18s; --cr-petal-x:24px; --cr-petal-y:-7px; --cr-petal-r:24deg; }
+.cr-index .index-flower > .ix-petal:nth-child(4) { --cr-petal-delay:1.31s; --cr-petal-x:-13px; --cr-petal-y:18px; --cr-petal-r:-15deg; }
+.cr-index .index-flower > .ix-petal:nth-child(5) { --cr-petal-delay:1.42s; --cr-petal-x:13px; --cr-petal-y:18px; --cr-petal-r:15deg; }
 .cr-index .index-hand { animation:cr-index-hand 1.31s 1.64s both; }
-.cr-index .index-hand > path { stroke-dasharray:1; animation:cr-draw-permanent 1.04s 1.76s both; }
-.cr-index .index-hand > path:nth-child(2) { animation-delay:2.43s; animation-duration:.57s; }
-.cr-index .index-proxy-logo { animation:indexGlowPulse80 .82s 3.02s both; }
+.cr-index .ix-hand-stroke > path { stroke-dasharray:1; animation:cr-ix-stroke 1.04s 1.76s both; }
+.cr-index .ix-hand-stroke:nth-child(2) > path { animation-delay:2.43s; animation-duration:.57s; }
+.cr-index .index-proxy-logo { filter:none; animation:cr-ix-pulse .82s 3.02s both; }
+@keyframes cr-ix-stroke { from { stroke-dashoffset:1; } to { stroke-dashoffset:0; } }
+@keyframes cr-ix-pulse { 0%,100% { transform:none; } 40% { transform:scale(1.028); } }
 .cr-index .cr-index-orbit { transform-box:fill-box; transform-origin:center; animation:cr-impact-fx 1.10s .32s both; }
 .cr-index .cr-index-orbit circle:first-child { stroke-dasharray:1; animation:cr-draw-permanent .84s .18s both; }
 .cr-index .cr-index-thread { stroke-dasharray:1; animation:cr-trace .72s 2.76s both; }
@@ -5477,6 +5479,50 @@ dialog.thumb-succession-scene {
 @media (prefers-reduced-motion:reduce) {
     .ceremony-rework,.ceremony-rework *,.ceremony-rework .thumb-succession-art::before { animation:none!important; }
     .ceremony-rework .ceremony-fx { display:none!important; }
-    .ceremony-rework .ma-link,.ceremony-rework .index-hand path,.ceremony-rework .oa-liquid-snake,.ceremony-rework .oa-string { opacity:1; stroke-dashoffset:0; }
+    .ceremony-rework .ma-link,.ceremony-rework .oa-liquid-snake,.ceremony-rework .oa-string { opacity:1; stroke-dashoffset:0; }
     .ceremony-rework .oa-ring:not(.oa-inner),.ceremony-rework .ra-paint-track { stroke-dashoffset:0; }
+}
+
+/* v1.47.14 — 검지 대행자: 표시용 벡터만 사용. 브라우저 필터 합성 타일이 생기지 않게 한다. */
+.cr-index .index-proxy-logo,.cr-index .index-proxy-logo * { filter:none!important; }
+@media (prefers-reduced-motion:reduce) { .cr-index .ix-hand-stroke > path { stroke-dashoffset:0; } }
+
+/* 중지 로고의 세로형 새 도형 비율과 독립 부품 위치. */
+.cr-middle .middle-ascension-logo svg { aspect-ratio:144/224; }
+
+/* v1.47.15 — 대행자 장면만: 보이지 않는 필터 표면 및 CSS 이동 레이어를 만들지 않는다.
+   선/꽃잎/손/순간 효과는 directives.js의 SVG 애니메이션에서 제어한다. */
+.index-proxy-scene.cr-index {
+    animation:none!important;
+    transform:none;
+    filter:none!important;
+    outline:none;
+    background:#030b20;
+}
+.cr-index .index-proxy-logo, .cr-index .index-proxy-logo svg, .cr-index .index-proxy-logo svg * {
+    animation:none!important;
+    filter:none!important;
+    will-change:auto;
+}
+.cr-index .index-proxy-logo svg {
+    overflow:hidden;
+    background:transparent;
+}
+/* 문구도 필터와 CSS 이동 없이 페이드. 숨은 버튼의 초기 포커스 윤곽 방지. */
+.cr-index .index-proxy-art :is(.index-proxy-kicker,h2,p,button) {
+    filter:none!important;
+    transform:none!important;
+    animation-name:ix-safe-text;
+    animation-timing-function:ease-out;
+}
+@keyframes ix-safe-text {
+    from { opacity:0; visibility:hidden; }
+    to { opacity:1; visibility:visible; }
+}
+@media (prefers-reduced-motion:reduce) {
+    .cr-index .index-proxy-art :is(.index-proxy-kicker,h2,p,button) {
+        animation:none!important;
+        opacity:1;
+        visibility:visible;
+    }
 }
