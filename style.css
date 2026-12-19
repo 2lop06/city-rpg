@@ -5113,10 +5113,10 @@ dialog.thumb-succession-scene {
 }
 
 /* 모든 승진/계승 장면의 텍스트 계층을 통일한다. 로고/애니메이션 타이밍/색은 그대로 둔다.
-   화면에 따라 영어 이름 18~24px, 직급 28~36px, 문구 19~24px. */
+   화면에 따라 영어 이름 14~18px, 직급 34~46px, 문구 19~24px. */
 :is(.thumb-succession-scene,.index-proxy-scene,.oracle-ascension) {
-    --ceremony-eyebrow: clamp(18px,3vmin,24px);
-    --ceremony-rank: clamp(28px,4.6vmin,36px);
+    --ceremony-eyebrow: clamp(14px,2.4vmin,18px);
+    --ceremony-rank: clamp(34px,5.6vmin,46px);
     --ceremony-caption: clamp(19px,3vmin,24px);
 }
 :is(.thumb-succession-kicker,.index-proxy-kicker,.oa-kicker,.ma-kicker,.ra-kicker,.za-kicker) {

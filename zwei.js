@@ -457,7 +457,7 @@ function zweiGeneralAdvance() {
 // 1과 진입 연출. 방패 면·테두리·숫자를 별도 SVG 레이어로 제작하여 조립 순서대로 재생한다.
 // 외부 이미지와 폰트 없이 그리며, 실제 1과 배치와 개발자 미리보기가 같은 SVG를 사용한다.
 function zweiAscensionEmblem() {
-    const outline = 'M44 29H216Q222 29 222 35V184C222 224 185 251 130 270C75 251 38 224 38 184V35Q38 29 44 29Z';
+    const outline = 'M32 34H228V190C228 225 195 249 130 270C65 249 32 225 32 190Z';
     return `<svg viewBox="0 0 260 300" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
 <defs>
   <linearGradient id="za-shine" x1="0" x2="1" y1="0" y2="0">
@@ -467,25 +467,25 @@ function zweiAscensionEmblem() {
 </defs>
 <!-- 겹쳐지는 두 방호판. 완성 시 이음매가 남지 않는 단색 남색 바탕. -->
 <g class="za-panel-left">
-  <path d="M132 29H44Q38 29 38 35V184C38 224 75 251 130 270L132 269Z" fill="#242942"/>
+  <path d="M132 34H32V190C32 225 65 249 130 270L132 269Z" fill="#242740"/>
 </g>
 <g class="za-panel-right">
-  <path d="M128 29H216Q222 29 222 35V184C222 224 185 251 130 270L128 269Z" fill="#242942"/>
+  <path d="M128 34H228V190C228 225 195 249 130 270L128 269Z" fill="#242740"/>
 </g>
-<!-- 가는 외곽선과 안쪽 금테. 곡선으로 이어지는 하단의 완만한 구획선. -->
-<g class="za-frame" fill="none" stroke-linejoin="round">
-  <path d="${outline}" stroke="#101424" stroke-width="7"/>
-  <path class="za-trace" d="${outline}" stroke="#e2e3e7" stroke-width="2.4" pathLength="1"/>
-  <path class="za-trace za-inner-trace" d="M50 42H210V183C210 214 183 237 130 257C77 237 50 214 50 183Z" pathLength="1" stroke="#d8bd75" stroke-width="3"/>
-  <path class="za-border-detail" d="M51 187Q130 195 209 187" stroke="#d8bd75" stroke-width="1.7"/>
+<!-- 직선형 상단, 가는 외곽선과 안쪽 금테, 하단의 두 수평 구획선. -->
+<g class="za-frame" fill="none" stroke-linejoin="miter">
+  <path d="${outline}" stroke="#151728" stroke-width="5"/>
+  <path class="za-trace" d="${outline}" stroke="#f1f0ec" stroke-width="1.75" pathLength="1"/>
+  <path class="za-trace za-inner-trace" d="M43 45H217V190C217 219 187 240 130 258C73 240 43 219 43 190Z" pathLength="1" stroke="#e1c982" stroke-width="2.6"/>
+  <g class="za-border-detail" stroke="#e1c982" stroke-width="1.5">
+    <path d="M43 196H217M50 201H210"/>
+  </g>
 </g>
-<!-- 글꼴을 쓰지 않고 별도로 그린 비어 있는 윤곽형 숫자 2. -->
-<g class="za-number" fill="none" stroke-linejoin="round" stroke-linecap="round">
- <g transform="translate(0 -11)">
-  <path d="M99 102V85Q99 69 115 69H147Q163 69 163 85V110L113 167H163V187H91V169L143 109V89H119V102Z" stroke="#eeeef0" stroke-width="2.25"/>
-  <path d="M99 102V85Q99 69 115 69H123" stroke="#e2c578" stroke-width="2.65"/>
-  <path d="M153 167H163V187H153" stroke="#e2c578" stroke-width="2.65"/>
- </g>
+<!-- 각진 절곡과 가는 금/은색 선으로 구성한 독립적인 세 조각의 숫자 2. -->
+<g class="za-number" fill="none" stroke-linejoin="miter" stroke-linecap="square">
+  <path d="M98 101V82L110 70H126V87H115V101Z" stroke="#cdb477" stroke-width="1.8"/>
+  <path d="M132 70H147L161 83V109L119 154V177H98V158L143 105V87H132Z" stroke="#eeece9" stroke-width="1.75"/>
+  <path d="M125 159H161V177H125Z" stroke="#cdb477" stroke-width="1.8"/>
 </g>
 <!-- 완성 순간에만 나타나는 조립광. 마지막 프레임에서는 테두리와 숫자만 남는다. -->
 <g clip-path="url(#za-shield-clip)" pointer-events="none">
