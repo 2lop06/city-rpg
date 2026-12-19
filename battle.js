@@ -46,6 +46,7 @@ function newBattle(c) {
         version: 9,
         id: c.battle,
         choice: c,
+        ruinBattle: !!c.ruinBattle || ruinActive(),
         p: unit(battleStartValue(statEffects().hp, s.hp), battleStartValue(statEffects().sp, s.sp)),
         q: unit(e.hp, 100),
         speed: 1,
@@ -347,9 +348,10 @@ function attack(b, u, v, weaponId, form, sourceKey) {
 // 승리/패배/도주 상태 기록 및 결과 버튼 갱신.
 function resolveBattle(b, result) {
     if (b.done) return;
+    if(b.ruinBattle && result==='escape')return;
     b.done = result;
     b.paused = true;
-    blog(b,b.cinqMode==='nonlethal'&&result!=='escape'?(result==='win'?'생결 승리 · 상대 체력 50% 이하':'생결 패배 · 체력 50% 이하 · 일반 체력 -5'):({win: '승리', lose: '패배 · 일반 체력 -25', escape: '도주 · 일반 체력 -5'})[result]);
+    blog(b,b.ruinBattle && result==='lose'?'패배 · 유적에서 사망':b.cinqMode==='nonlethal'&&result!=='escape'?(result==='win'?'생결 승리 · 상대 체력 50% 이하':'생결 패배 · 체력 50% 이하 · 일반 체력 -5'):({win: '승리', lose: '패배 · 일반 체력 -25', escape: '도주 · 일반 체력 -5'})[result]);
     if(!b.sandbox)save();
     if (view?.battle === b) controls(b)
 }
@@ -472,6 +474,10 @@ function closeBattle() {
     zweiBattleComplete(b);
     liuGroupComplete(b);
     s.battle = null;
+    if (b.ruinBattle && (b.done !== 'win' || !ruinBattleWin(b))) {
+        if(!s.ending)ruinDeath();
+        finish();page='story';save();render();return;
+    }
     if (b.done === 'win') {
         line(b.cinqMode==='nonlethal'?'입회인이 생결의 승리를 선언했다. 상대는 검을 거두었다.':enemies[b.id].name + '을(를) 제압했다.');
         effect(c.fx);
@@ -542,7 +548,7 @@ function controls(b) {
     }
     button(b.paused ? '재개': '일시정지',() => b.paused = !b.paused);
     button('속도 ×' + b.speed,() => b.speed = b.speed === 1 ? 2: b.speed === 2 ? 4: 1);
-    button(b.training ? '테스트 종료': '도주',() => resolveBattle(b, 'escape'))
+    if(!b.ruinBattle || b.training)button(b.training ? '테스트 종료': '도주',() => resolveBattle(b, 'escape'))
 }
 
 function updateBattle(b) {

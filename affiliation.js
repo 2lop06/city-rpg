@@ -16,6 +16,22 @@ const affiliations = {
 function normalizeAffiliation() {
     const l = s.life;
     if (!l.social) l.social = {license: l.career === '해결사', member: null, rank: 0, trust: 0, history: []};
+    // 폐지된 협회 저장: 개인 등급·의뢰 실적·재산 유지, 독립 해결사로 전환.
+    if (['assoc_seven','assoc_devjat'].includes(l.social.member)) {
+        const id=l.social.member;
+        const h=(l.social.history||[]).findLast(x=>x.id===id&&!x.to);
+        if(h)h.to=lifeDate();
+        l.social.member=null;l.social.rank=0;l.social.merit=0;l.social.trust=0;l.social.license=true;
+        delete l.association;
+        if(l.fixer?.active?.association===id)delete l.fixer.active.association;
+        if(l.fixer?.active?.section)delete l.fixer.active.section;
+        if(l.fixer?.active?.head)delete l.fixer.active.head;
+    }
+    if (/^(association_scout_|leave_)assoc_(seven|devjat)$/.test(s.event||'') ||
+        (s.phase==='event' && /^association_(duty|review|promotion)/.test(s.event||'') && !associationActive())) {
+        s.event=null;s.phase='result';s.story=['현재 소속의 협회 활동이 종료되었다.'];
+        l.root=null;l.cost=0;
+    }
     if (l.social.member === 'gang') {
         const h = l.social.history[l.social.history.length - 1];
         if (h && !h.to) h.to = lifeDate();

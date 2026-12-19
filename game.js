@@ -127,6 +127,7 @@ function effect(f = {}) {
     zweiEscortEffect(f);
     shiEffect(f);
     associationEffect(f);
+    ruinEffect(f);
     officeEffect(f);
     if (f.schedule) scheduleLife(f.schedule.id, f.schedule.delay);
     if (f.ending) {
@@ -137,6 +138,8 @@ function effect(f = {}) {
 
 // 일반 체력 소진 및 정신력 위기/결말 여부 검사.
 function check() {
+    if (ruinState() && (s.hp <= 0 || s.sp <= 0)) { if(!s.ending) ruinDeath(); return; }
+    if (ruinActive()) return;
     if (s.hp <= 0) {
         s.ending = '도시의 이름 없는 희생자';
         s.phase = 'ending';
@@ -151,6 +154,7 @@ function check() {
 
 // 사건 ID로 장면을 시작. append=true는 이전 이야기와 선택 기록을 유지하는 후속 장면.
 function start(id, append = false) {
+    if (ruinActive() && id!=='ruin_scene') return;
     const e = event(id);
     if (!e) return;
     if (id.startsWith('star_claim_') && pinkyState().pending === id.slice(11)) {
@@ -205,6 +209,7 @@ function choose(c) {
 // 전용 콘텐츠·예약 사건·이동을 먼저 처리하고 마지막에 일반 랜덤 인카운트를 선택한다.
 function advance() {
     if (s.ending) return;
+    if (ruinAdvance()) return;
     if (s.life.reportQueue.length) return;
     s.day++;
     if (zweiProtectionAdvance()) return;
@@ -332,6 +337,7 @@ function renderContent() {
     delete s.xp;
     delete s.rep;
     normalizeLife();
+    ruinRestore();
     managementSync();
     normalizeStats();
     syncTattoo();
@@ -385,12 +391,15 @@ function renderContent() {
         el('span', label, cell);
         el('strong', totals[k], cell);
     }
-    affiliationHud(status);
-    directivePanel(status);
-    thumbPanel(status);
-    revengePanel(status);
-    pinkyPanel(status);
-    fixerHud(status);
+    if(!ruinActive()) {
+        affiliationHud(status);
+        directivePanel(status);
+        thumbPanel(status);
+        revengePanel(status);
+        pinkyPanel(status);
+        fixerHud(status);
+    }
+    ruinHud(status);
     journalPanel(status);
     $('nav').replaceChildren();
     for (const[p, t] of [
@@ -401,7 +410,7 @@ function renderContent() {
         ['map', '지도'],
         ['quest', '기록']
     ]) {
-        const b = btn(t,() => page = p, false, $('nav'));
+        const b = btn(t,() => page = p, ruinActive() && ['map','quest'].includes(p), $('nav'));
         b.classList.toggle('active', page === p);
         if (page === p) b.setAttribute('aria-current', 'page');
     }
@@ -412,7 +421,7 @@ function renderContent() {
         creationPage();
         return;
     }
-    if (s.life.reportQueue.length && safe() && !s.battle) {
+    if (s.life.reportQueue.length && safe() && !s.battle && !ruinActive() && !s.ending) {
         renderBattle();
         lifeReport();
         return;
@@ -566,7 +575,7 @@ function animateStory(root, paragraphs, from, speed) {
 
 // 새로운 문장만 타이핑하도록 이전 표시 기록과 비교.
 function updateStoryTyping() {
-    if (!inGame || page !== 'story' || s.battle || s.life.reportQueue.length) return;
+    if (!inGame || page !== 'story' || s.battle || (s.life.reportQueue.length && !ruinActive())) return;
     const paragraphs = Array.from(screen.querySelectorAll(':scope > p.story'));
     if (!paragraphs.length) return;
     const lines = paragraphs.map(p => p.textContent);
@@ -599,9 +608,11 @@ function previewStoryTyping() {
 function storyPage() {
     el('h2', s.phase === 'ending' ? '결말': s.phase === 'crisis' ? '마음의 균열': event(s.event)?.title || (s.event === 'fixer_private_offer' ? '공개되지 않는 계약': '도시의 아침'));
     for (const t of s.story) storyParagraph(t);
-    if (marketScreen()) return;
+    if (!ruinActive() && marketScreen()) return;
     const box = choices();
-    if (s.phase === 'idle') {
+    if (s.phase === 'idle' && ruinActive()) {
+        btn('탐험을 계속한다',()=>advance(),false,box);
+    } else if (s.phase === 'idle') {
         el('p', '오늘도 도시에서 살아남기 위해 거리로 나선다.');
         btn(zweiEscortActive()?'전담 보호 계속하기':shiActive()?'암살 의뢰 계속하기':'모험을 시작한다',() => (zweiEscortActive()||shiActive())?advance():start('careerHub'), false, box)
     } else if (s.phase === 'event') {
@@ -659,13 +670,14 @@ function storyPage() {
     } else if (s.phase === 'ending') {
         el('h3', s.ending, box);
         btn('새로운 이야기', reset, false, box)
-    } else btn(zweiEscortActive()?'전담 보호 계속하기':shiActive()?'암살 의뢰 계속하기':'모험을 계속하기',() => advance(), false, box);
+    } else btn(ruinActive()?'유적 탐험 계속하기':zweiEscortActive()?'전담 보호 계속하기':shiActive()?'암살 의뢰 계속하기':'모험을 계속하기',() => advance(), false, box);
+    ruinEntryButton(box);
     lifeControls()
 }
 
 // 장착 등 상태 변경 가능한 상황. townAccess는 이벤트 중에도 일부 UI 접근을 허용.
-const safe = () => ['idle', 'result'].includes(s.phase);
-const townAccess = () => ['idle', 'result', 'event'].includes(s.phase) && !s.battle && !s.ending;
+const safe = () => !ruinActive() && ['idle', 'result'].includes(s.phase);
+const townAccess = () => !ruinActive() && ['idle', 'result', 'event'].includes(s.phase) && !s.battle && !s.ending;
 
 function blockedReason() {
     return townAccess() ? '': '현재 전투, 위기 또는 결말 진행 중에는 이용할 수 없습니다.'

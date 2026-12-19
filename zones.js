@@ -19,12 +19,12 @@ function areaName() {
 }
 
 function locationName() {
-    return s.region + '구 ' + areaName();
+    return ruinActive() ? s.region+'구 지하 · '+ruinLayers[ruinState().depth].name : s.region + '구 ' + areaName();
 }
 
 // 해당 장소 이동 불가 사유.
 function zoneReason() {
-    return zweiEscortActive() ? '전담 보호 중에는 의뢰인을 떠날 수 없습니다.': shiActive()?'암살 의뢰를 마친 뒤 이동할 수 있습니다.': !safe() || s.battle || s.ending || s.life.reportQueue.length ? '사건을 마친 뒤 이용할 수 있습니다.': s.destination ? '구역 이동을 취소하거나 완료하세요.': '';
+    return ruinActive() ? '유적에서는 귀환로를 통해서만 빠져나갈 수 있습니다.': zweiEscortActive() ? '전담 보호 중에는 의뢰인을 떠날 수 없습니다.': shiActive()?'암살 의뢰를 마친 뒤 이동할 수 있습니다.': !safe() || s.battle || s.ending || s.life.reportQueue.length ? '사건을 마친 뒤 이용할 수 있습니다.': s.destination ? '구역 이동을 취소하거나 완료하세요.': '';
 }
 
 // 구역 내부 이동 시작.

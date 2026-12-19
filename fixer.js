@@ -297,8 +297,9 @@ function fixerAdvance() {
     if (!fixerActive()) return false;
     const a = fixerState().active;
     if (!a || a.zweiEscort || a.shiAssassination || s.day < a.due) return false;
+    if(a.type===FIXER_RUIN)return ruinOffer(true);
     fixerEvents(a);
-    start(a.type === FIXER_RUIN ? 'fixer_ruin_' + (a.stage || 0): a.stage ? 'fixer_task_end': 'fixer_task_start');
+    start(a.stage ? 'fixer_task_end': 'fixer_task_start');
     return true;
 }
 
@@ -306,7 +307,7 @@ function fixerAdvance() {
 function fixerEvents(a) {
     if(liuDutyEvents(a))return;
     if(cinqDuelEvents(a))return;
-    if (a.type === FIXER_RUIN) { fixerRuinEvents(a); return; }
+    if (a.type === FIXER_RUIN) return;
     const t = fixerTypes[a.type];
     put({
         id: 'fixer_task_start',
@@ -377,7 +378,7 @@ function fixerHud(parent) {
         colorTitle() ? '특색 해결사 · 실적 ' + f.merit: s.grade === 1 ? '실적 ' + f.merit + ' / ' + colorMeritCost + ' · 특색 심사': `실적 ${f.merit} / ${fixerCost()}`,
         b
     );
-    if (f.active) el('small', '진행 중 · ' + (f.active.zweiEscort?'전담 보호':f.active.shiAssassination?'시 협회 전용 암살':cinqMode(f.active)?'섕크 협회 '+cinqMode(f.active).name:f.active.liuGroup?'리우 협회 집단 전투':fixerTypes[f.active.type][1]) + (f.active.type === FIXER_RUIN ? ' · ' + fixerRuinStages[f.active.stage || 0][0]: ''), b);
+    if (f.active) el('small', '진행 중 · ' + (f.active.zweiEscort?'전담 보호':f.active.shiAssassination?'시 협회 전용 암살':cinqMode(f.active)?'섕크 협회 '+cinqMode(f.active).name:f.active.liuGroup?'리우 협회 집단 전투':fixerTypes[f.active.type][1]) + (f.active.type === FIXER_RUIN ? ' · ' + (ruinActive() ? ruinLayers[ruinState().depth].name : '출발 대기'): ''), b);
     if (managementBoss()) {
         const op = el('button', managementPending() ? '운영 · 완료 ' + managementPending() + '건': '운영', b, managementPending() ? 'mg-notice': '');
         op.onclick = () => managementWindow(op);
@@ -419,7 +420,7 @@ function fixerQuest(trigger) {
         if (f.active && !f.active.managed) {
             const a = f.active, b = el('section', null, dialog, 'revenge-entry');
             el('strong', '진행 중 · ' + fixerTypes[a.type][1], b);
-            el('p', `${fixerDanger[a.d]} · ${a.place} · ${a.type === FIXER_RUIN ? fixerRuinStages[a.stage || 0][0]: a.stage?'현장 임무':'현장 탐색'} 대기`, b);
+            el('p', `${fixerDanger[a.d]} · ${a.place} · ${a.type === FIXER_RUIN ? ruinActive() ? ruinLayers[ruinState().depth].name : '출발': a.stage?'현장 임무':'현장 탐색'} 대기`, b);
             button(
                 '의뢰 포기',
                 () => {
@@ -505,36 +506,3 @@ function fixerQuest(trigger) {
     dialog.showModal();
 }
 
-// 장기 유적 의뢰: 본격적인 탐사 시스템 전까지 사용하는 6단계 기본 흐름.
-// 단계 하나를 끝낼 때마다 다음 탐색에서 이어지며 보상은 마지막 귀환 후 1회만 지급.
-const fixerRuinStages = [
-    ['탐사 준비', '의뢰인은 빛이 바랜 지도를 내밀었다. 지도에 남아 있는 것은 지하 시설의 대략적인 윤곽뿐이다. 그곳에서 돌아오지 못한 사람들의 기록은 서류의 여백에 작게 적혀 있었다. 의뢰인은 지정 유물을 찾아 돌아오는 것까지가 계약이라고 강조한다.', '탐사 계약의 조건을 확인하고 출발한다'],
-    ['유적 진입', '두꺼운 문 너머로 빛이 닿지 않는 통로가 이어진다. 한때 이곳을 사용했던 이들의 흔적이 마치 시간이 정지한 것처럼 남아 있다. 그러나 얼마 지나지 않아 당신을 향해 움직이는 위협을 발견한다.', '입구를 지키는 위협에 맞선다'],
-    ['내부 조사', '벽에는 오래전에 사라진 시설의 명칭이 희미하게 남아 있다. 어느 방향이 목적지로 이어지는지조차 분명하지 않다. 여기서 얻은 단서를 잘못 해석하면 같은 길을 다시 걷게 될 것이다.', '남아 있는 표식과 기록을 조사한다'],
-    ['심부 진입', '깊숙한 곳에 이르자 그동안 들리지 않던 소리가 울린다. 이제껏 걸어온 길보다 멀리 돌아가야 할지도 모른다. 그때 어둠 속에서 또 하나의 위협이 길을 막는다.', '심부의 위협에 맞선다'],
-    ['유물 확인', '파손된 보관 시설 한가운데에 계약서의 그림과 일치하는 물체가 놓여 있다. 당신은 이것이 지정 유물인지 확인한다. 그동안 걸어온 길을 생각하면 아직 임무가 끝난 것은 아니다.', '지정 유물을 확보한다'],
-    ['귀환 및 인계', '지하에서 벗어나자 도시의 소음이 낯설게 느껴졌다. 의뢰인은 한참 뒤에야 운반된 유물과 기록을 대조하고 계약서의 마지막 칸에 서명할 준비를 한다. 귀환한 당신에게는 이제 보수를 받을 권리가 생겼다.', '유물과 조사 기록을 의뢰인에게 인계한다']
-];
-
-function fixerRuinEvents(a) {
-    for (const [i, [title, story, text]] of fixerRuinStages.entries()) {
-        const final = i === fixerRuinStages.length - 1;
-        const combat = i === 1 || i === 3;
-        const choice = {
-            text,
-            fx: {fixerResult: final ? 'win': 'stage'},
-            activity: combat ? 20: 10,
-            ...(combat ? {battle: 'fixerRuinEnemy' + a.d, failFx: {fixerResult: 'fail'}}: {}),
-            result: final ? '계약의 모든 조건을 충족했다.': '탐사를 이어갈 준비를 마쳤다.'
-        };
-        put({
-            id: 'fixer_ruin_' + i,
-            title: '유적 탐사 · ' + title,
-            story: (i === 0 ? a.place + '. ': '') + story,
-            choices: [
-                choice,
-                ...(!a.association ? [{text: '탐사를 중단하고 귀환한다', fx: {fixerResult: 'fail'}, activity: 5, result: '의뢰를 끝까지 수행하지 못했다.'}]: [])
-            ]
-        });
-    }
-}

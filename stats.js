@@ -65,7 +65,7 @@ function statEffects(records) {
 // 정신 능력치 포인트 소비.
 function spendStat(k) {
     normalizeStats();
-    if (!mentalStats.includes(k) || s.life.statPoints < 1 || s.battle || s.ending) return false;
+    if (!mentalStats.includes(k) || s.life.statPoints < 1 || s.battle || s.ending || ruinActive()) return false;
     s.life.statPoints--;
     s.growth[k] = (s.growth[k] || 0) + 1;
     return true;
@@ -76,7 +76,7 @@ function statPointPanel(parent) {
     const p = el('section', null, parent, 'item-card');
     el('h3', '정신 능력치 성장', p);
     el('p', '남은 성장 포인트: ' + s.life.statPoints, p);
-    for (const k of mentalStats) btn(statNames[k] + ' +1',() => spendStat(k), !s.life.statPoints || !!s.battle || !!s.ending, p);
+    for (const k of mentalStats) btn(statNames[k] + ' +1',() => spendStat(k), !s.life.statPoints || !!s.battle || !!s.ending || ruinActive(), p);
 }
 
 // combat과 신체 스탯을 화면 설명으로 변환.

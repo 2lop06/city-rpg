@@ -10,8 +10,6 @@ const associationCatalog = {
     assoc_shi: {name: '시 협회', weights: [.7, 0, 0, 0, 2.5, 0, 3.5, 0], story: '한 해결사가 약속도 없이 당신을 방문한다. 그는 화려한 성과보다 아무도 기억하지 않는 일들의 결말에 관심을 보였다. 기록 속에 남은 추적과 비공개 의뢰, 조용히 끝맺은 몇 번의 임무를 짚으며 말했다. “말보다 결과가 필요한 곳이 있습니다. 함께 일할 의향이 있습니까?”'},
     assoc_cinq: {name: '섕크 협회', weights: [.8, 0, 0, 0, 0, 3.5, 0, 0], story: '단정한 차림의 해결사가 인사를 건넨다. 그는 승리의 횟수뿐 아니라 당신이 스스로 책임졌던 싸움에 대해 질문한다. “상대와 마주하고 물러서지 않는 일은 누구나 할 수 있는 것이 아닙니다. 당신의 이름으로 맡길 일이 있기에 찾아왔습니다.”'},
     assoc_liu: {name: '리우 협회', weights: [2.6, 0, 0, 0, .1, .3, 0, 0], story: '낯선 해결사가 당신의 실적 명세를 책상 위에 내려놓는다. 위험을 마주한 횟수와 완수한 전투가 여러 장에 걸쳐 빼곡하다. “동료들이 지고 가야 할 무게를 함께 짊어질 사람이 필요합니다. 당신의 전투 기록을 보니 한번 만나 봐야겠더군요.”'},
-    assoc_seven: {name: '세븐 협회', weights: [0, 0, 3.5, 0, .7, 0, 0, 0], story: '상대는 먼저 당신이 해결한 사건 중 가장 이해하기 힘들었던 것을 이야기해 달라고 부탁했다. 같은 사실을 두 가지 방향에서 해석하던 그는 이윽고 서류를 접었다. “결말보다 그 결말에 이르는 과정이 중요할 때가 있죠. 당신의 눈과 판단을 우리 쪽에서 빌리고 싶습니다.”'},
-    assoc_devjat: {name: '제뱌찌 협회', weights: [0, 0, 0, 3.5, 0, 0, 0, 2], story: '의뢰인의 손에서 물건이 떠나고 다시 돌아오기까지, 그 사이의 모든 책임은 누군가의 몫이다. 방문한 해결사는 당신이 반환한 물품들의 기록을 확인하고 계약서를 내민다. “물건의 값만으로는 그 여정의 무게를 다 말할 수 없지요. 그 무게를 감당할 사람이 필요한 참입니다.”'}
 };
 const associationScoutMinimum = 5;
 const associationScoutChance = .35;
@@ -176,8 +174,6 @@ const associationMissionProfiles = {
     assoc_shi: {primary: FIXER_ASSASSINATION, pool: [FIXER_ASSASSINATION, FIXER_ASSASSINATION, 4, 0]},
     assoc_cinq: {primary: FIXER_DUEL, pool: [FIXER_DUEL]},
     assoc_liu: {primary: 0, pool: [0]},
-    assoc_seven: {primary: 2, pool: [2, 2, 2, 4, 0]},
-    assoc_devjat: {primary: 3, pool: [3, 3, 3, 4, FIXER_RUIN]}
 };
 
 // 입사할 때의 배치. 기존 등급은 바꾸지 않고, 경력에 맞는 과의 부원으로 시작한다.

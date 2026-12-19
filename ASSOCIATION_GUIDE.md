@@ -19,12 +19,12 @@ fixer.js의 `fixerTypes` 배열에서 유형의 이름과 기본 문장을 관�
 - `fixerBoard()`: 매 분기 15건. 유적 1건과 대결 최소 1건 보장. 암살 제외.
 - `fixerOpenPrivate(d)`: 비공개 암살 제안 발생. 자연 발생은 탐색당 6%, 제안 사이 최소 10일.
 - `fixerEvents(a)`: 일반 의뢰 시작과 마무리 인카운트. 대결과 암살은 별도 적 ID 사용.
-- `fixerRuinStages`, `fixerRuinEvents(a)`: 장기 유적 임시 6단계. 2단계에서 전투하고 마지막에만 보수가 지급된다. 세부 탐사/유물 시스템은 후속 작업.
+- 유적 의뢰는 이제 `ruins.js`의 실제 탐사 엔진에 연결된다. 자세한 규칙은 RUINS_GUIDE.md 참고.
 - `fixerEffect`: `fx: {fixerResult:'stage'}` 단계 증가, `'win'` 성공, `'fail'` 실패. 전투 실패는 `failFx`로 적용.
 - `management.js`: 사무소 계약 인원 배정. 유적에는 자기 자신을 반드시 포함해야 한다.
 
 ## 스카웃
-`associations.js`의 `associationCatalog`에 6개 협회 데이터와 스카웃 장면을 작성했다.
+`associations.js`의 `associationCatalog`에 4개 협회 데이터와 스카웃 장면을 작성했다.
 
 가중치 배열 순서:
 `[전투, 보호, 조사, 회수, 추적, 대결, 암살, 유적]`
@@ -104,3 +104,7 @@ fixer.js의 `fixerTypes` 배열에서 유형의 이름과 기본 문장을 관�
 ## v1.47.16 시 협회 전용 암살
 - 협회 발령 중 시 협회의 암살 타입은 `shiAssassination` 플래그와 `shiPlan`을 사용한다. 이미 수락한 구형 발령의 진행에는 영향을 주지 않는다.
 - 전용 준비 퀘스트, 보상, 전투 시작 효과 및 장비는 SHI_GUIDE.md 및 shi.js에 정리되어 있다.
+
+
+## v1.47.37 — 협회 정리
+현재 스카웃·발령 대상은 츠바이, 시, 섕크, 리우 네 곳이다. 기존 의뢰 유형 8종은 유지한다. 폐지 협회 소속 저장은 개인 해결사 등급·실적·재산을 유지한 독립 해결사로 전환한다.

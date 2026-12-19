@@ -43,7 +43,7 @@ const weaponArtIds = [
     'starFlame',
     'caduceus',
     'thyrsus',
-    'chrysolyre'
+    'chrysolyre','ruinStillBlade','ruinNullEdge'
 ];
 
 // 무기 ID별 SVG. switch에 case를 추가. 손잡이 중심 (0,0) 기준이며 기본 방향은 위쪽(-Y). 미등록 ID는 기본 검 모양.
@@ -62,6 +62,10 @@ function weaponArt(id, school = 'point') {
     const gun = (l, w, bayonet = false, heavy = false) => grip() + p(`M-6 7L-9 19L-3 20L4 6L${w} -4L${w} -24L${-w} -24L${-w} -4Z`, '#713d39') + r(-w, -l, w * 2, l - 23, dark) + r(-w - 1, -l, w * 2 + 2, 5, gold) + r(-w - 1, -23, w * 2 + 2, 4, gold) + line('M-3 -19V-5', gold, 2) + (bayonet ? p(`M${w} -${l-6}L${w+6} -${l+13}L${w+8} -${l-1}L${w+3} -${l-8}Z`, steel): '') + (heavy ? r(-w - 4, -18, 4, 13, steel): '');
     switch (id)
     {
+        case 'ruinStillBlade':
+            return sword(57,5,'#4a6768','#bcf1e9','#628782','#393f41')+line('M-4 -20L2 -38L-2 -47','#b6ebd6',2);
+        case 'ruinNullEdge':
+            return sword(65,9,'#282d44','#f0ddb1','#a59b8b','#292a35')+p('M-5 -15L4 -32L-3 -45L0 -58L6 -39L-1 -27L5 -15Z','#c1a8df');
         case 'marketAxe':
         return grip() + r(-3, -38, 6, 31, dark) + p('M0 -42L16 -47L20 -28L0 -31Z', steel);
         case 'marketSpear':

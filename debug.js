@@ -523,6 +523,13 @@ function debugMode() {
         }
     );
     action(office, '직원 목록 갱신', staffList);
+    const ruinTest=section('유적 탐험 테스트','해결사','유적 탐험','심연 유물 귀환 원정 사망');
+    const ruinDepth=select(ruinTest,'심도',ruinLayers.map((x,i)=>[i,x.name]));
+    action(ruinTest,'유적 입구 열기',()=>{ready();if(!ruinOffer(fixerState().active?.type===FIXER_RUIN))throw Error('먼저 진행 중인 임무를 정리하세요.');},{close:true});
+    action(ruinTest,'탐험 중 심도 변경',()=>{if(!ruinActive()||s.battle)throw Error('유적에 먼저 진입하세요.');const r=ruinState();r.depth=Number(ruinDepth.value);r.deepest=Math.max(r.deepest,r.depth);r.phase='approach';r.variant=0;ruinBuildEvent();start('ruin_scene');page='story';},{close:true});
+    action(ruinTest,'파수꾼 장면 열기',()=>{if(!ruinActive())throw Error('유적에 먼저 진입하세요.');ruinSetPhase('guardian');ruinBuildEvent();start('ruin_scene');page='story';},{close:true});
+    action(ruinTest,'귀환 전투 장면 열기',()=>{if(!ruinActive())throw Error('유적에 먼저 진입하세요.');ruinSetPhase('return');ruinBuildEvent();start('ruin_scene');page='story';},{close:true});
+    action(ruinTest,'유적 전투 패배 테스트',()=>{if(!s.battle?.ruinBattle)throw Error('유적 전투를 시작하세요.');resolveBattle(s.battle,'lose');},{battle:true,close:true});
     const jobs = section('의뢰 테스트', '해결사', '의뢰', '게시판 암살 유적 의뢰');
     const jt = select(jobs, '게시판 의뢰 종류', fixerPublicTypes.map(i => [i, fixerTypes[i][0]]));
     const jd = select(jobs, '재해 등급', fixerDanger.map((x, i) => [i, x]));

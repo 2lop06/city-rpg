@@ -63,6 +63,12 @@ const fixerEnemyStyles = [
 function enemySprite(id) {
     const e = enemies[id] || {}, boss = e.boss;
     let art = enemyArt[boss];
+    if(/^ruinEnemy[0-3](Return)?$/.test(id)){
+        const i=Number(id[9]), ret=id.endsWith('Return');
+        const color=['#695e54','#434a57','#565063','#282e44'][i];
+        const glow=['#d2a978','#81cad1','#c4a1e7','#e5dbb2'][i];
+        art=`<g fill="${color}"><path d="M28 98L12 137L37 130L49 108L60 135L76 108L92 137L110 130L88 92Z"/><path d="M28 47L13 88L34 104L44 69L76 69L84 103L107 90L92 46L70 29H48Z"/><path d="M39 38L${ret?42:34} 12L58 24L82 8L88 37L73 68L48 65Z"/><path d="M38 76L60 64L82 76L74 108L45 106Z"/></g><path fill="${glow}" d="M44 37L60 30L77 37L60 53Z"/><path fill="none" stroke="${glow}" stroke-width="2" d="M60 57L56 76L66 89L54 105"/>${i>=2?'<circle cx="60" cy="45" r="34" fill="none" stroke="'+glow+'" stroke-dasharray="3 8" opacity=".8"/>':''}`;
+    }
     if (!art) {
         let style = enemyStyles[boss] || enemyStyles[id];
         if (id === 'echo') art = enemyArt.memory;
