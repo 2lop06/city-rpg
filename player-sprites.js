@@ -96,19 +96,44 @@ function playerSprite(member = null, rank = 0, weapon = true, school = "point", 
     }
     head = `<circle cx="60" cy="33" r="16" fill="${skin}"/><path d="M43 32 Q39 8 64 13 Q82 16 78 36 L65 24 L45 38Z" fill="#24282e"/>`;
     const records = Array.isArray(weapon) ? weapon: weapon ? [{id: 'blade', slots: ['right']}]: [];
-    const drag = playerDragRecord(records), katana = playerTwoHandKatana(records);
+    const grip = playerGripPose(records);
+    const pose = grip?.pose;
+    const drag = !pose && playerDragRecord(records);
+    let legPath = 'M42 99L34 138H48L59 108L70 138H85L77 99';
+    let shoePath = 'M34 132H48V138H32ZM70 132H85L87 138H70Z';
+    let anklePath = 'M35 128L49 128M70 128L84 128';
     if (drag) {
         arms = path('M76 55L85 62L69 85L47 89L42 81L63 74L70 57Z', coat) + path('M42 55L31 61L23 79L27 94L37 91L34 80L47 68Z', coat);
         if (mid) arms += path('M27 77L23 79L27 94L37 91L34 80Z', skin) + path('M63 74L69 85L47 89L42 81Z', skin);
     }
-    if(katana) arms = path('M42 55L31 62L35 82L57 91L64 84L47 72L47 63Z',coat)
-        +path('M76 55L86 61L89 75L76 79L67 73L73 65L79 68L72 61Z',coat)
-        +path('M53 85L59 81M77 75L70 70','none','stroke="#d84b51" stroke-width="2.5"');
-    if(shi && !katana) arms += drag ? path('M27 83L36 86M44 81L48 88','none','stroke="#d84b51" stroke-width="2.5"') : path('M21 80L30 85M99 67L107 73','none','stroke="#d84b51" stroke-width="2.5"');
-    if(zwei) arms += drag ? path('M27 83L36 86M44 81L48 88','none','stroke="#bda975" stroke-width="2.3"') : path('M21 80L30 85M99 67L107 73','none','stroke="#bda975" stroke-width="2.3"');
-    const hands = katana ? path('M57 85Q62 81 66 85L68 90L63 94L58 91Z',skin)+path('M67 70Q71 67 76 71L77 76L72 80L67 76Z',skin) : drag ? path('M29 88Q34 85 39 89L40 94L35 98L29 94Z', skin) + path('M39 80Q44 77 49 81L50 86L45 90L39 86Z', skin): path('M20 83Q25 81 29 85L30 91L25 94L20 91Z', skin) + path('M98 68Q103 65 108 69L109 75L104 79L98 76Z', skin);
+    if (pose) {
+        const cuff = shi ? '#d84b51' : zwei ? '#bda975' : trim;
+        arms = pose.armPaths.map(d=>path(d,coat)).join('');
+        if (pose.seamPath) arms += path(pose.seamPath,'none','stroke="#49454e" stroke-width="1.2"');
+        if (pose.cuffPath) arms += path(pose.cuffPath,'none',`stroke="${cuff}" stroke-width="2.5"`);
+        legPath = pose.legPath || legPath;
+        shoePath = pose.shoePath || shoePath;
+        anklePath = pose.anklePath || anklePath;
+        if (pose.backArt) back = pose.backArt + back;
+    } else {
+        if(shi) arms += drag ? path('M27 83L36 86M44 81L48 88','none','stroke="#d84b51" stroke-width="2.5"') : path('M21 80L30 85M99 67L107 73','none','stroke="#d84b51" stroke-width="2.5"');
+        if(zwei) arms += drag ? path('M27 83L36 86M44 81L48 88','none','stroke="#bda975" stroke-width="2.3"') : path('M21 80L30 85M99 67L107 73','none','stroke="#bda975" stroke-width="2.3"');
+    }
+    let hands = drag ? path('M29 88Q34 85 39 89L40 94L35 98L29 94Z', skin) + path('M39 80Q44 77 49 81L50 86L45 90L39 86Z', skin): path('M20 83Q25 81 29 85L30 91L25 94L20 91Z', skin) + path('M98 68Q103 65 108 69L109 75L104 79L98 76Z', skin);
+    if (pose) {
+        // 손잡이와 동일한 변환 좌표계에 양손을 배치한다.
+        // 무기 각도나 위치를 바꾸어도 양손이 손잡이 위에서 벗어나지 않는다.
+        const glove = shi ? '#27262d' : skin, crease = shi ? '#655c62' : '#8d7565';
+        hands = `<g data-pose-grips="${pose.key}" transform="${playerGripTransform(pose)}">${pose.hands.map((h,i)=>
+            `<g data-grip="${i+1}" transform="translate(${h.x} ${h.y})">${path('M-3.5 -5.7Q-7 -3.8 -5.7 1.5L-4.6 4.6Q-.7 6.2 4.4 4.9L5.6 1.9L5.5 -2.5Q4.8 -5.1 2.2 -5.6Z',glove,'stroke-width="1.7"')}${path('M-3.4 -2.4Q.5 -.7 3.9 -2M-3 1.4L3.7 1.2','none',`stroke="${crease}" stroke-width=".85"` )}</g>`
+        ).join('')}</g>`;
+    }
     const legacyWeapon = playerWeaponLayer(records, school, form);
-    return `<svg ${drag?'class="player-drag-pose"':''} viewBox="0 0 120 150" style="overflow:visible" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><ellipse cx="60" cy="141" rx="38" ry="6" fill="#0008"/><g stroke="#15191e" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><g data-part="back">${back}</g><g data-part="legs">${path('M42 99L34 138H48L59 108L70 138H85L77 99',ring?'#c9c8bf':shi?'#222228':'#424951')}${path('M34 132H48V138H32ZM70 132H85L87 138H70Z','#25282e')}${shi?path('M35 128L49 128M70 128L84 128','none','stroke="#d84b51" stroke-width="2.5"'):''}</g><g data-part="body">${body}${details}</g><g data-part="arms">${arms}</g><g data-part="head">${head}</g><g data-part="tattoos">${tattoos}</g><g data-part="weapon">${legacyWeapon}</g><g data-part="hands">${hands}</g></g></svg>`;
+    // 얼굴을 가로지르는 자세에서는 팔을 머리 앞에 그려 올린 손과 소매의 연결이 끊기지 않게 한다.
+    const armsLayer = `<g data-part="arms">${arms}</g>`, headLayer = `<g data-part="head">${head}</g>`;
+    const upperLayers = pose?.armsOverHead ? headLayer+armsLayer : armsLayer+headLayer;
+    return `<svg ${pose?'class="player-special-pose" data-player-pose="'+pose.key+'"':drag?'class="player-drag-pose"':''} viewBox="0 0 120 150" style="overflow:visible" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><ellipse cx="60" cy="141" rx="${pose?.legPath?47:38}" ry="6" fill="#0008"/><g stroke="#15191e" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><g data-part="back">${back}</g><g data-part="legs">${path(legPath,ring?'#c9c8bf':shi?'#222228':'#424951')}${path(shoePath,'#25282e')}${shi?path(anklePath,'none','stroke="#d84b51" stroke-width="2.5"'):''}</g><g data-part="body">${body}${details}</g>${upperLayers}<g data-part="tattoos">${tattoos}</g><g data-part="weapon">${legacyWeapon}</g><g data-part="hands">${hands}</g></g></svg>`;
+
 }
 
 function currentPlayerSprite() {

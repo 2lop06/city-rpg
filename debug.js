@@ -1263,6 +1263,9 @@ function debugMode() {
     const weaponGallery = el("button", "아군 무기 SVG 미리보기", sprites);
     weaponGallery.type = "button";
     weaponGallery.onclick = previewPlayerWeapons;
+    const poseGallery = el('button', '무기 전용 잡기 자세 미리보기', sprites);
+    poseGallery.type = 'button';
+    poseGallery.onclick = () => previewPlayerWeapons('right',true);
     el('small', '실제 승진이나 저장 데이터 변경 없이 재생합니다.', scenes);
     const preview = el('button', '엄지 · 언더보스 승계 연출', scenes);
     preview.type = 'button';

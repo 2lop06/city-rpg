@@ -206,8 +206,50 @@ function caduceusWeaponArt(form) {
 // 양손으로 잡아 바닥에 끌며 다니는 대형 무기 ID 집합. 단순 양손 무기라고 모두 추가하지 않는다.
 const playerDragWeapons = new Set(['hammer', 'gradeWeapon3', 'indexGreat', 'zweiHander', 'starForce', 'chrysolyre']);
 
-function playerTwoHandKatana(records) {
-    return records.find(r=>r.id==='shiKatana' && r.slots?.includes('right') && r.slots?.includes('left'));
+// 무기별 전용 양손 자세. 무기 ID마다 별도로 등록한다.
+// 자세의 무기 좌표 x/y/angle은 손과 무기가 공통 사용한다.
+// hands의 좌표는 weaponArt와 같은 로컬 좌표 (0,0 = 손잡이 중앙).
+// armPaths / cuffPath / seamPath / legPath / shoePath는 캐릭터 120×150 좌표.
+const playerWeaponPoses = Object.freeze({
+    shiKatana: Object.freeze({
+        key: 'high-guard',
+        label: '얼굴 앞 양손 가드',
+        grip: {x: 38, y: 43, angle: 94},
+        hands: [{x: 0, y: 9}, {x: 0, y: -9}],
+        // 왼쪽 팔꿈치는 바깥으로 내밀고, 오른팔은 가슴을 가로질러 앞 손을 잡는다.
+        armPaths: [
+            'M41 53Q35 52 30 56L20 62Q17 66 20 71L27 72Q31 72 33 67L36 53L27 49L26 59L34 60L43 64Z',
+            'M76 53Q84 53 88 58L89 65Q88 70 81 72L68 72Q63 72 58 69L44 53L49 46L57 49L69 59L76 56Z'
+        ],
+        cuffPath: 'M27 49L35 52M45 53L51 47',
+        seamPath: 'M21 65L28 66L31 58M79 68L69 68L58 62',
+        armsOverHead: true,
+        // 바닥에 두 발을 벌려 중심을 낮춘 전용 하체. 바닥 높이(y=138)는 기본 몸체와 동일.
+        legPath: 'M42 99L32 112L26 134L40 137L53 119L61 108L74 120L88 137L101 134L91 112L77 99Z',
+        shoePath: 'M26 132L40 134L41 138H22L23 134ZM87 133L100 131L105 136V138H87Z',
+        anklePath: 'M28 129L41 132M88 132L99 129',
+        // 검집은 인체 뒤쪽, 반대 방향을 향한다. 전투 능력에는 영향 없음.
+        backArt: '<g data-part="pose-sheath" stroke-linejoin="round"><path d="M79 96L76 88L12 101L5 106L12 109Z" fill="#222631" stroke="#15191e" stroke-width="2.2"/><path d="M73 92L13 105" fill="none" stroke="#454e58" stroke-width="1.3"/><path d="M9 103L14 102L16 108L12 109Z" fill="#8f343b" stroke-width="1"/><path d="M76 89L80 90L81 95L77 97Z" fill="#a13a43" stroke-width="1.4"/></g>'
+    })
+});
+
+function playerWeaponPoseForRecord(r) {
+    if (!r?.slots?.includes('right') || !r.slots.includes('left')) return null;
+    return Object.hasOwn(playerWeaponPoses,r.id) ? playerWeaponPoses[r.id] : null;
+}
+
+// 아군 복장과 무기 레이어 양쪽에서 공유. 실제 장착 기록이 양손일 때만 자세 활성화.
+function playerGripPose(records) {
+    for (const record of records || []) {
+        const pose = playerWeaponPoseForRecord(record);
+        if (pose) return {record, pose};
+    }
+    return null;
+}
+
+function playerGripTransform(pose) {
+    const {x,y,angle,scale=1} = pose.grip;
+    return `translate(${x} ${y}) rotate(${angle})${scale!==1?' scale('+scale+')':''}`;
 }
 
 function playerDragRecord(records) {
@@ -249,8 +291,8 @@ function playerWeaponLayer(records, school = 'point', form = null) {
     const guns = ['thumbMusket', 'thumbCarbine', 'thumbRifle', 'thumbHeavy', 'impactCannon'];
     return records.map(({id, slots}) => {
         if (!Array.isArray(slots)) return '';
-        if(id==='shiKatana' && slots.includes('right') && slots.includes('left'))
-            return `<g data-weapon="${id}" data-hand="both" transform="translate(66.5 81) rotate(33)">${weaponArt(id,school)}</g>`;
+        const pose = playerWeaponPoseForRecord({id,slots});
+        if (pose) return `<g data-weapon="${id}" data-hand="both" data-grip-pose="${pose.key}" transform="${playerGripTransform(pose)}">${weaponArt(id,school)}</g>`;
         if (playerDragWeapons.has(id) && slots.includes('right') && slots.includes('left')) {
             const scale = id === 'hammer' ? 47 / (48 * .8): 1;
             const angle = id === 'hammer' ? -143: id==='zweiHander'?-117:-124;
@@ -268,32 +310,44 @@ function playerWeaponLayer(records, school = 'point', form = null) {
 }
 
 // 왼손/오른손 장착 모습을 확인하는 개발자 미리보기.
-function previewPlayerWeapons(initialHand = 'right') {
+function previewPlayerWeapons(initialHand = 'right', initialPoseOnly = false) {
     const d = el('dialog', null, document.body, 'zone-confirm enemy-gallery');
     el('h3', '아군 무기 SVG 미리보기', d);
     const close = el('button', '닫기', d);
     close.onclick = () => d.close();
-    const controls = el('div', null, d);
+    const controls = el('div', null, d, 'weapon-pose-controls');
     const left = el('button', '왼손 장착', controls), right = el('button', '오른손 장착', controls);
+    const poseOnly = el('button', '전용 자세만 보기', controls);
+    poseOnly.type = 'button';
+    let selectedHand = initialHand === 'left' ? 'left' : 'right', onlyPose = !!initialPoseOnly;
     const grid = el('div', null, d, 'enemy-gallery-grid');
     function draw(hand) {
+        selectedHand = hand;
+        poseOnly.textContent = onlyPose ? '모든 무기 보기' : '전용 자세만 보기';
+        poseOnly.setAttribute('aria-pressed',String(onlyPose));
+        grid.classList.toggle('weapon-pose-filter',onlyPose);
         left.disabled = hand === 'left';
         right.disabled = hand === 'right';
         grid.replaceChildren();
         const add = (id, slots, school = 'point', label = '', form = null) => {
             const c = el('div', null, grid, 'enemy-gallery-card');
             c.innerHTML = playerSprite(id==='zweiHander'?'assoc_zwei':id==='shiKatana'?'assoc_shi':null, 0, [{id, slots}], school, form);
+            if(Object.hasOwn(playerWeaponPoses,id)) c.classList.add('weapon-pose-card');
             el('strong', label || gear[id]?.name || id, c);
         };
         for (const id of weaponArtIds) {
             if (!gear[id]) continue;
-            const slots = playerDragWeapons.has(id) || id==='shiKatana' ? ['right', 'left']: [hand];
-            add(id, slots, 'point', playerDragWeapons.has(id) ? gear[id].name + ' · 양손 끌기': id==='shiKatana' ? gear[id].name + ' · 양손' : '');
+            const pose = Object.hasOwn(playerWeaponPoses,id) ? playerWeaponPoses[id] : null;
+            const drag = playerDragWeapons.has(id);
+            if (onlyPose && !pose && !drag) continue;
+            const slots = pose || drag ? ['right', 'left']: [hand];
+            add(id, slots, 'point', pose ? gear[id].name+' · '+pose.label : drag ? gear[id].name+' · 양손 끌기' : '');
             if (id === 'ringWeapon') {
                 add(id, slots, 'beast', '약지 · 야수파');
                 add(id, slots, 'body', '약지 · 신체파');
             }
         }
+        if (onlyPose) return;
         add('loyaltyChain', ['special'], 'point', '의리사슬 · 특수');
         const chains = el('div', null, grid, 'enemy-gallery-card');
         chains.innerHTML = playerSprite('middle', 2, [
@@ -307,6 +361,7 @@ function previewPlayerWeapons(initialHand = 'right') {
         c.innerHTML = playerSprite(null, 0, [{id: 'blade', slots: ['right']}, {id: 'knife', slots: ['left']}]);
         el('strong', '양손 개별 무기', c);
     }
+    poseOnly.onclick = () => {onlyPose=!onlyPose;draw(selectedHand);};
     left.onclick = () => draw('left');
     right.onclick = () => draw('right');
     draw(initialHand === 'left' ? 'left': 'right');

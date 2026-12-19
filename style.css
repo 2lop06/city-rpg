@@ -5809,3 +5809,25 @@ dialog.thumb-succession-scene {
     .debug-dialog .debug-panel label {flex-basis:135px;}
     .debug-dialog .debug-status {padding:8px 10px;}
 }
+
+
+/* v1.47.22 — 전용 잡기/양손 자세를 자세히 볼 수 있는 미리보기 모드 */
+.weapon-pose-controls {
+    display:flex;
+    gap:6px;
+    flex-wrap:wrap;
+    margin:8px 0 2px;
+}
+.weapon-pose-controls button[aria-pressed=true] {
+    border-color:var(--gold);
+    box-shadow:inset 0 0 0 1px var(--gold);
+}
+.enemy-gallery-grid.weapon-pose-filter {
+    grid-template-columns:repeat(auto-fit,minmax(min(155px,100%),1fr));
+}
+.enemy-gallery-grid.weapon-pose-filter .enemy-gallery-card svg {
+    max-width:155px;
+}
+.enemy-gallery-grid .weapon-pose-card svg {
+    overflow:visible;
+}
