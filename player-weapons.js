@@ -116,13 +116,18 @@ function weaponArt(id, school = 'point') {
         case 'indexRapier':
         return sword(55, 2, '#d5d8d5', '#fff', gold) + line('M-9 -8Q0 4 9 -8', gold, 2) + line('M-2 -19L3 -25L-2 -31', '#79828a', 2);
         case 'zweiHander':
-        return r(-3,-15,6,32,'#364452') + r(-5,14,10,5,'#bda975')
-            + p('M-11 -14L-11 -70L-7 -88L0 -99L7 -88L11 -70L11 -14L6 -11L-6 -11Z','#889aa8')
-            + p('M0 -95L7 -84L8 -68L8 -17L0 -17Z','#d9e3e5')
-            + p('M-7 -75L-3 -83L-3 -20L-7 -20Z','#536d87','stroke="none"')
-            + line('M0 -91V-17','#edf1ef',1.3)
-            + p('M-18 -19L-12 -23L-5 -17H5L12 -23L18 -19L16 -13L5 -11H-5L-16 -13Z','#bda975')
-            + r(-5,-14,10,6,'#526475') + line('M-2 -6L2 -3M-2 1L2 4M-2 8L2 11','#7a8c9c',1.2);
+        // 양손잡이 중심은 유지하고 검신을 길고 좁게. 독자적인 흑강·청회색 마감과 보조 가드.
+        return r(-3.2,-15,6.4,30,'#242a30')
+            + p('M-5 -25L-5.5 -88L-3.8 -101L0 -112L3.8 -101L5.5 -88L5 -25Z','#333c44','stroke-width="2"')
+            + p('M-4 -29L-4.3 -89L0 -108L-1.3 -29Z','#7c8992','stroke="none"')
+            + p('M1.2 -29L0 -108L4.3 -89L4 -29Z','#515e68','stroke="none"')
+            + line('M0 -102V-29','#1b242c',1.1)
+            + p('M-4 -14H4L5 -25H-5Z','#2e363d','stroke-width="1.4"')
+            + p('M-5 -26L-10 -29L-12 -27L-9 -22L-5 -22H5L9 -22L12 -27L10 -29L5 -26Z','#424e57','stroke-width="1.6"')
+            + p('M-18 -13L-17 -18L-12 -16L-5 -14H5L12 -16L17 -18L18 -13L15 -10L7 -12H-7L-15 -10Z','#323e48','stroke-width="2"')
+            + line('M-14 -15L-6 -13H6L14 -15','#84929c',1.15)
+            + p('M-4 14L-6 17L-3 21H3L6 17L4 14Z','#36434d','stroke-width="1.8"')
+            + line('M-2 -11L2 -8M-2 -5L2 -2M-2 1L2 4M-2 7L2 10','#57616b',1.1);
         case 'indexGreat':
         return sword(92, 11, '#aebbc0', '#e6ece9', gold) + line('M-9 -14L9 -25L-9 -36L9 -47L-9 -58L9 -69L-9 -80', '#555a65', 3);
         case 'indexTwin':
@@ -233,8 +238,8 @@ function playerWeaponLayer(records, school = 'point', form = null) {
         if (!Array.isArray(slots)) return '';
         if (playerDragWeapons.has(id) && slots.includes('right') && slots.includes('left')) {
             const scale = id === 'hammer' ? 47 / (48 * .8): 1;
-            const angle = id === 'hammer' ? -143: id==='zweiHander'?-119:-124;
-            return `<g data-weapon="${id}" data-hand="both" transform="translate(39 89) rotate(${angle}) scale(${scale})">${weaponArt(id,school)}<rect x="-3" y="-8" width="6" height="17" rx="1" fill="#59453b" stroke="#15191e" stroke-width="1.5"/></g>`;
+            const angle = id === 'hammer' ? -143: id==='zweiHander'?-117:-124;
+            return `<g data-weapon="${id}" data-hand="both" transform="translate(39 89) rotate(${angle}) scale(${scale})">${weaponArt(id,school)}<rect x="-3" y="-8" width="6" height="17" rx="1" fill="${id==='zweiHander'?'#28313a':'#59453b'}" stroke="#15191e" stroke-width="1.5"/></g>`;
         }
         if (slots.includes('special')) return id === 'loyaltyChain' ? `<g data-weapon="${id}" data-hand="special">${loyaltyChainBody()}</g>`: '';
         const hand = slots.includes('right') ? 'right': slots.includes('left') ? 'left': null;

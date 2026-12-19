@@ -1,6 +1,6 @@
 // ============================================================
 // zwei.js — 츠바이 제식 장비 및 전담 보호 콘텐츠
-// 의뢰 발령 → 5개 보호 사건(각 활동량 10) → 계약 결산.
+// 의뢰 발령 → 8개 보호 사건(총 활동량 50) → 계약 결산.
 // 일반 전용 사건은 아래쪽 root() 예시처럼 추가할 수 있다.
 // ============================================================
 const zweiClients = [
@@ -9,9 +9,24 @@ const zweiClients = [
     {name:'이안', role:'시설 관리 기술자', intro:'낡은 주택가의 시설을 수리하며 생계를 이어 간다. 고장 신고는 갈수록 늘어나는데 정작 신고한 사람을 현장에서 만난 적은 없다고 한다.'},
     {name:'미라', role:'물류 기록원', intro:'서류 한 장의 값이 사람의 목숨보다 비싼 곳에서 일한다. 맡은 기록을 넘기기 전까지 자신의 안전을 보장해 달라는 것이 계약의 전부다.'}
 ];
-const zweiEscortLength = 5;
-const zweiEscortActivity = 10;
-const zweiEscortTitles = ['계약의 첫날','불온한 징조','첫 번째 위협','긴 하루의 끝','계약의 마지막 날'];
+const zweiEscortLength = 8;
+const zweiEscortActivity = 10; // 이전 저장의 5단계 계약 전용
+const zweiEscortCosts = [6,6,6,6,8,6,6,6];
+const zweiEscortTitles = ['계약의 첫날','주변 조사','위험 징후','대피 결정','첫 번째 위협','교전 이후','최종 안전 확인','계약의 마지막 날'];
+const zweiPreparationByDanger = [3,4,5,6,8,10];
+function zweiEscortSteps(a) {return a.version===2 ? zweiEscortLength : 5;}
+function zweiEvacuationNeed(a = zweiEscortState()) {
+    if (!a) return Infinity;
+    return a.version===2 ? (zweiPreparationByDanger[fixerState().active?.d] ?? 4) : 2;
+}
+function zweiHandoffNeed(a = zweiEscortState()) {
+    if (!a) return Infinity;
+    if (a.version!==2) return a.evacuated?0:2;
+    return a.evacuated?Math.ceil(zweiEvacuationNeed(a)/2):zweiEvacuationNeed(a);
+}
+function zweiCanEvacuate() {const a=zweiEscortState();return !!a && !a.evacuated && a.prep>=zweiEvacuationNeed(a);}
+function zweiCanHandoff() {const a=zweiEscortState();return !!a && a.prep>=zweiHandoffNeed(a);}
+
 
 function zweiEscortActive() {
     return s.life.social.member === 'assoc_zwei' && !!fixerState().active?.zweiEscort;
@@ -20,12 +35,13 @@ function zweiEscortActive() {
 function zweiEscortState() {
     if (!zweiEscortActive()) return null;
     const c = fixerState().active;
-    if (s.life.zweiEscort?.contract === c.id) return s.life.zweiEscort;
+    if (s.life.zweiEscort?.contract === c.id) return s.life.zweiEscort; // v1.47.8 저장은 기존 진행 유지
+
     const index = Number.isInteger(c.zweiClient) ? c.zweiClient : 0;
     const person = zweiClients[index] || zweiClients[0];
     const maxHp = [55,75,105,155,235,380][c.d] || 75;
     return s.life.zweiEscort = {contract:c.id, client:index, name:person.name, step:0, prep:0, hp:maxHp, maxHp,
-        evacuated:false, encounters:[], startQuarter:s.life.quarter};
+        evacuated:false, encounters:[], startQuarter:s.life.quarter, version:2, variants:zweiChooseVariants()};
 }
 
 function zweiBeginEscort(c) {
@@ -34,7 +50,7 @@ function zweiBeginEscort(c) {
     if (a) line(a.name + '의 전담 보호 발령 · 활동량 50에 걸쳐 보호 임무를 수행합니다.');
 }
 
-// 사전 대비 2 이상이면 대피 가능. 실패하거나 계약을 종료하면 단 한 번 보수/공적 정산.
+// 계약 위험도에 맞는 대비량을 사용한다. 실패·완수 시 보수/공적은 한 번 정산.
 function zweiEscortEffect(f) {
     const a = zweiEscortState();
     if (!a || s.event !== 'zwei_escort_' + a.step) return;
@@ -46,14 +62,16 @@ function zweiEscortEffect(f) {
     if (!f.zweiStep) return;
     const x = f.zweiStep;
     a.prep = Math.max(0, a.prep + (x.prep || 0));
-    if (x.evacuate && a.prep >= 2) {a.evacuated = true; a.prep -= 2;}
+    if (x.evacuate && zweiCanEvacuate()) {a.prep -= zweiEvacuationNeed(a); a.evacuated = true;}
+    if (x.handoff && zweiCanHandoff()) a.prep -= zweiHandoffNeed(a);
+
     if (x.heal) a.hp = Math.min(a.maxHp, a.hp + Math.round(a.maxHp * x.heal));
     if (x.returnClient) a.evacuated = false;
     if (a.hp <= 0) {fixerEffect({fixerResult:'fail'}); return;}
-    a.encounters.push(s.event);
+    a.encounters.push(event(s.event)?.variantKey || s.event);
     a.step++;
     fixerState().active.stage = a.step;
-    if (a.step >= zweiEscortLength) {
+    if (a.step >= zweiEscortSteps(a)) {
         const c = fixerState().active;
         c.zweiClientName = a.name;
         c.zweiClientHp = a.hp;
@@ -69,7 +87,7 @@ function zweiChoice(text, result, step = {}, extra = {}) {
     return {text, result, activity:zweiEscortActivity, fx:{zweiStep:step}, ...extra};
 }
 
-function zweiEscortEvents() {
+function zweiLegacyEscortEvents() {
     const a = zweiEscortState();
     if (!a) return;
     const c = fixerState().active, p = zweiClients[a.client] || zweiClients[0], n = a.name;
@@ -119,6 +137,198 @@ function zweiEscortEvents() {
         activity:zweiEscortActivity}));
 }
 
+// 단계별 전용 인카운트. 계약을 시작할 때 각 단계에서 하나를 추첨해 저장한다.
+// 각 행: [제목, 이야기, 일반 대비 선택, 집중 대비 선택, 다른 대응 선택].
+// 선택: [선택지, 결과]. 보상·비용은 아래의 단계별 처리에서 일관되게 적용한다.
+const zweiEscortVariants = {
+    1: [
+        ['불규칙한 통근길','{n}의 일과에는 매일 다른 용무가 끼어 있었다. 예고 없이 바뀌는 목적지는 의뢰인 자신에게도 익숙하지 않은 길이다. 협회에서 받은 지도를 펼쳤지만 마지막 개정 날짜는 꽤 오래전이었다.',
+            ['평소에 다니는 길을 함께 확인한다','자주 통과하는 장소와 안전하게 기다릴 수 있는 곳을 기록했다.'],
+            ['협회 연락망을 통해 주변 상황을 전수 확인한다','추가 지원 인력이 여러 장소의 현황을 확인해 주었다. 누락된 정보가 보충되었다.'],
+            ['오늘은 의뢰인의 일정에 집중한다','예정된 업무를 무리 없이 마쳤다.']],
+        ['잠겨 있는 문','보호 구역으로 지정한 건물에서 관리자가 열쇠를 바꿨다는 소식이 전해졌다. 계약을 맺은 날에는 접근할 수 있었던 시설이 지금은 마음대로 드나들 수 없는 장소가 되어 있었다.',
+            ['관리자와 접근 권한을 확인한다','보호 범위와 출입 가능 여부를 확인했다.'],
+            ['별도의 안전 장소 사용 계약을 체결한다','관리 주체가 분명한 장소를 추가로 확보했다.'],
+            ['기존 계약 범위를 유지한다','오늘의 일정만은 변경 없이 진행했다.']],
+        ['대답 없는 연락처','비상시 도움을 요청할 연락처 가운데 한 곳이 응답하지 않는다. {n}은 예전부터 알던 사람이니 걱정할 필요는 없다고 말한다. 하지만 한 번도 확인하지 않은 약속에 모든 것을 맡길 수는 없다.',
+            ['연락처와 응답 여부를 다시 확인한다','확인된 연락망을 정리하고 응답이 없는 연락처를 제외했다.'],
+            ['협회에 보조 연락 담당자와 대기 인력을 요청한다','정식 지원 창구와 대기 연락책을 확보했다.'],
+            ['의뢰인의 지인에게 연락을 맡긴다','{n}이 익숙한 관계에 의지하도록 두었다.']],
+        ['엉킨 배송 일정','예정되었던 거래와 배송이 한꺼번에 몰려들었다. {n}의 하루가 예상보다 길어졌고, 주위에는 처음 보는 방문자들이 오가기 시작했다. 모두를 의심하는 일도, 모두를 신뢰하는 일도 불가능하다.',
+            ['예정된 방문자 명단과 일정을 대조한다','어떤 만남이 예정되어 있는지 정리했다.'],
+            ['추가 확인 업무를 협회에 의뢰한다','변경된 일정과 만남에 대한 확인을 마쳤다.'],
+            ['의뢰인의 업무가 끝날 때까지 동행한다','급한 거래를 끝내고 잠시 휴식할 시간을 마련했다.']],
+        ['야간 근무의 그림자','낮에는 익숙했던 장소가 어둠이 내려앉자 전혀 다르게 보인다. {n}은 갑작스레 오늘 밤에도 일을 해야 한다고 통보했다. 처음 받은 계약서에는 야간 일정에 관한 내용이 없었다.',
+            ['새로운 일정을 반영해 계획을 다시 세운다','야간 동행을 고려한 계획을 수립했다.'],
+            ['교대 인력과 비상 지원을 추가로 배정한다','낮과 밤의 공백을 메우는 지원 체계를 마련했다.'],
+            ['일정을 유지하고 휴식을 교대로 취한다','긴장 속에서도 체력을 조금 비축했다.']]
+    ],
+    2: [
+        ['문 앞의 경고장','{n}이 발견한 종이에는 아무 서명도 없었다. 단지 앞으로의 일을 재고하라는 모호한 문장이 적혀 있었다. 그것이 현실적인 위협인지 누군가의 악의적인 장난인지는 아직 분명하지 않다.',
+            ['경고를 협회에 보고하고 기록한다','상황을 기록하고 필요한 대응을 검토했다.'],
+            ['지원 담당자와 상황을 철저히 재평가한다','불확실한 정보까지 대조하며 비상 대응을 준비했다.'],
+            ['의뢰인을 안심시킨다','지금은 불안을 진정시키는 데 시간을 사용했다.']],
+        ['어긋난 약속','{n}이 기다리던 사람과 약속 장소가 갑자기 바뀌었다. 상대는 사소한 변경이라 주장하지만, 의뢰인에게 설명한 이유는 앞뒤가 맞지 않는 부분이 있다.',
+            ['변경된 약속의 정당성을 확인한다','약속의 경위를 다시 확인하고 대비 계획을 갱신했다.'],
+            ['모든 예정 일정을 다시 검토한다','많은 시간을 들여 확인을 마쳤다. 집중력을 소모했지만 대응 방향이 선명해졌다.'],
+            ['의뢰인의 판단을 존중하고 곁에 머문다','의뢰인이 불필요하게 동요하지 않도록 했다.']],
+        ['사라진 이웃','며칠 전까지만 해도 매일 인사를 건네던 사람이 보이지 않는다. {n}은 자신과 무관한 사건일 것이라 생각하지만 주변의 분위기는 달라져 있었다. 직접적인 증거가 없다는 이유만으로 방심하기 어렵다.',
+            ['주변 변화에 대한 정식 보고를 요청한다','확인할 수 있는 범위에서 정보를 얻었다.'],
+            ['협회와 함께 보호 계획을 전면 검토한다','원래 계획이 유효한지 빠짐없이 점검했다.'],
+            ['의뢰인의 일과를 조용히 지켜준다','모르는 일에 대해 단정하지 않고 불안을 누그러뜨렸다.']],
+        ['아는 이름을 부르는 낯선 사람','한 방문객이 {n}의 이름을 부르며 오랜 지인처럼 말을 걸었다. 의뢰인의 표정은 그 사람을 기억하지 못한다는 사실을 숨기지 못했다. 그는 별다른 설명도 남기지 않고 사라졌다.',
+            ['의뢰인과 방문 경위를 확인한다','그날의 상황을 정리하고 연락 체계를 점검했다.'],
+            ['협회에 신원 확인과 긴급 지원을 동시에 요청한다','불확실한 접촉을 고려해 안전 조치를 추가했다.'],
+            ['의뢰인에게 휴식을 권한다','당장 설명하기 어려운 일은 잠시 미루었다.']],
+        ['계약 내용의 유출','{n}이 협회와 맺은 계약의 일부를 제삼자가 알고 있다는 사실이 드러났다. 어떻게 알게 되었는지는 확실하지 않지만, 처음 세운 계획을 그대로 신뢰할 수 없게 되었다.',
+            ['계약 담당자와 정보의 범위를 확인한다','노출된 내용을 바탕으로 기존 계획을 보완했다.'],
+            ['보호 계획 전반을 교체할 준비를 한다','밤늦게까지 협회와 새로운 대응을 협의했다.'],
+            ['의뢰인의 상태를 돌보며 추가 연락을 기다린다','충격을 받은 {n}에게 잠시 숨을 돌릴 시간을 주었다.']]
+    ],
+    5: [
+        ['안도와 후회','첫 교전이 끝났지만 {n}의 손은 아직 떨리고 있다. 싸움에서 이기는 것이 곧 누군가의 일상을 되돌리는 것은 아니라는 사실이 새삼 무겁게 다가온다.',
+            ['의뢰인의 상태를 살피고 휴식을 마련한다','지친 몸과 마음을 가라앉히도록 도왔다.'],
+            ['교전 기록을 검토해 보호 계획을 개선한다','남은 기간에 필요한 대응을 다시 정리했다.'],
+            ['의뢰인이 하려던 일을 함께 마무리한다','평소의 삶을 되찾도록 도왔다.']],
+        ['응급 정비','교전의 흔적이 제복과 주변에 남아 있다. {n}의 일과도 중단되었다. 누가 무엇을 잃었는지 확인하는 데 생각보다 많은 시간이 걸린다.',
+            ['의뢰인의 상태를 확인하고 필요한 지원을 받게 한다','안전과 회복을 먼저 확보했다.'],
+            ['교전 후의 문제점을 협회에 자세히 전달한다','보호 과정에서 부족했던 부분을 보완했다.'],
+            ['의뢰인의 밀린 업무를 돕는다','중단된 일상에 작은 균형을 되찾았다.']],
+        ['뒤늦은 감사','{n}이 지난 일을 이야기하며 감사의 말을 건넨다. 그 표정에는 고마움뿐 아니라 앞으로 또 무슨 일이 일어날지 모른다는 두려움도 섞여 있었다.',
+            ['차분히 대화하며 안정된 휴식을 돕는다','의뢰인이 마음을 진정시키고 상태를 회복했다.'],
+            ['남은 위험을 정리하고 대응 방안을 공유한다','앞으로의 계획을 다시 세우느라 적잖은 시간을 보냈다.'],
+            ['의뢰인과 평소의 일과를 재개한다','잠시나마 계약이 아닌 일상에 집중했다.']],
+        ['결과 보고서','협회는 이번 교전의 경위와 의뢰인의 상태를 보고하라고 지시했다. 서류는 짧지만 그 안에 들어가야 할 일은 너무 많았다. 보호의 결과를 적는 일 역시 임무의 일부다.',
+            ['의뢰인부터 살피고 간단한 보고서를 올린다','필요한 내용만 전달한 뒤 회복을 지원했다.'],
+            ['예방 조치를 담은 상세 보고서를 작성한다','상부에 남은 위험에 대한 대비책을 정리해 보냈다.'],
+            ['긴급하지 않은 보고는 미루고 일정을 회복한다','{n}의 생활을 정상화하는 데 힘썼다.']],
+        ['흩어진 일정','위험을 넘기기는 했지만 예약과 약속은 이미 엉망이 되었다. {n}은 모든 일이 더 늦어지기 전에 일상으로 돌아가고 싶어 한다. 당신은 서두르는 것과 안전한 것의 차이를 알고 있다.',
+            ['무리하지 않도록 충분히 쉬게 한다','회복을 가장 먼저 고려했다.'],
+            ['남은 일정을 재조정하고 보호 계획을 손본다','앞으로의 일정에 필요한 안전 조치를 마련했다.'],
+            ['의뢰인이 중요하게 여기는 일을 함께 처리한다','일상을 회복할 기회를 마련했다.']]
+    ],
+    6: [
+        ['마지막 인수인계','협회 담당자로부터 인계 준비가 시작되었다는 연락이 왔다. 계약이 끝날 때까지 남은 시간이 짧아지자 오히려 평소보다 실수가 생기기 쉽다.',
+            ['인계 내용과 담당자 연락처를 대조한다','인수인계에 필요한 기본 확인을 마쳤다.'],
+            ['추가 지원을 배정해 인계 전반을 재검토한다','마지막 인계에 필요한 보조 조치를 확보했다.'],
+            ['의뢰인이 무리하지 않도록 휴식을 돕는다','남은 시간을 회복에 사용했다.']],
+        ['변경된 인계 일정','예정했던 인계 시간이 바뀌었다는 공식 연락이 도착한다. {n}은 이제 위험이 끝난 줄 알았지만, 계약은 아직 유효하다. 마지막 계획을 다시 세워야 할지도 모른다.',
+            ['변경 사항을 확인하고 일정을 조정한다','새 인계 일정에 필요한 대응을 준비했다.'],
+            ['협회에 별도의 인계 지원을 요청한다','일정 변경으로 생긴 공백을 보조 계획으로 메웠다.'],
+            ['의뢰인이 불안해하지 않도록 상태를 돌본다','마지막까지 침착함을 되찾도록 도왔다.']],
+        ['안전 장소의 재점검','계약 초기에 준비해 두었던 장소 중 몇 곳은 이미 이용하기 어려워졌다. 한 분기 동안 상황은 너무 많이 달라졌다. 오래된 대비책만으로는 남은 시간을 책임질 수 없다.',
+            ['현재 이용할 수 있는 장소를 확인한다','유효한 안전 계획을 다시 정리했다.'],
+            ['예비 장소와 지원 체계를 추가로 확보한다','변화한 상황에 맞는 별도 안전 장치를 마련했다.'],
+            ['지친 의뢰인을 돌본다','{n}의 회복을 먼저 챙겼다.']],
+        ['마지막으로 남은 용무','{n}은 계약이 끝나기 전에 꼭 처리해야 할 일이 있다고 말한다. 예상하지 못했던 용무는 단순해 보이지만, 지금까지 세운 인계 계획과는 다소 어긋난다.',
+            ['용무의 내용과 인계 계획을 함께 검토한다','일정을 조정하고 기본적인 안전 조치를 준비했다.'],
+            ['협회와 함께 용무 및 인계 절차를 별도로 준비한다','추가 인력의 도움으로 두 문제를 동시에 해결할 준비를 갖췄다.'],
+            ['무리한 일정 대신 상태를 돌본다','남은 시간을 쉬는 데 사용했다.']],
+        ['끝나지 않은 소문','위험이 끝났다는 소문과 아직 끝나지 않았다는 소문이 동시에 들려온다. {n}은 어느 쪽을 믿어야 할지 모르겠다며 당신에게 판단을 맡겼다.',
+            ['확인된 사실만 모아 대비책을 보완한다','믿을 만한 정보와 불확실한 말을 구분했다.'],
+            ['협회로부터 추가 확인과 인계 지원을 받는다','마지막 순간까지 사용할 수 있는 지원 체계를 확보했다.'],
+            ['소문보다 의뢰인의 현재 상태를 중시한다','불필요한 긴장을 낮추고 휴식을 마련했다.']]
+    ]
+};
+function zweiChooseVariants() {
+    return Object.fromEntries(Object.entries(zweiEscortVariants).map(([step,list])=>[step,Math.floor(Math.random()*list.length)]));
+}
+
+// 새 계약 전용 사건 생성. 단계별 비용을 모두 합하면 정확히 50.
+// 집중 대비는 보조 인력 비용 또는 정신력을 요구하므로 모든 고위험 대피가 무료는 아니다.
+function zweiEscortEvents() {
+    const a=zweiEscortState();
+    if (!a) return;
+    if (a.version!==2) return zweiLegacyEscortEvents();
+    const c=fixerState().active, p=zweiClients[a.client] || zweiClients[0], n=a.name;
+    const need=zweiEvacuationNeed(a), handoff=zweiHandoffNeed(a);
+    const fee=Math.max(300,Math.round(c.money*.04/100)*100);
+    const substitute=t=>t.replaceAll('{n}',n);
+    const z=(text,result,step={},extra={})=>zweiChoice(substitute(text),substitute(result),step,
+        {...extra,fx:{zweiStep:step,...extra.fx}});
+    const combat=(text,result)=>z(text,result,{}, {battle:'fixerEnemy'+c.d,zweiProtect:!a.evacuated,failFx:{zweiFail:true}});
+    const support=(text,result,points)=>z(text+' [대비 +'+points+' / '+fee.toLocaleString()+'안]',result+' 사전 대비 +'+points+'. 지원비 -'+fee.toLocaleString()+'안.',{prep:points},{req:{money:fee},fx:{money:-fee}});
+    const threats=[
+        '공방의 장부에 관한 정보를 알고 있다는 낯선 자가 나타났다.',
+        '오랫동안 점포에 경고를 남겼던 무리가 모습을 드러냈다.',
+        '시설 점검 요청과 관련된 수상한 방문자가 다시 다가왔다.',
+        '기록의 인계를 기다려 왔던 자가 먼저 모습을 드러냈다.'
+    ];
+    const stages=[
+        {title:'계약의 첫날',story:c.place+'. 한 분기 동안 '+p.role+' '+n+'의 신변을 책임지게 되었다. '+p.intro+'\n\n계약서에 적힌 위험도는 '+fixerDanger[c.d]+'이다. 위험할수록 충분한 정보와 지원이 필요하다. 무엇부터 준비할 것인가?',
+            choices:[
+                z('생활 동선과 비상 연락망을 확인한다 [대비 +2]','일상과 기본 대응 절차를 확인했다. 사전 대비 +2.',{prep:2}),
+                z('의뢰인과 협회 기록을 밤늦게까지 검토한다 [대비 +3 / 정신력 -5]','좀 더 깊게 확인한 끝에 예외 상황까지 검토했다. 사전 대비 +3.',{prep:3},{fx:{sp:-5}}),
+                z('의뢰인의 이야기를 들으며 신뢰를 쌓는다 [대비 +1 / 정신력 +4]','불안의 원인을 듣고 한결 편해진 의뢰인을 보았다. 사전 대비 +1.',{prep:1},{fx:{sp:4}})
+            ]},
+        null,null,
+        {title:'대피 결정',story:'지금까지 수집한 정보와 확보한 지원을 종합해 보니, 더 이상 위험을 가볍게 볼 수 없다. '+n+'은(는) 당신의 결정을 기다린다.\n\n'+(zweiCanEvacuate()?'현재 확보한 대비책으로 안전한 곳에 인계할 수 있다.':'현재 준비로는 비상 대피의 안전을 보장할 수 없다. 동행을 계속하며 직접 싸워야 한다.'),
+            choices:[
+                z('의뢰인을 안전한 장소로 대피시킨다 [대비 '+need+' 소모]','의뢰인을 안전한 장소에 인계했다. 다음 교전에서는 직접 보호할 필요가 없다.',{evacuate:true},{req:{zweiEvacuate:true}}),
+                z('대피하지 않고 의뢰인과 동행하며 대비를 보완한다 [대비 +1]','대피를 미루고 남은 위험에 대비했다. 교전 시 곁에서 지켜야 한다. 사전 대비 +1.',{prep:1}),
+                z('의뢰인의 상태를 돌보고 교전에 대비한다 [대상 체력 15% 회복]','마지막으로 상태를 점검하고 의뢰인과 함께 현장에 남았다.',{heal:.15})
+            ]},
+        {title:'첫 번째 위협',story:(a.evacuated?n+'의 안전을 확인한 직후 위협이 모습을 드러냈다. 의뢰인은 안전한 곳에 있으므로 눈앞의 적에게 집중할 수 있다.':n+'의 곁에서 위협이 모습을 드러냈다. 이제 눈앞의 적과 맞서면서 의뢰인의 안전도 책임져야 한다.\n\n명중한 적 기본 공격 3회마다 의뢰인이 표적이 된다. 보호막으로 대신 받아낼 수 있다.')+'\n\n'+(threats[a.client]||'위협이 눈앞에 나타났다.')+' 지금은 계약의 목적을 잊지 않는 것이 중요하다.',
+            choices:[combat(a.evacuated?'의뢰인의 대피를 확인하고 적과 맞선다':'의뢰인을 지키며 적과 맞선다','첫 번째 위협을 막아냈다. 아직 계약은 끝나지 않았다.')]},
+        null,null,
+        {title:'계약의 마지막 날',story:'계약 종료를 앞두고 '+n+'을(를) 인계할 때가 되었다. 그동안 마련한 마지막 안전 조치를 확인한다.\n\n'+(a.evacuated?'의뢰인은 안전한 곳에 대피한 상태지만 마지막 인계에는 별도의 대비가 필요하다.':'의뢰인은 여전히 당신과 동행하고 있다.')+(zweiCanHandoff()?' 현재 확보한 준비로 위험을 피해 인계할 수 있다.':' 충분한 준비가 없어 남은 위협을 직접 막아야 한다.'),
+            choices:[
+                z('위험을 피해 협회에 인계한다 [대비 '+handoff+' 소모]','마지막 위험을 예방하고 의뢰인을 안전하게 인계했다.',{handoff:true},{req:{zweiHandoff:true}}),
+                combat(a.evacuated?'남은 위협을 홀로 처리한다':'마지막까지 의뢰인의 곁을 지킨다','마지막 위협을 막아내고 의뢰인을 협회에 인계했다.')
+            ]}
+    ];
+    for(const [step,list] of Object.entries(zweiEscortVariants)) {
+        const i=Number(step), row=list[a.variants?.[step]] || list[0];
+        const [title,story,normal,intensive,care]=row;
+        const j=list.indexOf(row);
+        // 사건별로 낮은 대비의 대안을 달리해 동일한 상황에서도 체력과 정신력을 비교할 수 있다.
+        const rest=[
+            {label:'정신력 +5',fx:{sp:5}},
+            {label:'일반 체력 +4',fx:{hp:4}},
+            {label:'정신력 +7',fx:{sp:7}},
+            {label:'대상 체력 15% 회복',step:{heal:.15}},
+            {label:'일반 체력 +6',fx:{hp:6}}
+        ][j];
+        const warningRest=[
+            {label:'대상 체력 10% 회복',step:{heal:.1}},
+            {label:'정신력 +3',fx:{sp:3}},
+            {label:'대상 체력 15% 회복',step:{heal:.15}},
+            {label:'일반 체력 +4',fx:{hp:4}},
+            {label:'정신력 +5',fx:{sp:5}}
+        ][j];
+        const heal=[.35,.45,.30,.25,.40][j];
+        const finalHeal=[.25,.20,.35,.30,.25][j];
+        let choices;
+        if (i===1) choices=[
+            z(normal[0]+' [대비 +2]',normal[1]+' 사전 대비 +2.',{prep:2}),
+            support(intensive[0],intensive[1],4),
+            z(care[0]+' ['+rest.label+']',care[1],rest.step||{},{fx:rest.fx||{}})
+        ];
+        if (i===2) choices=[
+            z(normal[0]+' [대비 +2]',normal[1]+' 사전 대비 +2.',{prep:2}),
+            z(intensive[0]+' [대비 +3 / 정신력 -6]',intensive[1]+' 사전 대비 +3.',{prep:3},{fx:{sp:-6}}),
+            z(care[0]+' [대비 +1 / '+warningRest.label+']',care[1]+' 사전 대비 +1.',{prep:1,...warningRest.step},{fx:warningRest.fx||{}})
+        ];
+        if (i===5) choices=[
+            z(normal[0]+' [대상 체력 '+Math.round(heal*100)+'% 회복]',normal[1],{heal}),
+            z(intensive[0]+' [대비 +3 / 정신력 -3]',intensive[1]+' 사전 대비 +3.',{prep:3},{fx:{sp:-3}}),
+            z(care[0]+(a.evacuated?' · 다시 합류 [대비 +1 / 정신력 +5]':' [대비 +1 / 정신력 +5]'),care[1]+' 사전 대비 +1.',{prep:1,returnClient:true},{fx:{sp:5}})
+        ];
+        if (i===6) choices=[
+            z(normal[0]+' [대비 +2]',normal[1]+' 사전 대비 +2.',{prep:2}),
+            support(intensive[0],intensive[1],4),
+            z(care[0]+' [대상 체력 '+Math.round(finalHeal*100)+'% 회복]',care[1],{heal:finalHeal})
+        ];
+        stages[i]={title,story:substitute(story)+(i>=5&&a.evacuated?'\n\n의뢰인은 현재 안전한 장소에 대피해 있다.':''),choices,variantKey:'zwei_'+i+'_'+j};
+    }
+    stages.forEach((e,i)=>{
+        const prepText=(a.evacuated||i===7)?'안전 인계 필요 대비 '+handoff:'대피 필요 대비 '+need;
+        put({id:'zwei_escort_'+i,...e,variantKey:e.variantKey||'zwei_fixed_'+i,activity:zweiEscortCosts[i],
+            story:e.story+'\n\n보호 대상 '+n+' · '+a.hp+'/'+a.maxHp+' · 현재 대비 '+a.prep+' / '+prepText,
+            choices:e.choices.map(x=>({...x,activity:zweiEscortCosts[i]}))});
+    });
+}
+
 for (let i=0;i<zweiEscortLength;i++) put({id:'zwei_escort_'+i,title:zweiEscortTitles[i],story:'',choices:[]});
 function zweiProtectionAdvance() {
     const a = zweiEscortState();
@@ -132,8 +342,9 @@ function zweiEscortHud(parent) {
     const a = zweiEscortState();
     if (!a) return;
     el('strong','전담 보호 · '+a.name,parent);
-    el('small','임무 '+a.step+'/'+zweiEscortLength+' · 보호 대상 체력 '+a.hp+'/'+a.maxHp,parent);
-    el('small','사전 대비 '+a.prep+' · '+(a.evacuated?'안전 장소 대피 중':'동행 중'),parent);
+    el('small','임무 '+a.step+'/'+zweiEscortSteps(a)+' · 보호 대상 체력 '+a.hp+'/'+a.maxHp,parent);
+    el('small','사전 대비 '+a.prep+'/'+(a.evacuated?zweiHandoffNeed(a):zweiEvacuationNeed(a))+' · '+(a.evacuated?'안전 장소 대피 중':'동행 중'),parent);
+    if(a.version===2) el('small','위험도 '+fixerDanger[fixerState().active.d]+' · '+(a.evacuated?'최종 인계에 필요한 대비량':'대피에 필요한 대비량'),parent);
 }
 
 // 전투에서는 명중한 기본 공격 3회마다 의뢰인을 노린다. 보호막이 있으면 자동 가로막기.
@@ -163,7 +374,7 @@ function zweiBattleComplete(b) {
 // 제식 장비는 과별 전력에 맞춰 성장하며 부장 직위는 10% 보정.
 // 지급 목록은 다른 손가락 장비와 별개이므로 기존 지령 성장 공식을 타지 않는다.
 gear.zweiHander = {name:'츠바이 핸더',slot:'weapon',atk:24,type:'참격',price:0,factionIssue:true,
-    placements:[['right','left']],description:'넓은 검신과 가로막기 용으로 강화된 가드가 특징인 협회 지급 대검.'};
+    placements:[['right','left']],description:'길고 가느다란 검신과 검은 강철 가드가 특징인 협회 지급 양손검.'};
 gear.zweiUniform = {name:'츠바이 제복',slot:'armor',def:12,price:0,factionIssue:true,
     placements:[['top','bottom']],description:'짙은 청색의 보호용 외투와 황동색 식별 장식. 충격을 분산하는 방호 안감이 들어 있다.'};
 function syncZweiIssue() {

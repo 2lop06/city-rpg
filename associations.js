@@ -293,7 +293,7 @@ function associationDutyEvents() {
         story: '협회에서 ' + associationRole() + '인 당신에게 세 건의 의뢰가 전달되었다. 담당자는 서류를 펼쳐 보이며 하나를 골라 맡으라고 한다. 어느 일이든 선택한 이상 끝까지 책임져야 한다.',
         choices: a.offer.map(c => ({
             text: fixerTypes[c.type][0] + ' · ' + (c.zweiEscort ? '전담 보호 (한 분기)' : fixerTypes[c.type][1]) + ' / ' + c.place + ' / ' + fixerDanger[c.d] +
-                ' / ' + c.money.toLocaleString() + '안 / 공적 +' + associationDutyMerit(c),
+                ' / ' + c.money.toLocaleString() + '안 / 공적 +' + associationDutyMerit(c) + (c.zweiEscort?' / 대피 대비 '+zweiPreparationByDanger[c.d]:''),
             req: {associationDuty: c.id}, fx: {associationDuty: c.id}, activity: 5
         }))
     });
@@ -306,7 +306,9 @@ function associationGenerateDuty() {
     const dangers = s.grade > associationSections[a.section].memberMax ? fixerRange(): associationSections[a.section].dangers;
     a.serial++;
     return Array.from({length: 3}, (_, i) => {
-        const d = dangers[i % dangers.length];
+        // 전담 보호도 같은 과의 허용 위험도에서 드물게 상위 위험도 발령.
+        const roll = a.id==='assoc_zwei' && i===0 ? Math.random():0;
+        const d = a.id==='assoc_zwei' && i===0 ? dangers[roll<.70?0:roll<.92?1:2] : dangers[i % dangers.length];
         const pool = profile.pool.filter(t => t !== FIXER_RUIN || d >= 4);
         const type = i === 0 ? profile.primary: pool[Math.floor(Math.random() * pool.length)];
         const c = fixerContract(type, 'association-' + a.id + '-' + s.day + '-' + a.serial + '-' + i, d);

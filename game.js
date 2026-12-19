@@ -95,7 +95,7 @@ function record(t) {
 
 // 선택지 req 조건: 스탯, 소지금, 아이템, 플래그, 가입 요건 등.
 function allowed(r = {}) {
-    return (!r.zweiEvacuate || (zweiEscortState()?.prep || 0) >= 2) && (!r.privateContract || fixerPrivateAllowed()) && (!r.associationScout || associationScoutAllowed()) && (!r.associationLeave || associationLeaveAllowed()) && (!r.associationDuty || associationDutyAllowed(r.associationDuty)) && (!r.associationPromotion || associationPromotionAllowed(r.associationPromotion)) && (!r.office || officeCatalog.some(o => o.id === r.office && officeEligible(o))) && (!r.officeGrade || officeCatalog.some(o => o.grade === r.officeGrade && officeEligible(o)))
+    return (!r.zweiEvacuate || zweiCanEvacuate()) && (!r.zweiHandoff || zweiCanHandoff()) && (!r.privateContract || fixerPrivateAllowed()) && (!r.associationScout || associationScoutAllowed()) && (!r.associationLeave || associationLeaveAllowed()) && (!r.associationDuty || associationDutyAllowed(r.associationDuty)) && (!r.associationPromotion || associationPromotionAllowed(r.associationPromotion)) && (!r.office || officeCatalog.some(o => o.id === r.office && officeEligible(o))) && (!r.officeGrade || officeCatalog.some(o => o.grade === r.officeGrade && officeEligible(o)))
         && (!r.join || !joinReason(r.join))
         && (!r.flag || s.flags[r.flag])
         && (!r.notFlag || !s.flags[r.notFlag])

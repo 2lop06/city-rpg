@@ -639,17 +639,37 @@ function debugMode() {
     const zw = section('츠바이 전담 보호 테스트');
     el('p','츠바이 가입 후 사용. 전담 보호 발령, 교전 분기, 사전 대비/의뢰인 체력을 테스트합니다.',zw,'muted');
     const zwClient = select(zw,'보호 대상',zweiClients.map((x,i)=>[String(i),x.name+' · '+x.role]));
-    const zwPrep = num(zw,'사전 대비',2,0,20);
+    const zwDanger=select(zw,'위험도',[['auto','과 기준'],...fixerDanger.map((v,i)=>[String(i),v])]);
+    const zwVariant=select(zw,'전담 보호 장면',zweiEscortTitles.flatMap((v,i)=>zweiEscortVariants[i]?
+        zweiEscortVariants[i].map((r,j)=>[i+':'+j,'단계 '+(i+1)+' · '+r[0]]):[[i+':0','단계 '+(i+1)+' · '+v]]));
+    const zwPrep = num(zw,'사전 대비',4,0,40);
     const zwHp = num(zw,'보호 대상 체력 비율(%)',100,1,100);
     function zwReady() {
         ready();
         if (!safe() || s.life.social.member!=='assoc_zwei') throw Error('츠바이 소속으로 현재 사건을 마치세요.');
     }
+    function zwSetOffer(c) {
+        c.zweiClient=Number(zwClient.value)||0;
+        if (zwDanger.value && zwDanger.value!=='auto') {
+            c.d=Number(zwDanger.value);
+            c.money=Math.round(fixerReward(c.d,c.type)*2.5*(c.head?1.15:1)/100)*100;
+        }
+        return c;
+    }
+    function zwStartTest() {
+        if(!zweiEscortActive()){
+            if(!associationLeaveAllowed())throw Error('기존 임무를 먼저 종료하세요.');
+            const offer=zwSetOffer(associationGenerateDuty()[0]);
+            fixerState().active={...offer,status:'accepted',stage:0,due:s.day};
+            zweiBeginEscort(offer);
+        }
+        return zweiEscortState();
+    }
     action(zw,'전담 보호 발령 바로 발생',()=>{
         zwReady();
         if (!associationLeaveAllowed()) throw Error('기존 임무를 먼저 종료하세요.');
         const a=associationState();a.offer=associationGenerateDuty();
-        a.offer[0].zweiClient=Number(zwClient.value)||0;
+        zwSetOffer(a.offer[0]);
         associationOpenDuty();
     },{close:true});
     action(zw,'전담 보호 상태 수치 설정',()=>{
@@ -659,16 +679,19 @@ function debugMode() {
     });
     for(const evacuated of [false,true]) action(zw,evacuated?'대피 후 교전 장면 테스트':'의뢰인 동행 교전 장면 테스트',()=>{
         zwReady();
-        if(!zweiEscortActive()){
-            if(!associationLeaveAllowed())throw Error('기존 임무를 먼저 종료하세요.');
-            const offer=associationGenerateDuty()[0];
-            offer.zweiClient=Number(zwClient.value)||0;
-            fixerState().active={...offer,status:'accepted',stage:0,due:s.day};
-            zweiBeginEscort(offer);
-        }
-        const a=zweiEscortState();a.step=2;a.evacuated=evacuated;a.prep=val(zwPrep);
+        const a=zwStartTest();a.step=a.version===2?4:2;a.evacuated=evacuated;a.prep=val(zwPrep);
         a.hp=Math.max(1,Math.round(a.maxHp*val(zwHp)/100));
-        fixerState().active.stage=2;
+        fixerState().active.stage=a.step;
+        zweiProtectionAdvance();
+    },{close:true});
+    action(zw,'선택한 전담 보호 장면 테스트 (진행 건너뛰기)',()=>{
+        zwReady();
+        const a=zwStartTest();
+        if(a.version!==2)throw Error('이전 버전 계약은 완료 후 새 계약에서 테스트하세요.');
+        const [i,j]=(zwVariant.value||'0:0').split(':').map(Number);
+        a.step=i;a.prep=val(zwPrep);a.hp=Math.max(1,Math.round(a.maxHp*val(zwHp)/100));
+        if(zweiEscortVariants[i])a.variants[i]=j;
+        fixerState().active.stage=i;
         zweiProtectionAdvance();
     },{close:true});
     const zwEvent=select(zw,'일반 전용 인카운트',zweiGeneralStories.map(x=>[x[0],x[1]]));
