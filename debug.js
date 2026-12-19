@@ -112,8 +112,8 @@ function debugMode() {
     const kwEnemySp = num(kwLab,'적 SP (0~100)',100,0,100);
     const kwCount = num(kwLab,'반복 공격 횟수',1,1,100);
     const kwStatus = select(kwLab,'대상 사전 키워드',keywordNames.map(k=>[k,k]));
-    const kwPower = num(kwLab,'사전 위력',0,0,30);
-    const kwStacks = num(kwLab,'사전 횟수',0,0,8);
+    const kwPower = num(kwLab,'사전 위력',0,0,keywordPowerCap);
+    const kwStacks = num(kwLab,'사전 횟수',0,0,keywordCountCap);
     const kwReport = el('div','',kwLab,'inv-detail');
     let kwTrial;
     function resetKwTrial(){
@@ -142,7 +142,7 @@ function debugMode() {
         try{
             kwTrial.p.sp=val(kwSelfSp); kwTrial.q.sp=val(kwEnemySp);
             const {kind,id,rules}=labRules(), u=kind==='enemy'?kwTrial.q:kwTrial.p, v=u===kwTrial.p?kwTrial.q:kwTrial.p;
-            if(val(kwPower)>0) { v.k[kwStatus.value]={power:val(kwPower),count:kwStatus.value==='충전'?0:val(kwStacks)}; }
+            if(val(kwPower)>0 || (kwStatus.value==='호흡'&&val(kwStacks)>0)) { delete v.k[kwStatus.value];applyKw(kwTrial,v,kwStatus.value,val(kwPower),val(kwStacks)); }
             let landed=0,crit=0;
             for(let i=0,n=val(kwCount);i<n;i++){
                 if(!attackConnects(kwTrial,u,v)) continue;
@@ -171,7 +171,7 @@ function debugMode() {
     const labEnemyHp=num(skillLab,'적 HP (최대 1000)',1000,1,1000),labEnemySp=num(skillLab,'적 SP',100,0,100);
     const labKeyword=select(skillLab,'초기 키워드',keywordNames.map(k=>[k,k]));
     const labKeywordSide=select(skillLab,'초기 키워드 대상',[['self','스킬 사용자'],['enemy','상대']]);
-    const labPower=num(skillLab,'위력',0,0,30),labStacks=num(skillLab,'횟수',0,0,8);
+    const labPower=num(skillLab,'위력',0,0,keywordPowerCap),labStacks=num(skillLab,'횟수',0,0,keywordCountCap);
     const labSeconds=num(skillLab,'시간 진행(초)',5,1,60),labOutput=el('div','',skillLab,'inv-detail');
     let trial=null,trialEntry=null;
     function selectedSkill(){return skillChoices[Number(skillPick.value)]||skillChoices[0];}
@@ -207,7 +207,7 @@ function debugMode() {
         for(const u of [b.p,b.q]){u.max=1000;u.spMax=100;}
         const x={id:q.id,key:q.id+':lab',owner:q.owner,spec:k,ready:k.trigger.event==='start'?0:(k.firstDelay??k.cd),uses:0,events:0};
         (q.owner==='enemy'?b.foeSkills:b.skills).push(x);
-        if(val(labPower)>0){const t=labKeywordSide.value==='enemy'?skillOpponent(b,x):skillOwner(b,x);t.k[labKeyword.value]={power:val(labPower),count:labKeyword.value==='충전'?0:Math.max(1,val(labStacks))};}
+        if(val(labPower)>0||(labKeyword.value==='호흡'&&val(labStacks)>0)){const t=labKeywordSide.value==='enemy'?skillOpponent(b,x):skillOwner(b,x);applyKw(b,t,labKeyword.value,val(labPower),val(labStacks));}
         trial=b;trialEntry=x;skillStart(b);outcome(b);
     });
     labAction('아군 기본 공격',()=>{if(!trial||trial.done)return;attack(trial,trial.p,trial.q,trial.weapons[0]);outcome(trial);});

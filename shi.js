@@ -127,7 +127,7 @@ function shiHud(parent) {
 }
 
 // 제식 장비: 독자적인 적색 일본도와 검은 제복. 과/부장에 따라 성능 변경.
-gear.shiKatana={name:'시 협회 제식도',slot:'weapon',atk:15,type:'참격',price:0,factionIssue:true,placements:[['right'],['left']],description:'검은 손잡이와 은은하게 붉은빛을 띠는 곡선 검신. 빠른 판단과 집중된 일격을 위한 제식도.'};
+gear.shiKatana={name:'시 협회 제식도',slot:'weapon',atk:15,type:'참격',price:0,factionIssue:true,placements:[['right','left']],description:'검은 손잡이와 은은하게 붉은빛을 띠는 곡선 검신. 빠른 판단과 집중된 일격을 위한 제식도.'};
 gear.shiUniform={name:'시 협회 제복',slot:'armor',def:7,price:0,factionIssue:true,placements:[['top','bottom']],description:'검은 외투와 바지에 목·손목·허리·발목을 잇는 붉은 식별선을 두른 제복.'};
 function syncShiIssue() {
     const a=s.life.social.member==='assoc_shi'?associationState():null;
@@ -135,14 +135,13 @@ function syncShiIssue() {
         if(a)s.items[id]=1;
         else if(!s.battle){delete s.items[id];s.loadout=s.loadout.filter(x=>x.id!==id);}
     }
-    const hp=Math.round([0,2000,1500,1000,750,450,300][a?.section||6]*(a?.head?1.1:1)*.92);
-    rates.shiKatana=1.07;
+    const hp=associationEquipmentBudget(a,.92);
     gear.shiUniform.combat={hp:hp-100};gear.shiUniform.def=Math.round(hp/40);
-    gear.shiKatana.atk=Math.round(hp/15*.62/rates.shiKatana);
+    associationIssuedWeapon('shiKatana',a,hp,.82,1.07);
     gear.shiKatana.keywordRules=[{keyword:'호흡',power:2,count:1,every:3}];
     gear.shiKatana.skill=combatSkill({key:'moment',name:'찰나',cd:7.5,firstDelay:0,trigger:'timer',condition:{targetGaugeAbove:.75},description:'적 공격 준비 75% 이상일 때 공격력 250% 참격. 명중 시 공격 준비 45% 감소.',effects:[{type:'damage',damageType:'참격',multiplier:2.5,onHit:[{type:'gauge',target:'enemy',amount:-.45}]}]});
     gear.shiKatana.skills=[combatSkill({key:'red-line',name:'적선',cd:12,firstDelay:0,trigger:'manual',condition:{any:[{targetStunned:true},{targetHpBelow:.38}]},description:'수동 · 적이 경직 상태이거나 체력 38% 이하일 때 공격력 320% 참격.',effects:[{type:'damage',damageType:'참격',multiplier:3.2,critical:true}]})];
-    gear.shiUniform.skill=combatSkill({key:'still-breath',name:'흐트러지지 않는 호흡',cd:0,maxUses:1,trigger:'start',description:'전투 시작 후 6초 동안 명중률 +12%p 및 치명타 확률 +10%p.',effects:[{type:'buff',name:'흐트러지지 않는 호흡',duration:6,mods:{accuracy:.12,crit:.10}}]});
+    gear.shiUniform.skill=combatSkill({key:'still-breath',name:'흐트러지지 않는 호흡',cd:0,maxUses:1,trigger:'start',description:'전투 시작 시 호흡 횟수 8 획득. 6초 동안 명중률 +12%p 및 치명타 확률 +10%p.',effects:[{type:'keywords',rules:[{keyword:'호흡',power:0,count:8,target:'self'}]},{type:'buff',name:'흐트러지지 않는 호흡',duration:6,mods:{accuracy:.12,crit:.10}}]});
 }
 const shiGeneralStories=[
     ['equal','죽음의 무게','선임은 신분에 따라 계약의 무게를 달리하는 순간 이곳의 원칙이 무너진다고 말한다. 그러나 그 원칙이 모든 고민을 없애 주는 것은 아니다. 비어 있는 의자에는 아직 돌아오지 못한 동료의 외투가 걸려 있다.',['원칙과 책임에 대해 이야기한다','자신이 감당해야 할 책임을 돌아보았다.',{sp:2}],['말없이 이야기를 듣는다','그 말이 항상 쉬운 것은 아님을 이해했다.',{}]],

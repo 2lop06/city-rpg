@@ -90,6 +90,16 @@ function normalizeEquipment() {
             if (p && (count(id) || id === 'egoCore' && s.flags.ego)) s.loadout.push({id, slots: [...p]})
         }
     }
+    // v1.47.17: 기존 한손 시 제식도는 양손으로 변환. 반대 손에 다른 무기가 있으면
+    // 해당 제식도만 소지품으로 돌려보내 기존 반대 손 장비를 보호한다.
+    if(!s.battle){
+        const old=s.loadout.find(x=>x.id==='shiKatana' && x.slots?.length===1);
+        if(old){
+            if(s.loadout.some(x=>x!==old && x.slots?.some(k=>k==='right'||k==='left')))
+                s.loadout=s.loadout.filter(x=>x.id!=='shiKatana');
+            else old.slots=['right','left'];
+        }
+    }
     if (s.flags.ego && !s.egoSlotInitialized) {
         if (!s.loadout.some(x => x.id === 'egoCore')) s.loadout.push({id: 'egoCore', slots: ['ego']});
         s.egoSlotInitialized = true

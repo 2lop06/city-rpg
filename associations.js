@@ -128,6 +128,17 @@ const associationSections = {
 
 // 분기 급여표 — 월급 3개월분을 분기 종료 시 한 번 지급한다.
 // 의뢰 수행 보수와는 별개이며 모든 협회에 같은 기준을 적용한다.
+// 협회 지급 장비 공통 성장 예산. 과 이동 및 부장 승진 후 바로 재계산.
+const associationIssueBudget = {1:2000,2:1500,3:1000,4:750,5:450,6:300};
+function associationEquipmentBudget(a, factor=1) {
+    return Math.round((associationIssueBudget[a?.section] || associationIssueBudget[6])*(a?.head?1.10:1)*factor);
+}
+function associationIssuedWeapon(id,a,budget,share,rate) {
+    rates[id]=rate;
+    gear[id].atk=Math.round(budget/15*share/rate);
+    gear[id].modeDescription=(a ? a.section+'과 '+(a.head?'부장':'부원') : '6과 부원')+' 지급 규격 · 공격력 '+gear[id].atk;
+}
+
 const associationSalaryRates = {
     1: 120000,
     2: 75000,

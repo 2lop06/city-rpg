@@ -86,6 +86,8 @@ function syncBalance() {
     syncMiddleBalance();
     syncZweiIssue();
     syncShiIssue();
+    normalizeEquipment();
+    normalizeBattleKeywords(s.battle);
     for (const id of oracleIds) gear[id].atk = Math.round((id === 'chrysolyre' ? 80: 90) * (.8 + .2 * Math.min(1, n / 160)));
     // 2000 HP / 15 s; 1.2 attacks/s, mean directive 1.25, card multiplier ~1.05, reserve 10 DPS.
     gear.thyrsus.atk = Math.round(78 * (.8 + .2 * Math.min(1, n / 160)));

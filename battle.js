@@ -239,14 +239,14 @@ function applyKw(b, u, k, power = 0, count = 0) {
     count = Math.max(0, Math.floor(Number(count)||0));
     if (k === '충전') {
         if (!power) return false;
-        const old=u.k[k]?.power||0;u.k[k] = {power: Math.min(30,old+power), count: 0};
+        const old=u.k[k]?.power||0;u.k[k] = {power: Math.min(keywordPowerCap,old+power), count: 0};
         if(b.skillEngineVersion===1&&u.k[k].power>old)emitSkillEvent(b,u,'keywordApplied',{source:'status',keyword:k});
         return true;
     }
     if (power && u === b.q) power += b.mods?.[{'화상': 'burn', '출혈': 'bleed', '진동': 'tremor'}[k]] || 0;
     const old = u.k[k] || {power:0,count:0};
-    const next = {power:Math.min(30,old.power+power), count:Math.min(8,old.count+count)};
-    if (!next.power || !next.count) return false;
+    const next = {power:Math.min(keywordPowerCap,old.power+power), count:Math.min(keywordCountCap,old.count+count)};
+    if (keywordEmpty(k,next)) return false;
     u.k[k] = next;
     if(b.skillEngineVersion===1&&(next.power>old.power||next.count>old.count))emitSkillEvent(b,u,'keywordApplied',{source:'status',keyword:k});
     return true;
@@ -563,7 +563,7 @@ function updateBattle(b) {
             m.fill.style.width = `${g*100}%`;
             m.text.textContent = u.stun > 0 ? '경직': skillLocked(b,u)?'스킬 준비': id === 'chrysolyre' ? '악보 진행': `${Math.max(0,(1-g)/Math.max(.001,r)).toFixed(2)}초`;
         });
-        const status = [...Object.entries(u.k).map(([k,x])=>k==='충전'?`충전 ${x.power}/30`:`${k} ${x.power}/${x.count}`),...activeSkillBuffs(b,u).map(a=>`${a.name}${a.stacks>1?' ×'+a.stacks:''} ${(a.until-b.time).toFixed(1)}초`),...(u.skillEvadeUntil>b.time&&u.skillEvade?['회피 '+u.skillEvade+'회']:[])].join(' · ')||'상태 이상 없음';
+        const status = [...Object.entries(u.k).map(([k,x])=>k==='충전'?`충전 ${x.power}/${keywordPowerCap}`:`${k} ${x.power}/${x.count}`),...activeSkillBuffs(b,u).map(a=>`${a.name}${a.stacks>1?' ×'+a.stacks:''} ${(a.until-b.time).toFixed(1)}초`),...(u.skillEvadeUntil>b.time&&u.skillEvade?['회피 '+u.skillEvade+'회']:[])].join(' · ')||'상태 이상 없음';
         if (v.kw.textContent !== status) v.kw.textContent = status;
         v.actor.classList.toggle('burning', !!u.k.화상);
         v.actor.classList.toggle('fallen', u.hp <= 0)

@@ -4,6 +4,20 @@
 // every: 해당 공격원의 명중 횟수, chance: 0~100%, drain: 실제 소모 요구.
 // 별도 {burst:true} 규칙은 진동폭발만 발동한다. 기본 공격의 호흡 횟수 총합은 최대 1.
 // ============================================================
+// 모든 키워드 공통 상한. 충전은 위력만 사용.
+const keywordPowerCap = 20, keywordCountCap = 20;
+// 호흡은 위력 없이 횟수만 미리 저장할 수 있으며, 이후 위력 획득 시 활성화.
+function keywordEmpty(k,v) {
+    return k==='충전' ? v.power<=0 : v.count<=0 || (k!=='호흡' && v.power<=0);
+}
+function normalizeBattleKeywords(b) {
+    if(!b)return;
+    for(const u of [b.p,b.q]) for(const [k,v] of Object.entries(u?.k||{})){
+        v.power=Math.max(0,Math.min(keywordPowerCap,Number(v.power)||0));
+        v.count=k==='충전'?0:Math.max(0,Math.min(keywordCountCap,Number(v.count)||0));
+        if(keywordEmpty(k,v))delete u.k[k];
+    }
+}
 const keywordNames = ['출혈', '화상', '진동', '파열', '침잠', '호흡', '충전'];
 
 // 기본 무기별 초기 부여량. 숫자는 플레이 테스트 후 조정 가능.
@@ -136,7 +150,7 @@ function keywordDrain(b,u,v,d) {
         const k=t.k[d.keyword], field=d.resource;
         if (!['power','count'].includes(field)||!k||k[field]<n) return false;
         k[field]-=n;
-        if(k.power<=0||(d.keyword!=='충전'&&k.count<=0)) delete t.k[d.keyword];
+        if(keywordEmpty(d.keyword,k)) delete t.k[d.keyword];
     }
     blog(b,(t===b.p?'아군':'적')+' · '+(d.keyword||({hp:'체력',sp:'정신력'}[d.resource]))+' '+(d.resource==='count'?'횟수 ':d.resource==='power'?'위력 ':'')+'−'+n);
     return true;

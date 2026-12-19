@@ -192,7 +192,7 @@ function paySkillCosts(b,u,plan) {
         if(key==='hp'||key==='sp')u[key]-=n;
         else {const [k,f]=key.split(':');u.k[k][f]-=n;}
     }
-    for(const [k,v] of Object.entries(u.k))if(v.power<=0||(k!=='충전'&&v.count<=0))delete u.k[k];
+    for(const [k,v] of Object.entries(u.k))if(keywordEmpty(k,v))delete u.k[k];
     if(Object.keys(plan).length)blog(b,(u===b.p?'아군':'적')+' · 소모 '+Object.entries(plan).map(([k,n])=>k+' '+n).join(' / '));
 }
 function skillReady(b,x,event={}) {
@@ -336,7 +336,7 @@ function runSkillEffects(b,x,effects,ctx={}) {
                 for(const k of (e.keyword==='debuffs'?['출혈','화상','진동','파열','침잠']:e.keyword==='all'?Object.keys(t.k):[e.keyword])){
                     const a=t.k[k];if(!a)continue;
                     if(!e.field||e.field==='all')delete t.k[k];
-                    else if(['power','count'].includes(e.field)){a[e.field]-=Math.max(0,e.amount||0);if(a.power<=0||(k!=='충전'&&a.count<=0))delete t.k[k];}
+                    else if(['power','count'].includes(e.field)){a[e.field]-=Math.max(0,e.amount||0);if(keywordEmpty(k,a))delete t.k[k];}
                 }
                 break;
             case 'stun': t.stun=Math.max(t.stun||0,Math.max(0,e.seconds||0));break;

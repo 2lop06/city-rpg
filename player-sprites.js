@@ -96,14 +96,17 @@ function playerSprite(member = null, rank = 0, weapon = true, school = "point", 
     }
     head = `<circle cx="60" cy="33" r="16" fill="${skin}"/><path d="M43 32 Q39 8 64 13 Q82 16 78 36 L65 24 L45 38Z" fill="#24282e"/>`;
     const records = Array.isArray(weapon) ? weapon: weapon ? [{id: 'blade', slots: ['right']}]: [];
-    const drag = playerDragRecord(records);
+    const drag = playerDragRecord(records), katana = playerTwoHandKatana(records);
     if (drag) {
         arms = path('M76 55L85 62L69 85L47 89L42 81L63 74L70 57Z', coat) + path('M42 55L31 61L23 79L27 94L37 91L34 80L47 68Z', coat);
         if (mid) arms += path('M27 77L23 79L27 94L37 91L34 80Z', skin) + path('M63 74L69 85L47 89L42 81Z', skin);
     }
-    if(shi) arms += drag ? path('M27 83L36 86M44 81L48 88','none','stroke="#d84b51" stroke-width="2.5"') : path('M21 80L30 85M99 67L107 73','none','stroke="#d84b51" stroke-width="2.5"');
+    if(katana) arms = path('M42 55L31 62L35 82L57 91L64 84L47 72L47 63Z',coat)
+        +path('M76 55L86 61L89 75L76 79L67 73L73 65L79 68L72 61Z',coat)
+        +path('M53 85L59 81M77 75L70 70','none','stroke="#d84b51" stroke-width="2.5"');
+    if(shi && !katana) arms += drag ? path('M27 83L36 86M44 81L48 88','none','stroke="#d84b51" stroke-width="2.5"') : path('M21 80L30 85M99 67L107 73','none','stroke="#d84b51" stroke-width="2.5"');
     if(zwei) arms += drag ? path('M27 83L36 86M44 81L48 88','none','stroke="#bda975" stroke-width="2.3"') : path('M21 80L30 85M99 67L107 73','none','stroke="#bda975" stroke-width="2.3"');
-    const hands = drag ? path('M29 88Q34 85 39 89L40 94L35 98L29 94Z', skin) + path('M39 80Q44 77 49 81L50 86L45 90L39 86Z', skin): path('M20 83Q25 81 29 85L30 91L25 94L20 91Z', skin) + path('M98 68Q103 65 108 69L109 75L104 79L98 76Z', skin);
+    const hands = katana ? path('M57 85Q62 81 66 85L68 90L63 94L58 91Z',skin)+path('M67 70Q71 67 76 71L77 76L72 80L67 76Z',skin) : drag ? path('M29 88Q34 85 39 89L40 94L35 98L29 94Z', skin) + path('M39 80Q44 77 49 81L50 86L45 90L39 86Z', skin): path('M20 83Q25 81 29 85L30 91L25 94L20 91Z', skin) + path('M98 68Q103 65 108 69L109 75L104 79L98 76Z', skin);
     const legacyWeapon = playerWeaponLayer(records, school, form);
     return `<svg ${drag?'class="player-drag-pose"':''} viewBox="0 0 120 150" style="overflow:visible" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><ellipse cx="60" cy="141" rx="38" ry="6" fill="#0008"/><g stroke="#15191e" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><g data-part="back">${back}</g><g data-part="legs">${path('M42 99L34 138H48L59 108L70 138H85L77 99',ring?'#c9c8bf':shi?'#222228':'#424951')}${path('M34 132H48V138H32ZM70 132H85L87 138H70Z','#25282e')}${shi?path('M35 128L49 128M70 128L84 128','none','stroke="#d84b51" stroke-width="2.5"'):''}</g><g data-part="body">${body}${details}</g><g data-part="arms">${arms}</g><g data-part="head">${head}</g><g data-part="tattoos">${tattoos}</g><g data-part="weapon">${legacyWeapon}</g><g data-part="hands">${hands}</g></g></svg>`;
 }
@@ -127,7 +130,7 @@ function previewPlayerSprites() {
     const grid = el('div', null, d, 'enemy-gallery-grid');
     for (const[member, ranks] of Object.entries(playerSpriteRanks)) ranks.forEach((name, rank) => {
         const c = el('div', null, grid, 'enemy-gallery-card');
-        c.innerHTML = playerSprite(member, rank, member==='assoc_zwei'?[{id:'zweiHander',slots:['right','left']}]:member==='assoc_shi'?[{id:'shiKatana',slots:['right']}]:false);
+        c.innerHTML = playerSprite(member, rank, member==='assoc_zwei'?[{id:'zweiHander',slots:['right','left']}]:member==='assoc_shi'?[{id:'shiKatana',slots:['right','left']}]:false);
         el('strong',({thumb: '엄지', index: '검지', middle: '중지', ring: '약지', assoc_zwei:'츠바이 협회',assoc_shi:'시 협회'})[member] + ' · ' + name, c);
     });
     d.addEventListener('close',() => d.remove(), {once: true});

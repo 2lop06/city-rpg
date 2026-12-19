@@ -383,12 +383,10 @@ function syncZweiIssue() {
         if (a) s.items[id] = 1;
         else if (!s.battle) {delete s.items[id]; s.loadout = s.loadout.filter(x=>x.id!==id);}
     }
-    rates.zweiHander=.72;
-    const hp = Math.round(([0,2000,1500,1000,750,450,300][a?.section||6])*(a?.head?1.1:1));
+    const hp = associationEquipmentBudget(a);
     gear.zweiUniform.combat={hp:hp-100};
     gear.zweiUniform.def=Math.round(hp/23);
-    gear.zweiHander.atk=Math.round(hp/15*.73/.72);
-    gear.zweiHander.modeDescription='협회 과·직위에 따른 성능 · 방호 중심 대검';
+    associationIssuedWeapon('zweiHander',a,hp,.73,.72);
     gear.zweiHander.skill=combatSkill({name:'엄호 자세',cd:6,trigger:'timer',firstDelay:0,
         description:'6초마다 최대 전투 체력 9% 보호막. 전담 보호 중 보호막으로 가로막기 가능.',
         effects:[{type:'shield',ratio:.09}]});

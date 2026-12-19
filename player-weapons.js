@@ -118,12 +118,12 @@ function weaponArt(id, school = 'point') {
         return sword(55, 2, '#d5d8d5', '#fff', gold) + line('M-9 -8Q0 4 9 -8', gold, 2) + line('M-2 -19L3 -25L-2 -31', '#79828a', 2);
         case 'shiKatana':
         // Grip centered at 0,0; red curved blade with separate edge and tang.
-        return grip('#252128') + line('M-2 -5L2 -2M-2 1L2 4','#a33642',1.2)
-            + p('M-3 -10Q-5 -42 0 -65Q3 -74 8 -79Q7 -70 6 -63Q2 -36 4 -10Z','#76232f','stroke-width="1.8"')
-            + p('M0 -12Q-2 -42 2 -64Q5 -74 8 -79Q7 -70 6 -63Q2 -36 4 -10Z','#f14d55','stroke="none"')
-            + line('M3 -13Q1 -39 5 -64L7 -76','#ffb0a5',1.1)
-            + p('M-9 -10Q0 -14 9 -10L8 -7H-8Z','#44242b','stroke-width="1.6"')
-            + line('M-6 -10H6','#d04a48',1.0);
+        return r(-3.3,-15,6.6,30,'#252128') + r(-4,15,8,3,dark) + line('M-2 -13L2 -9M-2 -6L2 -2M-2 1L2 5M-2 8L2 12','#a33642',1.2)
+            + p('M-3 -17Q-5 -49 0 -72Q3 -81 8 -86Q7 -77 6 -70Q2 -43 4 -17Z','#76232f','stroke-width="1.8"')
+            + p('M0 -19Q-2 -49 2 -71Q5 -81 8 -86Q7 -77 6 -70Q2 -43 4 -17Z','#f14d55','stroke="none"')
+            + line('M3 -20Q1 -46 5 -71L7 -83','#ffb0a5',1.1)
+            + p('M-9 -17Q0 -21 9 -17L8 -14H-8Z','#44242b','stroke-width="1.6"')
+            + line('M-6 -17H6','#d04a48',1.0);
         case 'zweiHander':
         // 양손잡이 중심은 유지하고 검신을 길고 좁게. 독자적인 흑강·청회색 마감과 보조 가드.
         return r(-3.2,-15,6.4,30,'#242a30')
@@ -206,6 +206,10 @@ function caduceusWeaponArt(form) {
 // 양손으로 잡아 바닥에 끌며 다니는 대형 무기 ID 집합. 단순 양손 무기라고 모두 추가하지 않는다.
 const playerDragWeapons = new Set(['hammer', 'gradeWeapon3', 'indexGreat', 'zweiHander', 'starForce', 'chrysolyre']);
 
+function playerTwoHandKatana(records) {
+    return records.find(r=>r.id==='shiKatana' && r.slots?.includes('right') && r.slots?.includes('left'));
+}
+
 function playerDragRecord(records) {
     return records.find(r => playerDragWeapons.has(r.id) && r.slots?.includes('right') && r.slots?.includes('left'));
 }
@@ -245,6 +249,8 @@ function playerWeaponLayer(records, school = 'point', form = null) {
     const guns = ['thumbMusket', 'thumbCarbine', 'thumbRifle', 'thumbHeavy', 'impactCannon'];
     return records.map(({id, slots}) => {
         if (!Array.isArray(slots)) return '';
+        if(id==='shiKatana' && slots.includes('right') && slots.includes('left'))
+            return `<g data-weapon="${id}" data-hand="both" transform="translate(66.5 81) rotate(33)">${weaponArt(id,school)}</g>`;
         if (playerDragWeapons.has(id) && slots.includes('right') && slots.includes('left')) {
             const scale = id === 'hammer' ? 47 / (48 * .8): 1;
             const angle = id === 'hammer' ? -143: id==='zweiHander'?-117:-124;
@@ -281,8 +287,8 @@ function previewPlayerWeapons(initialHand = 'right') {
         };
         for (const id of weaponArtIds) {
             if (!gear[id]) continue;
-            const slots = playerDragWeapons.has(id) ? ['right', 'left']: [hand];
-            add(id, slots, 'point', playerDragWeapons.has(id) ? gear[id].name + ' · 양손 끌기': '');
+            const slots = playerDragWeapons.has(id) || id==='shiKatana' ? ['right', 'left']: [hand];
+            add(id, slots, 'point', playerDragWeapons.has(id) ? gear[id].name + ' · 양손 끌기': id==='shiKatana' ? gear[id].name + ' · 양손' : '');
             if (id === 'ringWeapon') {
                 add(id, slots, 'beast', '약지 · 야수파');
                 add(id, slots, 'body', '약지 · 신체파');
