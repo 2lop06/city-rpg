@@ -5945,28 +5945,28 @@ dialog.thumb-succession-scene {
 @keyframes liu-fire-flicker{from{filter:brightness(.9)}to{filter:brightness(1.6)}}
 @media(prefers-reduced-motion:reduce){.liu-ignited .liu-weapon-fire,.liu-unit.liu-hit,.liu-unit.liu-strike .liu-unit-art{animation:none}}
 
-/* v1.47.29 — 리우 1과 진입: 원본 이미지 기반 SVG 마스크. */
+/* v1.47.32 — 리우 1과 진입: 사용자 제공 SVG 불꽃 문장. */
 .liu-ascension {
     --oa:#ffe2b2;
-    --lia-complete:2.30s;
+    --lia-complete:2.35s;
     background:radial-gradient(ellipse at 50% 40%,#3b1714 0%,#170b0b 36%,#080607 79%);
 }
 .liu-ascension-logo {width:clamp(154px,41vmin,290px);}
 .liu-ascension-logo svg {display:block;width:100%;height:auto;overflow:visible;}
-.lia-source-kindling {transform-box:view-box;transform-origin:98px 173px;opacity:0;animation:lia-source-ignite .56s cubic-bezier(.17,.7,.32,1) both;}
-.lia-source-rise-window {transform-box:fill-box;transform-origin:50% 100%;animation:lia-source-rise .95s .36s cubic-bezier(.2,.71,.32,1) both;}
-.lia-source-flame {animation:lia-source-opacity .95s .36s ease-out both;}
-.lia-source-gold-window {transform-box:fill-box;transform-origin:center bottom;animation:lia-source-gold .61s 1.40s cubic-bezier(.25,.1,.35,1) both;}
-.lia-source-gold-cover {animation:lia-source-hide .01s 2.02s both;}
-.lia-flying-ember {opacity:0;animation:lia-source-fly 1.12s calc(.32s + var(--ember-delay)) ease-out both;}
-.lia-source-flash {opacity:0;transform-box:view-box;transform-origin:108px 92px;animation:lia-source-flare .40s 1.92s ease-out both;}
-@keyframes lia-source-ignite {0%{opacity:0;transform:scale(.1);}27%{opacity:1;transform:scale(.8,1.8);}66%{opacity:1;transform:scale(1.5,.8);}100%{opacity:0;transform:scale(2,.35);}}
-@keyframes lia-source-rise {from{transform:scaleY(0);}to{transform:scaleY(1);}}
-@keyframes lia-source-opacity {0%{opacity:0;}20%,100%{opacity:1;}}
-@keyframes lia-source-gold {from{transform:scaleY(1);}to{transform:scaleY(0);}}
-@keyframes lia-source-hide {to{opacity:0;}}
-@keyframes lia-source-fly {0%{opacity:0;transform:translate(0,32px) scale(.4);}22%{opacity:1;}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.18);}}
-@keyframes lia-source-flare {0%{opacity:0;transform:scale(.4);}30%{opacity:.85;}100%{opacity:0;transform:scale(1.25);}}
+.lia-kindling {transform-box:view-box;transform-origin:100px 177px;opacity:0;animation:lia-ignite .56s cubic-bezier(.17,.7,.32,1) both;}
+.lia-rise-window {transform-box:fill-box;transform-origin:50% 100%;animation:lia-rise .96s .34s cubic-bezier(.2,.71,.32,1) both;}
+.lia-flame {animation:lia-opacity .96s .34s ease-out both;}
+.lia-six-window {transform-box:fill-box;transform-origin:center top;animation:lia-rise .70s 1.40s cubic-bezier(.25,.1,.35,1) both;}
+.lia-six-complete {opacity:0;animation:lia-opacity .10s 2.05s linear both;}
+.lia-six-reveal {animation:lia-opacity .55s 1.40s ease-out both;}
+.lia-settled-reveal {animation:lia-opacity .42s 1.68s ease-out both;}
+.lia-flying-ember {opacity:0;animation:lia-fly 1.12s calc(.32s + var(--ember-delay)) ease-out both;}
+.lia-flash {opacity:0;transform-box:view-box;transform-origin:128px 74px;animation:lia-flare .40s 1.95s ease-out both;}
+@keyframes lia-ignite {0%{opacity:0;transform:scale(.1);}27%{opacity:1;transform:scale(.8,1.8);}66%{opacity:1;transform:scale(1.5,.8);}100%{opacity:0;transform:scale(2,.35);}}
+@keyframes lia-rise {from{transform:scaleY(0);}to{transform:scaleY(1);}}
+@keyframes lia-opacity {0%{opacity:0;}20%,100%{opacity:1;}}
+@keyframes lia-fly {0%{opacity:0;transform:translate(0,32px) scale(.4);}22%{opacity:1;}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.18);}}
+@keyframes lia-flare {0%{opacity:0;transform:scale(.4);}30%{opacity:.85;}100%{opacity:0;transform:scale(1.25);}}
 .lia-kicker,.lia-title,.lia-subtitle,.lia-continue {
     max-width:100%;margin:0;opacity:0;visibility:hidden;animation:sha-text-in .36s both;
 }
@@ -5976,8 +5976,10 @@ dialog.thumb-succession-scene {
 .liu-ascension .lia-continue {color:#ffe9ce;background:#301814;border:1px solid #ad6543;min-width:130px;animation-delay:calc(var(--lia-complete) + .70s);}
 @media(prefers-reduced-motion:reduce) {
     .liu-ascension,.liu-ascension *{animation:none!important;}
-    .lia-source-rise-window {transform:none;}
-    .lia-source-flame {opacity:1;}
-    .lia-source-kindling,.lia-flying-embers,.lia-source-flash,.lia-source-gold-cover{display:none;}
+    .lia-rise-window {transform:none;}
+    .lia-six-window {transform:none;}
+    .lia-six-complete {opacity:1;}
+    .lia-flame,.lia-six-reveal,.lia-settled-reveal {opacity:1;mask:none;}
+    .lia-kindling,.lia-flying-embers,.lia-flash{display:none;}
     .liu-ascension :is(.lia-kicker,.lia-title,.lia-subtitle,.lia-continue){visibility:visible;opacity:1;}
 }
