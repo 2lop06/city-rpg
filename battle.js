@@ -73,6 +73,7 @@ function newBattle(c) {
     initSkillRuntime(b);
     zweiAttachBattle(b,c);
     shiAttachBattle(b,c);
+    cinqAttachBattle(b,c);
     return b
 }
 
@@ -213,6 +214,7 @@ function previewBattleImpact() {
 
 // 보호막·피해 감소 등을 적용한 실제 전투 피해.
 function hurt(b, u, n, kind = 'physical') {
+    if(b.done&&b.cinqMode==='nonlethal')return 0;
     let d = Math.max(0, Math.round(n * skillMod(b,u,'damageTaken',u === b.p ? (b.mods?.damageTaken ?? 1): enemyDamageFactor(b))));
     const absorbed = Math.min(u.shield || 0, d);
     u.shield = (u.shield || 0) - absorbed;
@@ -220,7 +222,11 @@ function hurt(b, u, n, kind = 'physical') {
     if (b.training && u === b.q) {
         b.damageTotal = (b.damageTotal || 0) + d;
         (b.damageWindow ??= []).push([b.time, d]);
-    } else u.hp = Math.max(0, u.hp - d);
+    } else {
+        if(b.cinqMode==='nonlethal')d=Math.min(d,Math.max(0,u.hp-cinqHalf(b,u)));
+        u.hp = Math.max(0, u.hp - d);
+        cinqJudge(b,u);
+    }
     if (u === b.p && b.thyrsus?.version === 2) {
         b.thyrsus.received += d;
         if (b.thyrsus.expose && d) {
@@ -286,7 +292,7 @@ function attack(b, u, v, weaponId, form, sourceKey) {
     if (!form?.subhit && u.k.출혈) {
         const bleed=hurt(b, u, u.k.출혈.power * resist(b, u, '출혈'), 'bleed');
         consume(u, '출혈');skillStatusEvent(b,u,'출혈',bleed);
-        if (!u.hp) return
+        if (!u.hp||b.done) return
     }
     if (!attackConnects(b,u,v)) return miss();
     if (!player && !form?.skill && zweiRedirectAttack(b)) return true;
@@ -320,6 +326,7 @@ function attack(b, u, v, weaponId, form, sourceKey) {
     const d = hurt(b, v, n * resist(b, v, type) * (.85 + Math.random() * .3), crit ? 'critical': type === '참격' ? 'slash': type === '관통' ? 'pierce': 'physical');
     battleImpact(b, u, v, type, crit, !!form && (!!b.caduceus?.burst || !!form.burst));
     blog(b, `${player?'해결사':e.name} · ${crit?'치명타 ':''}${d} 피해`);
+    if (b.done) return true;
     if (!form?.subhit) triggerHitKeywords(b,v);
     applyKeywordRules(b,u,v,keywordRules(player?w:e), sourceKey ?? form?.sourceKey ?? (player?'weapon:'+weaponId:'enemy:basic'), {normal:!form?.skill});
     if (player && d > 0 && !form?.subhit) {
@@ -337,12 +344,14 @@ function resolveBattle(b, result) {
     if (b.done) return;
     b.done = result;
     b.paused = true;
-    blog(b,({win: '승리', lose: '패배 · 일반 체력 -25', escape: '도주 · 일반 체력 -5'})[result]);
+    blog(b,b.cinqMode==='nonlethal'&&result!=='escape'?(result==='win'?'생결 승리 · 상대 체력 50% 이하':'생결 패배 · 체력 50% 이하 · 일반 체력 -5'):({win: '승리', lose: '패배 · 일반 체력 -25', escape: '도주 · 일반 체력 -5'})[result]);
     if(!b.sandbox)save();
     if (view?.battle === b) controls(b)
 }
 
 function outcome(b) {
+    if(b.done)return true;
+    if(cinqJudge(b,b.p)||cinqJudge(b,b.q))return true;
     if (b.training) {
         b.p.hp = Math.max(1, b.p.hp);
         return !!b.done;
@@ -354,6 +363,7 @@ function outcome(b) {
 
 // 전투 시간 단위 갱신. 키워드·적 스킬·공격 게이지·전용 스킬 진행.
 function step(b, dt) {
+    if(b.cinqMode==='nonlethal'&&outcome(b))return;
     skillStart(b);
     b.time += dt;
     skillTick(b);
@@ -365,6 +375,7 @@ function step(b, dt) {
         b.burnClock -= 1;
         for (const u of [b.p, b.q]) if (u.k.화상) {
             const d = hurt(b, u, u.k.화상.power * resist(b, u, '화상'), 'burn');
+            if(b.done)return;
             consume(u, '화상');skillStatusEvent(b,u,'화상',d);
             blog(b, `${u===b.p?'아군':'적'} 화상 · ${d} 피해`)
         }
@@ -452,15 +463,15 @@ function closeBattle() {
     zweiBattleComplete(b);
     s.battle = null;
     if (b.done === 'win') {
-        line(enemies[b.id].name + '을(를) 제압했다.');
+        line(b.cinqMode==='nonlethal'?'입회인이 생결의 승리를 선언했다. 상대는 검을 거두었다.':enemies[b.id].name + '을(를) 제압했다.');
         effect(c.fx);
         if (c.result) line(c.result);
         if (c.next && !s.ending) start(c.next, true);
         else finish()
     } else {
-        effect({hp: b.done === 'lose' ? -25: -5});
+        effect({hp: b.done === 'lose' && b.cinqMode!=='nonlethal' ? -25: -5});
         effect(c.failFx);
-        line(b.done === 'lose' ? '전투에서 패배했다. 부상을 입고 현장을 벗어났다.': '전투에서 도주했다.');
+        line(b.done === 'lose' ? (b.cinqMode==='nonlethal'?'생결에서 패배했다. 입회인의 판정에 따라 양측이 물러났다.':'전투에서 패배했다. 부상을 입고 현장을 벗어났다.'): '전투에서 도주했다.');
         finish()
     }
     check();
@@ -606,11 +617,16 @@ function renderBattle() {
     root.setAttribute('aria-modal', 'true');
     const panel = el('div', null, root, 'battle-panel realtime');
     const head = el('div', null, panel, 'battle-head');
-    el('strong', 'COMBAT / 교전', head);
+    el('strong', b.cinqMode?'DUEL / '+cinqDuelModes[b.cinqMode].name:'COMBAT / 교전', head);
+    if(b.cinqMode)el('p',cinqDuelModes[b.cinqMode].rule,panel,'cinq-rule');
     const clock = el('span', '', head);
     const sides = el('div', null, panel, 'battle-sides');
     const p = side(sides, s.life.name, b.weapons.map(id => gear[id].name).join(" / ") + (b.chainCounter ? " · 의리사슬 방어": ""), false, b.weapons), q = side(sides, e.name, Object.entries(e.res || {}).map(([k, v]) => `${k} ×${v}`).join(' · ') || '일반', true);
     if(b.shiOpening) el('p','시 협회 암살 '+b.shiOpening.label+(b.shiOpening.lost?' · 선제 일격 '+b.shiOpening.lost+' 피해':' · 일반 교전'),panel,'shi-opening');
+    if(b.cinqMode==='nonlethal'){
+        p.hp.fill.parentNode.classList.add('cinq-threshold');
+        q.hp.fill.parentNode.classList.add('cinq-threshold');
+    }
     const escort = b.escort ? el('section',null,panel,'escort-combat') : null;
     if (escort) {
         el('strong','전담 보호 대상 · '+b.escort.name,escort);

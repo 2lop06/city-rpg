@@ -227,6 +227,7 @@ function advance() {
     if (officeAdvance()) return;
     if (zweiGeneralAdvance()) return;
     if (shiGeneralAdvance()) return;
+    if (cinqGeneralAdvance()) return;
     if (cityStep()) {
         spendLife(5);
         return;

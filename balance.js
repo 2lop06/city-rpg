@@ -86,6 +86,7 @@ function syncBalance() {
     syncMiddleBalance();
     syncZweiIssue();
     syncShiIssue();
+    syncCinqIssue();
     normalizeEquipment();
     normalizeBattleKeywords(s.battle);
     for (const id of oracleIds) gear[id].atk = Math.round((id === 'chrysolyre' ? 80: 90) * (.8 + .2 * Math.min(1, n / 160)));

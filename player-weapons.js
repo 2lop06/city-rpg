@@ -32,6 +32,7 @@ const weaponArtIds = [
     'indexGreat',
     'zweiHander',
     'shiKatana',
+    'cinqRapier',
     'indexTwin',
     'loyaltyChain',
     'ringWeapon',
@@ -116,6 +117,15 @@ function weaponArt(id, school = 'point') {
         return sword(47, 5, '#d5d8d5', '#fff', gold);
         case 'indexRapier':
         return sword(55, 2, '#d5d8d5', '#fff', gold) + line('M-9 -8Q0 4 9 -8', gold, 2) + line('M-2 -19L3 -25L-2 -31', '#79828a', 2);
+        case 'cinqRapier':
+        // 손잡이 중심 0,0. 날은 좁고 길며 가드는 손 위가 아닌 검신과 손잡이 사이.
+        return p('M-2.7 -10L-1.7 -72L0 -86L2 -72L2.7 -10Z','#b0c6d8','stroke-width="1.5"')
+            + line('M0 -79V-12','#f0f7ff',.85)
+            + r(-3,-7,6,15,'#283848')
+            + p('M-5 9L-3 13H3L5 9L3 7H-3Z','#c5ad79','stroke-width="1.3"')
+            + p('M-12 -10Q0 -15 12 -10L10 -6Q0 -3 -10 -6Z','#b9a170','stroke-width="1.4"')
+            + line('M10 -8Q17 4 5 10M-9 -8Q-14 -2 -7 5','#c5ad79',2)
+            + line('M-8 -9H8','#ead4a1',.9);
         case 'shiKatana':
         // Grip centered at 0,0; red curved blade with separate edge and tang.
         return r(-3.3,-15,6.6,30,'#252128') + r(-4,15,8,3,dark) + line('M-2 -13L2 -9M-2 -6L2 -2M-2 1L2 5M-2 8L2 12','#a33642',1.2)
@@ -303,7 +313,7 @@ function playerWeaponLayer(records, school = 'point', form = null) {
         if (!hand || id === 'unarmed') return '';
         if (id === 'loyaltyChain') return `<g data-weapon="${id}" data-hand="${hand}">${loyaltyChainHand(hand)}</g>`;
         const a = playerHandAnchors[hand];
-        const angle = guns.includes(id) ? 90: hand === 'right' ? 18: -18;
+        const angle = id==='cinqRapier'?(hand==='right'?62:-35):guns.includes(id) ? 90: hand === 'right' ? 18: -18;
         const art = id === 'caduceus' && form != null ? caduceusWeaponArt(form): weaponArt(id, school);
         return `<g data-weapon="${id}" data-hand="${hand}" transform="translate(${a.x} ${a.y}) rotate(${angle})">${art}</g>`;
     }).join('');
@@ -331,7 +341,7 @@ function previewPlayerWeapons(initialHand = 'right', initialPoseOnly = false) {
         grid.replaceChildren();
         const add = (id, slots, school = 'point', label = '', form = null) => {
             const c = el('div', null, grid, 'enemy-gallery-card');
-            c.innerHTML = playerSprite(id==='zweiHander'?'assoc_zwei':id==='shiKatana'?'assoc_shi':null, 0, [{id, slots}], school, form);
+            c.innerHTML = playerSprite(id==='zweiHander'?'assoc_zwei':id==='shiKatana'?'assoc_shi':id==='cinqRapier'?'assoc_cinq':null, 0, [{id, slots}], school, form);
             if(Object.hasOwn(playerWeaponPoses,id)) c.classList.add('weapon-pose-card');
             el('strong', label || gear[id]?.name || id, c);
         };

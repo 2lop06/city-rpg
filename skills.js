@@ -189,7 +189,7 @@ function skillCostPlan(u,costs) {
 }
 function paySkillCosts(b,u,plan) {
     for(const [key,n] of Object.entries(plan)){
-        if(key==='hp'||key==='sp')u[key]-=n;
+        if(key==='hp'||key==='sp'){u[key]-=n;if(key==='hp')cinqJudge(b,u);}
         else {const [k,f]=key.split(':');u.k[k][f]-=n;}
     }
     for(const [k,v] of Object.entries(u.k))if(keywordEmpty(k,v))delete u.k[k];
@@ -263,14 +263,14 @@ function skillTarget(e,u,v) {
 }
 function skillDamage(b,x,e,ctx) {
     const u=skillOwner(b,x),v=skillOpponent(b,x);
-    if(!u.hp||!v.hp)return;
+    if(b.done||!u.hp||!v.hp)return;
     const damageType=e.damageType||'타격', source={source:'skill',weapon:x.id,damageType,skill:x.key};
     emitSkillEvent(b,u,'beforeAttack',source);
-    if(!u.hp||!v.hp)return;
+    if(b.done||!u.hp||!v.hp)return;
     const miss=evaded=>{skillAttemptEvents(b,u,v,source,false,0,false,false,evaded);runSkillEffects(b,x,e.onMiss||[],{...ctx,...source,connected:false,damage:0});};
     if(!e.accurate&&!attackConnects(b,u,v))return miss(false);
     emitSkillEvent(b,v,'targeted',source);
-    if(!u.hp||!v.hp)return;
+    if(b.done||!u.hp||!v.hp)return;
     if(skillEvasion(b,v))return miss(true);
     let guard=1;
     if(u===b.q){
@@ -278,7 +278,7 @@ function skillDamage(b,x,e,ctx) {
         const g=chrysoDefend(b);if(g===0)return miss(true);if(g!=null)guard=g;
     }
     emitSkillEvent(b,u,'beforeHit',source);
-    if(!u.hp||!v.hp)return;
+    if(b.done||!u.hp||!v.hp)return;
     let n=skillValue(e,u,v,ctx)+(Number(e.multiplier)||0)*(u===b.p?(gear[x.id]?.atk||gear[b.weapons?.[0]]?.atk||1):enemies[b.id].atk);
     if(!e.legacyFixed&&e.scale!==false)n*=u===b.p?attackBonus(b)*weaponHandling(gear[x.id],b.stats)*directiveMultiplier(b,x.id)*ringMultiplier(b,damageType):enemyPower(b)*(b.attributes.enemy||1)*100/(100+b.defense);
     const crit=e.critical&&Math.random()<skillCritChance(b,u);
@@ -287,6 +287,7 @@ function skillDamage(b,x,e,ctx) {
     const d=hurt(b,v,n*guard*(e.ignoreResist?1:resist(b,v,damageType)),'skill');
     battleImpact(b,u,v,damageType,!!crit,true);
     blog(b,x.spec.name+' · '+(crit?'치명타 ':'')+d+' 피해');
+    if(b.done)return;
     if(e.triggerKeywords&&v.hp)triggerHitKeywords(b,v);
     if(e.keywordRules?.length)applyKeywordRules(b,u,v,e.keywordRules,'skill:'+x.key,{normal:false});
     if(u===b.q)chainRetaliate(b,d);
@@ -326,7 +327,7 @@ function runSkillEffects(b,x,effects,ctx={}) {
                 else if(key==='hp'||key==='sp'){
                     const cap=key==='hp'?t.max:t.spMax,delta=Math.round((e.amount||0)+(e.ratio||0)*cap);
                     if(key==='hp'&&delta<0&&b.training&&t===b.q) {b.damageTotal=(b.damageTotal||0)-delta;(b.damageWindow??=[]).push([b.time,-delta]);}
-                    else t[key]=Math.max(0,Math.min(cap,t[key]+delta));
+                    else {t[key]=Math.max(0,Math.min(cap,t[key]+delta));if(key==='hp')cinqJudge(b,t);}
                 }
                 break;
             }

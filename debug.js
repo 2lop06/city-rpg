@@ -758,6 +758,25 @@ function debugMode() {
     action(sh,'선택한 암살 장면 테스트',()=>{shReady();const p=shTest(),[i,j]=(shStage.value||'0:0').split(':').map(Number);Object.assign(p,{stage:i,judgment:val(shJ),focus:val(shF),resolve:val(shR)});if(i<4)p.variants[i]=j;fixerState().active.stage=i;shiAssassinationAdvance();},{close:true});
     const shEvent=select(sh,'일반 전용 인카운트',shiGeneralStories.map(x=>[x[0],x[1]]));
     action(sh,'선택한 시 협회 인카운트 발생',()=>{shReady();if(fixerState().active)throw Error('진행 중인 계약을 먼저 마치세요.');start('shi_general_'+(shEvent.value||shiGeneralStories[0][0]));},{close:true});
+    const cq=section('섕크 협회 · 결투 테스트','협회','섕크 협회','생결 생사결 결투 펜싱 공증');
+    el('p','섕크 협회 소속에서 선택한 위험도와 결투 규칙을 테스트합니다.',cq,'muted');
+    const cqMode=select(cq,'결투 규칙',[['nonlethal','생결 (50%)'],['lethal','생사결 (0%)']]);
+    const cqRisk=select(cq,'위험도',fixerDanger.map((v,i)=>[String(i),v]));
+    function cqReady(){ready();if(!safe()||s.life.social.member!=='assoc_cinq'||fixerState().active)throw Error('섕크 소속에서 기존 의뢰와 사건을 먼저 마치세요.');}
+    function cqTest(stage){
+        cqReady();
+        const c=fixerContract(FIXER_DUEL,'debug-cinq-'+s.day,Number(cqRisk.value)||0);
+        c.association='assoc_cinq';c.section=associationState().section;c.head=associationState().head;
+        cinqMarkContract(c,cqMode.value||'nonlethal');
+        associationState().offer=null;
+        fixerState().active={...c,status:'accepted',stage,due:s.day};
+        fixerEvents(fixerState().active);start(stage?'fixer_task_end':'fixer_task_start');
+    }
+    action(cq,'결투 발령 발생',()=>{cqReady();associationState().offer=associationGenerateDuty();associationOpenDuty();},{close:true});
+    action(cq,'공증부터 테스트',()=>cqTest(0),{close:true});
+    action(cq,'결투장 바로 테스트',()=>cqTest(1),{close:true});
+    const cqEvent=select(cq,'일반 전용 인카운트',cinqGeneralStories.map(x=>[x[0],x[1]]));
+    action(cq,'선택한 섕크 인카운트 발생',()=>{cqReady();start('cinq_general_'+(cqEvent.value||cinqGeneralStories[0][0]));},{close:true});
     const p = section('소지 테스트', '손가락', '소지', '별 낙인');
     const star = select(p, '별', Object.entries(starProfiles).map(([k, v]) => [k, v[0]]));
     function starReady() {

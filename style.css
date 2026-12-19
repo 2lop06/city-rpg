@@ -5831,3 +5831,8 @@ dialog.thumb-succession-scene {
 .enemy-gallery-grid .weapon-pose-card svg {
     overflow:visible;
 }
+
+/* 섕크 협회 생결: 체력 절반의 판정선을 양측 HP 미터에 표시 */
+.cinq-rule { color:#c9d9ed; border:1px solid #49698d; background:#22334b; padding:8px 12px; margin:6px 0; font-size:.85rem; }
+.meter.cinq-threshold {position:relative;}
+.meter.cinq-threshold::after {content:"";position:absolute;left:50%;top:0;bottom:0;width:2px;background:#ffdf90;z-index:2;pointer-events:none;}

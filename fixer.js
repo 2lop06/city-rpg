@@ -304,6 +304,7 @@ function fixerAdvance() {
 
 // 의뢰에 맞는 세부 장면 생성.
 function fixerEvents(a) {
+    if(cinqDuelEvents(a))return;
     if (a.type === FIXER_RUIN) { fixerRuinEvents(a); return; }
     const t = fixerTypes[a.type];
     put({
@@ -375,7 +376,7 @@ function fixerHud(parent) {
         colorTitle() ? '특색 해결사 · 실적 ' + f.merit: s.grade === 1 ? '실적 ' + f.merit + ' / ' + colorMeritCost + ' · 특색 심사': `실적 ${f.merit} / ${fixerCost()}`,
         b
     );
-    if (f.active) el('small', '진행 중 · ' + (f.active.zweiEscort?'전담 보호':f.active.shiAssassination?'시 협회 전용 암살':fixerTypes[f.active.type][1]) + (f.active.type === FIXER_RUIN ? ' · ' + fixerRuinStages[f.active.stage || 0][0]: ''), b);
+    if (f.active) el('small', '진행 중 · ' + (f.active.zweiEscort?'전담 보호':f.active.shiAssassination?'시 협회 전용 암살':cinqMode(f.active)?'섕크 협회 '+cinqMode(f.active).name:fixerTypes[f.active.type][1]) + (f.active.type === FIXER_RUIN ? ' · ' + fixerRuinStages[f.active.stage || 0][0]: ''), b);
     if (managementBoss()) {
         const op = el('button', managementPending() ? '운영 · 완료 ' + managementPending() + '건': '운영', b, managementPending() ? 'mg-notice': '');
         op.onclick = () => managementWindow(op);

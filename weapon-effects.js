@@ -7,6 +7,11 @@
 // Visual-only skill effects. SVG coordinates are local to the combat arena.
 // 아군 고유 스킬 이름별 시각효과.
 const weaponEffectArt = {
+    '팡트':['#92d3ff','melee','<path d="M8 82L192 70L198 85L192 98Z" fill="currentColor"/><path d="M33 85H190" stroke="#fff" stroke-width="2"/>'],
+    '리포스트':['#b5dbff','melee','<path d="M18 125Q75 90 192 39L169 62L29 132Z" fill="currentColor"/><path d="M27 125L190 42" stroke="#fff" stroke-width="2"/>'],
+    '플레슈':['#8abaff','melee','<path d="M3 111L191 58L198 65L191 76Z M10 92L155 61L22 97Z" fill="currentColor"/><path d="M23 109L191 65" stroke="#fff" stroke-width="3"/>'],
+    '앙 가르드':['#7ca8dc','self','<circle cx="100" cy="85" r="48" fill="none" stroke="currentColor" stroke-width="3"/><path d="M100 25V45M100 125V145M40 85H60M140 85H160" stroke="#e4d1a1" stroke-width="2"/>'],
+    '파라드':['#b6d6fb','self','<path d="M43 135Q5 49 109 20Q46 61 59 132Z" fill="currentColor"/><path d="M51 129L145 42" stroke="#e4d1a1" stroke-width="4"/>'],
     '찰나': ['#ff555c','melee','<path d="M7 147Q80 82 193 26Q125 86 28 151Z" fill="currentColor"/><path d="M12 146Q93 77 188 29" fill="none" stroke="#ffc4bd" stroke-width="3"/>'],
     '적선': ['#e64653','melee','<path d="M4 128Q60 38 194 15Q112 67 27 147Z" fill="currentColor"/><path d="M11 129Q85 53 188 18" fill="none" stroke="#fff1e6" stroke-width="4"/><path d="M33 150L170 54" stroke="#ec6d72" stroke-width="2"/>'],
     '흐트러지지 않는 호흡':['#c34d58','self','<circle cx="100" cy="85" r="52" fill="none" stroke="currentColor" stroke-width="3"/><path d="M100 18V39M100 131V152M33 85H54M146 85H167" stroke="#ffc4bd" stroke-width="2"/>'],
