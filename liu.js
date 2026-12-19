@@ -260,3 +260,72 @@ function liuGeneralAdvance(){
     const fresh=liuGeneralStories.filter(x=>!(s.life.recent||[]).includes('liu_general_'+x[0])),pool=fresh.length?fresh:liuGeneralStories;
     start('liu_general_'+pool[Math.floor(Math.random()*pool.length)][0]);return true;
 }
+
+// 리우 협회 1과 입성 — 낮게 피어나는 불씨, 솟구치는 붉은 화염,
+// 중심의 황금빛 6 획, 마지막 잔불. 디자인/연출은 개별 레이어로 편집 가능.
+function liuAscensionEmblem(staticArt=false) {
+    // 기존 게임의 미술 소재를 복제하지 않고 화염과 숫자 6의 모티프를 새롭게 구성.
+    const silhouette='M118 18 C136 46 129 61 143 81 C146 68 148 59 146 48 C172 72 161 97 177 116 C181 103 186 97 185 83 C209 116 190 136 199 153 C204 146 208 140 209 132 C225 172 204 204 184 224 C166 241 141 254 120 256 C96 254 68 241 50 222 C26 197 19 172 32 145 C35 160 43 166 49 171 C42 138 52 121 59 107 C60 125 66 135 73 137 C67 108 78 89 85 70 C88 87 90 94 98 100 C94 71 114 50 118 18Z';
+    const numeral='M141 111 C143 129 129 143 111 158 C100 167 94 176 96 187 C104 174 120 170 134 176 C153 184 158 204 145 218 C133 232 110 232 95 220 C79 207 77 187 86 169 C95 151 111 141 126 129 C133 123 138 117 141 111 Z M116 189 C107 187 102 193 102 203 C103 211 113 217 122 213 C132 209 133 199 126 193 C123 190 120 189 116 189Z';
+    const defs=staticArt?'':`<defs>
+      <mask id="lia-rise-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="240" height="280"><rect class="lia-rise-window" x="0" y="0" width="240" height="280" fill="white"/></mask>
+      <mask id="lia-six-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="240" height="280">
+        <path class="lia-six-trace" d="M141 111 C139 141 104 153 92 177 C80 203 105 229 130 216 C151 204 143 182 121 183 C106 183 101 193 104 204" pathLength="100" fill="none" stroke="white" stroke-width="31" stroke-linecap="round" stroke-linejoin="round"/>
+      </mask>
+    </defs>`;
+    const flames=`<g class="lia-fire-main" ${staticArt?'':'mask="url(#lia-rise-mask)"'}>
+      <path d="${silhouette}" fill="#a81b12" stroke="#fff0d4" stroke-width="1.9" stroke-linejoin="round"/>
+      <path d="M116 32 C123 67 105 85 113 109 C108 95 103 89 101 82 C104 64 112 50 116 32Z" fill="#f46b32"/>
+      <path d="M150 72 C164 100 153 113 169 139 C153 130 143 110 148 92Z" fill="#e7461d"/>
+      <path d="M58 122 C58 151 78 157 71 184 C63 171 46 156 58 122Z" fill="#ed5c24"/>
+      <path d="M198 148 C211 181 181 215 161 227 C176 203 190 187 190 169Z" fill="#e4481e"/>
+      <path d="M36 173 C45 199 74 231 108 248 C83 240 62 229 49 213Z" fill="#6f1715"/>
+      <path d="M78 219 C100 241 137 248 171 226 C154 244 138 252 120 254 C100 250 88 239 78 219Z" fill="#6f1715"/>
+      <path d="M119 42 C130 68 119 81 127 103 M85 92 C76 114 84 127 89 138 M183 120 C194 143 177 157 183 171 M38 181 Q48 205 65 216" fill="none" stroke="#ffbb74" stroke-width="1.25" stroke-linecap="round"/>
+      <path d="M120 82 C129 95 123 106 116 118 C109 104 114 94 120 82Z M159 144 Q173 153 164 172 Q150 164 159 144Z M67 201 Q77 197 81 210 Q73 215 67 201Z" fill="#7f1914"/>
+      <g class="lia-gold-six" ${staticArt?'':'mask="url(#lia-six-mask)"'}>
+        <path d="${numeral}" fill="#ffd15b" fill-rule="evenodd" stroke="#752314" stroke-width="1.25" stroke-linejoin="round"/>
+        <path d="M138 119 C134 135 113 148 104 160 C96 170 92 179 93 185" stroke="#fff0a4" stroke-width="1.1" stroke-linecap="round" fill="none"/>
+        <path d="M98 219 Q117 230 137 218" stroke="#ee8e29" stroke-width="2" stroke-linecap="round" fill="none"/>
+      </g>
+    </g>`;
+    // 각 조각을 별도로 띄워 주염의 실루엣과 길이가 다른 작은 잔불을 만든다.
+    const sparks=[
+        [47,126,-18,-72,1.0],[69,79,-8,-88,.65],[151,39,17,-54,.85],
+        [197,106,20,-73,.9],[28,198,-24,-54,.62],[205,214,24,-63,.92],
+        [92,42,-13,-85,.6],[173,69,17,-70,.62],[124,21,4,-64,.5]
+    ];
+    const emberArt=sparks.map(([x,y,dx,dy,size],i)=>`<g transform="translate(${x} ${y})"><path d="M0 -5 Q4 0 1 5 Q-3 2 0 -5Z" transform="scale(${size})" fill="${i%2?'#ffc269':'#d13618'}" stroke="#fff0c8" stroke-width=".8"/></g>`).join('');
+    const fx=staticArt?'':`<g class="lia-kindling" fill="#ff9d3d" pointer-events="none">
+        <ellipse cx="120" cy="251" rx="20" ry="4" fill="#ffd677"/>
+        <path d="M96 245 Q119 224 144 245 Q128 243 120 256 Q112 243 96 245Z"/>
+      </g>
+      <g class="lia-eruption-rays" stroke="#ffbc70" stroke-width="1.5" stroke-linecap="round">
+        <path d="M115 248L90 200M128 246L152 196M103 250L54 230M142 249L194 225M119 242L121 171" fill="none"/>
+      </g>
+      <g class="lia-flying-embers">${sparks.map(([x,y,dx,dy,size],i)=>`<g transform="translate(${x} ${y})"><path class="lia-flying-ember" style="--dx:${dx}px;--dy:${dy}px;--ember-delay:${(.2+i*.08).toFixed(2)}s" d="M0 -4 L3 0 L0 4 L-2 0Z" fill="${i%3?'#ffb353':'#ffebad'}"/></g>`).join('')}</g>
+`;
+    const flare=staticArt?'':`      <g class="lia-six-flare" fill="none" stroke="#ffe29a" stroke-width="1.8" stroke-linecap="round">
+        <path d="M145 112L157 91M146 113L170 109M143 108L145 86M134 126L153 124" />
+      </g>`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 280" role="img" aria-label="붉은 화염과 황금빛 숫자 6">${defs}${fx}${flames}${flare}<g class="lia-settled-embers">${emberArt}</g></svg>`;
+}
+
+function liuAscensionScene() {
+    if(document.querySelector('.liu-ascension'))return;
+    const d=document.createElement('dialog');
+    d.className='oracle-ascension liu-ascension';
+    d.setAttribute('aria-label','리우 협회 1과 진입 연출');
+    const art=el('div',null,d,'oracle-ascension-art liu-ascension-art');
+    const logo=el('div',null,art,'liu-ascension-logo');
+    logo.innerHTML=liuAscensionEmblem();
+    el('div','LIU ASSOCIATION',art,'lia-kicker');
+    el('h2','리우 협회',art,'lia-title');
+    el('p','함께 타오르는 불꽃',art,'lia-subtitle');
+    const b=el('button','계속',art,'lia-continue');
+    b.type='button';
+    b.onclick=()=>d.close();
+    d.addEventListener('close',()=>d.remove(),{once:true});
+    document.body.append(d);
+    d.showModal();
+}

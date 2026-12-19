@@ -5944,3 +5944,45 @@ dialog.thumb-succession-scene {
 .liu-ignited[data-liu-level="3"] .liu-weapon-fire{opacity:1;filter:drop-shadow(0 0 4px #ffd176)}
 @keyframes liu-fire-flicker{from{filter:brightness(.9)}to{filter:brightness(1.6)}}
 @media(prefers-reduced-motion:reduce){.liu-ignited .liu-weapon-fire,.liu-unit.liu-hit,.liu-unit.liu-strike .liu-unit-art{animation:none}}
+
+/* v1.47.28 — 리우 1과 진입: 불씨 → 주염 → 황금빛 6 → 명칭 */
+.liu-ascension {
+    --oa:#ffe2b2;
+    --lia-complete:2.50s;
+    background:radial-gradient(ellipse at 50% 40%,#3b1714 0%,#170b0b 36%,#080607 79%);
+}
+.liu-ascension-logo {width:clamp(154px,41vmin,290px);}
+.liu-ascension-logo svg {display:block;width:100%;height:auto;overflow:visible;}
+.lia-kindling {transform-box:view-box;transform-origin:120px 251px;opacity:0;animation:lia-ignite .62s cubic-bezier(.17,.7,.32,1) both;}
+.lia-eruption-rays {opacity:0;transform-box:view-box;transform-origin:120px 250px;animation:lia-rays .56s .35s ease-out both;}
+.lia-rise-window {transform-box:view-box;transform-origin:0 280px;animation:lia-rise .84s .40s cubic-bezier(.18,.73,.32,1) both;}
+.lia-fire-main {transform-box:view-box;transform-origin:120px 255px;animation:lia-fire-rise .94s .4s cubic-bezier(.15,.73,.34,1) both;}
+.lia-six-trace {stroke-dasharray:100 100;stroke-dashoffset:100;animation:lia-write .68s 1.48s cubic-bezier(.28,.1,.3,1) both;}
+.lia-gold-six {animation:lia-gold-pulse .54s 2.05s ease-out both;}
+.lia-six-flare {opacity:0;transform-box:view-box;transform-origin:146px 112px;animation:lia-flare .50s 2.02s ease-out both;}
+.lia-flying-ember {opacity:0;animation:lia-fly 1.12s calc(.38s + var(--ember-delay)) ease-out both;}
+.lia-settled-embers {opacity:0;animation:lia-settle .7s 1.83s ease-out both;}
+@keyframes lia-ignite {0%{opacity:0;transform:scale(.12);}24%{opacity:1;transform:scale(.85,1.9);}66%{opacity:1;transform:scale(1.5,.8);}100%{opacity:0;transform:scale(2,.35);}}
+@keyframes lia-rays {0%{opacity:0;transform:scale(.1);}18%{opacity:.8;}100%{opacity:0;transform:scale(1.12,1.55);}}
+@keyframes lia-rise {0%{transform:scaleY(0);}100%{transform:scaleY(1);}}
+@keyframes lia-fire-rise {0%{opacity:0;transform:scale(.65,.85);}15%{opacity:1;}65%{transform:scale(1.035,1.04);}100%{opacity:1;transform:scale(1);}}
+@keyframes lia-write {to{stroke-dashoffset:0;}}
+@keyframes lia-gold-pulse {0%{filter:brightness(1);}32%{filter:brightness(1.7) drop-shadow(0 0 5px #ffab45);}100%{filter:none;}}
+@keyframes lia-flare {0%{opacity:0;transform:scale(.4);}28%{opacity:.9;}100%{opacity:0;transform:scale(1.25);}}
+@keyframes lia-fly {0%{opacity:0;transform:translate(0,38px) scale(.3);}22%{opacity:1;}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.18);}}
+@keyframes lia-settle {from{opacity:0;}to{opacity:1;}}
+.lia-kicker,.lia-title,.lia-subtitle,.lia-continue {
+    max-width:100%;margin:0;opacity:0;visibility:hidden;animation:sha-text-in .36s both;
+}
+.lia-kicker {font-size:var(--ceremony-eyebrow);font-weight:500;line-height:1.3;letter-spacing:.18em;color:#e0b991;animation-delay:calc(var(--lia-complete) + .10s);}
+.liu-ascension .lia-title {font-size:var(--ceremony-rank);font-weight:700;line-height:1.25;letter-spacing:.09em;color:#fff0d8;border:0;padding:0;animation-delay:calc(var(--lia-complete) + .25s);}
+.lia-subtitle {font-size:var(--ceremony-caption);font-weight:400;line-height:1.45;letter-spacing:.075em;color:#ffb166;overflow-wrap:anywhere;animation-delay:calc(var(--lia-complete) + .43s);}
+.liu-ascension .lia-continue {color:#ffe9ce;background:#301814;border:1px solid #ad6543;min-width:130px;animation-delay:calc(var(--lia-complete) + .70s);}
+@media(prefers-reduced-motion:reduce) {
+    .liu-ascension,.liu-ascension *{animation:none!important;}
+    .lia-rise-window {transform:none;}
+    .lia-six-trace {stroke-dashoffset:0;}
+    .lia-fire-main,.lia-settled-embers {opacity:1;transform:none;}
+    .lia-kindling,.lia-eruption-rays,.lia-flying-embers,.lia-six-flare{display:none;}
+    .liu-ascension :is(.lia-kicker,.lia-title,.lia-subtitle,.lia-continue){visibility:visible;opacity:1;}
+}

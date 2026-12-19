@@ -1329,6 +1329,9 @@ function debugMode() {
     const cqScene = el('button', '섕크 협회 · 1과 진입 연출', scenes);
     cqScene.type = 'button';
     cqScene.onclick = () => cinqAscensionScene();
+    const liScene = el('button', '리우 협회 · 1과 진입 연출', scenes);
+    liScene.type = 'button';
+    liScene.onclick = () => liuAscensionScene();
     const mp = el('button', '중지 · 큰형님/큰누님 승진 연출', scenes);
     mp.type = 'button';
     mp.onclick = () => middleAscensionScene();

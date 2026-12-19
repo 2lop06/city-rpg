@@ -282,7 +282,7 @@ function associationPromote(kind) {
 function associationSectionEntryScene(id, previousSection) {
     const a = associationState();
     if (!a || a.id !== id || a.section !== 1 || previousSection === 1) return;
-    const scenes = {assoc_zwei: zweiAscensionScene, assoc_shi: shiAscensionScene, assoc_cinq: cinqAscensionScene};
+    const scenes = {assoc_zwei: zweiAscensionScene, assoc_shi: shiAscensionScene, assoc_cinq: cinqAscensionScene, assoc_liu: liuAscensionScene};
     scenes[id]?.();
 }
 
