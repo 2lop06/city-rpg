@@ -1,4 +1,4 @@
-# CITY-RPG v1.47.9 제작자 안내서
+# CITY-RPG v1.47.10 제작자 안내서
 
 이 버전은 직접 콘텐츠를 만들기 쉽게 정리한 v1.47.2를 기반으로 **키워드 및 스킬 시스템을 개편한 버전**이다.
 새 콘텐츠 예제는 주석 상태라서 기본 게임에 추가되지 않는다.
@@ -530,3 +530,9 @@ associations.js의 `associationSalaryRates`에서 과별 분기 급여와 `assoc
 ### 츠바이 전담 보호 확장 (v1.47.9)
 - `zwei.js`의 단계별 사건 풀과 위험도별 대비 기준을 변경하면 새 보호 계약에 적용된다. 단계별 변형 인덱스는 계약에 저장되므로 기존 항목 순서나 ID는 가급적 유지한다.
 - `debugMode()`의 츠바이 테스트에서 위험도와 단계, 세부 변형을 선택해 확인할 수 있다. 자세한 사용법은 ZWEI_GUIDE.md를 참고한다.
+
+
+### 협회 1과 진입 연출 (v1.47.10)
+- `associations.js`의 `associationSectionEntryScene`에 협회별 장면 함수를 등록한다. 승진/스카웃의 실제 발령 시에만 호출되며, 기존 1과 소속 상태를 불러오거나 부장으로 바뀔 때는 호출되지 않는다.
+- `zwei.js`의 `zweiAscensionEmblem()`, `zweiAscensionScene()`이 SVG와 대화상자 작성 예시다. 장면 함수는 미리보기에서도 쓰므로 게임 상태 변경을 넣지 않는다.
+- `style.css` 끝부분의 --ceremony-eyebrow, --ceremony-rank, --ceremony-caption 변수로 모든 승진 연출의 세 텍스트 크기를 함께 설정한다.

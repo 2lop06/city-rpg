@@ -453,3 +453,74 @@ function zweiGeneralAdvance() {
     start('zwei_general_'+pool[Math.floor(Math.random()*pool.length)][0]);
     return true;
 }
+
+// 1과 진입 연출. 방패 면·테두리·숫자를 별도 SVG 레이어로 제작하여 조립 순서대로 재생한다.
+// 외부 이미지와 폰트 없이 그리며, 실제 1과 배치와 개발자 미리보기가 같은 SVG를 사용한다.
+function zweiAscensionEmblem() {
+    const outline = 'M53 29H207L222 44V173C222 222 190 250 130 274C70 250 38 222 38 173V44Z';
+    return `<svg viewBox="0 0 260 300" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<defs>
+  <linearGradient id="za-navy" x1="0" x2="1" y1="0" y2="1">
+    <stop offset="0" stop-color="#263d60"/><stop offset=".56" stop-color="#162743"/><stop offset="1" stop-color="#101c35"/>
+  </linearGradient>
+  <linearGradient id="za-gold" x1="0" x2=".75" y1="0" y2="1">
+    <stop offset="0" stop-color="#f3dc93"/><stop offset=".48" stop-color="#c6a24d"/><stop offset=".74" stop-color="#fae8ae"/><stop offset="1" stop-color="#b28a3c"/>
+  </linearGradient>
+  <linearGradient id="za-shine" x1="0" x2="1" y1="0" y2="0">
+    <stop offset="0" stop-color="#fff3bd" stop-opacity="0"/><stop offset=".5" stop-color="#fff3bd" stop-opacity=".44"/><stop offset="1" stop-color="#fff3bd" stop-opacity="0"/>
+  </linearGradient>
+  <clipPath id="za-shield-clip"><path d="${outline}"/></clipPath>
+</defs>
+<!-- 좌우 청색 방호판 -->
+<g class="za-panel-left">
+  <path d="M130 29H53L38 44V173C38 222 70 250 130 274Z" fill="url(#za-navy)" stroke="#070d19" stroke-width="2"/>
+  <path d="M53 49L63 39H126V258C79 236 53 212 53 174Z" fill="#294363" opacity=".26"/>
+</g>
+<g class="za-panel-right">
+  <path d="M130 29H207L222 44V173C222 222 190 250 130 274Z" fill="url(#za-navy)" stroke="#070d19" stroke-width="2"/>
+  <path d="M134 39H197L207 49V174C207 212 181 236 134 258Z" fill="#142039" opacity=".42"/>
+</g>
+<!-- 외곽 방패 프레임 및 내부 황동 테두리 -->
+<g class="za-frame">
+  <path d="${outline}" fill="none" stroke="#07101f" stroke-width="10" stroke-linejoin="round"/>
+  <path class="za-trace" d="${outline}" fill="none" stroke="url(#za-gold)" stroke-width="4.7" stroke-linejoin="round" pathLength="1"/>
+  <path class="za-trace za-inner-trace" d="M59 41H201L210 50V173C210 214 181 239 130 261C79 239 50 214 50 173V50Z" pathLength="1" fill="none" stroke="#d7bc73" stroke-width="1.8" stroke-linejoin="round"/>
+  <g class="za-rivets" fill="url(#za-gold)">
+    <path d="M60 49L65 54L60 59L55 54Z M200 49L205 54L200 59L195 54Z"/>
+    <path d="M60 177L63 180L60 183L57 180Z M200 177L203 180L200 183L197 180Z"/>
+    <path d="M75 217L130 243L185 217" fill="none" stroke="#c6a24d" stroke-width="2"/>
+    <path d="M114 237L130 246L146 237" fill="none" stroke="#f1d992" stroke-width="2"/>
+  </g>
+</g>
+<!-- 숫자 2는 폰트가 아닌 독립 경로이다. -->
+<g class="za-number">
+  <path d="M87 100V87Q87 69 105 69H151Q173 69 173 91V111L119 170H173V193H87V172L150 103V92H111V100Z" fill="#f2efe6" stroke="#111c30" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M87 100V87Q87 69 105 69H111V92H111V100Z M151 170H173V193H151Z" fill="url(#za-gold)"/>
+  <path d="M112 73H150Q168 73 168 91" fill="none" stroke="#fffaf1" stroke-width="1.25" opacity=".75"/>
+</g>
+<!-- 완성 직후 방패 위로 스치는 빛 -->
+<g clip-path="url(#za-shield-clip)" pointer-events="none">
+  <path class="za-sweep" d="M-60 290L-12 290L127 0H79Z" fill="url(#za-shine)"/>
+  <path class="za-seam" d="M130 35V268" stroke="#ffeab0" stroke-width="3"/>
+</g>
+</svg>`;
+}
+
+function zweiAscensionScene() {
+    if (document.querySelector('.zwei-ascension')) return;
+    const d = document.createElement('dialog');
+    d.className = 'oracle-ascension zwei-ascension';
+    d.setAttribute('aria-label', '츠바이 협회 1과 진입 연출');
+    const art = el('div', null, d, 'oracle-ascension-art zwei-ascension-art');
+    const logo = el('div', null, art, 'zwei-ascension-logo');
+    logo.innerHTML = zweiAscensionEmblem();
+    el('div', 'ZWEI ASSOCIATION', art, 'za-kicker');
+    el('h2', '1과', art, 'za-title');
+    el('p', '당신을 지키는 방패', art, 'za-subtitle');
+    const b = el('button', '계속', art, 'za-continue');
+    b.type = 'button';
+    b.onclick = () => d.close();
+    d.addEventListener('close', () => d.remove(), {once:true});
+    document.body.append(d);
+    d.showModal();
+}

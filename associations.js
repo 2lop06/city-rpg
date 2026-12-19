@@ -84,6 +84,8 @@ function associationEffect(f) {
     journalAdd(associationCatalog[id].name + ' 스카웃 수락');
     record(associationCatalog[id].name + ' 가입');
     line(associationCatalog[id].name + ' ' + associationRole() + '으로 배치되었다.');
+    // 1과로 직접 스카웃된 경우도 1과 진입이다.
+    associationSectionEntryScene(id, null);
 }
 
 // 기존 일반 가입/진급 장면 생성이 끝난 후에 등록한다.
@@ -253,6 +255,7 @@ function associationPromote(kind) {
     const o = associationPromotionOptions().find(o => o.id === kind && o.ready);
     if (!o) return;
     const before = associationRole();
+    const beforeSection = a.section;
     s.life.social.merit -= o.cost;
     if (kind === 'head') a.head = true;
     else if (kind === 'move') { a.section--; a.head = false; }
@@ -260,7 +263,18 @@ function associationPromote(kind) {
     line(before + ' → ' + associationRole() + ' · 공적 -' + o.cost);
     record(associationCatalog[a.id].name + ' · ' + associationRole() + ' 발령');
     journalAdd(associationCatalog[a.id].name + ' · ' + associationRole() + ' 발령');
+    associationSectionEntryScene(a.id, beforeSection);
 }
+
+// 협회 공통 1과 진입 연출 연결점. 나머지 협회는 개별 연출이 완성될 때 이 목록에 추가한다.
+// 새 스카웃 배치 또는 상위 과 이동으로 1과에 들어갈 때만 호출된다. 1과 부장 취임은 제외.
+function associationSectionEntryScene(id, previousSection) {
+    const a = associationState();
+    if (!a || a.id !== id || a.section !== 1 || previousSection === 1) return;
+    const scenes = {assoc_zwei: zweiAscensionScene};
+    scenes[id]?.();
+}
+
 
 // 실제 임무를 끝냈을 때만 협회 공적 지급. 개인 등급 실적 계산은 fixer.js에서 유지한다.
 function associationDutyMerit(a) {

@@ -1218,6 +1218,9 @@ function debugMode() {
     const impactPreview = el('button', '전투 · 참격·관통·타격 비교', scenes);
     impactPreview.type = 'button';
     impactPreview.onclick = () => previewBattleImpact();
+    const zwScene = el('button', '츠바이 협회 · 1과 진입 연출', scenes);
+    zwScene.type = 'button';
+    zwScene.onclick = () => zweiAscensionScene();
     const mp = el('button', '중지 · 큰형님/큰누님 승진 연출', scenes);
     mp.type = 'button';
     mp.onclick = () => middleAscensionScene();
