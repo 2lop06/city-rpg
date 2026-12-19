@@ -163,3 +163,93 @@ function shiGeneralAdvance() {
     const fresh=shiGeneralStories.filter(x=>!(s.life.recent||[]).includes('shi_general_'+x[0])),pool=fresh.length?fresh:shiGeneralStories;
     start('shi_general_'+pool[Math.floor(Math.random()*pool.length)][0]);return true;
 }
+
+// 시 협회 1과 입성 — 독자적인 붓글씨 인장.
+// 도형의 채움과 붓이 지나가는 경로를 분리하여 실제 획 순서대로 잉크가 드러난다.
+// 외부 이미지·폰트·필터 미사용. staticArt=true는 정지 SVG 내보내기 전용.
+function shiAscensionEmblem(staticArt = false) {
+    const strokes = [
+        {
+            key:'white-head', color:'#f2ede2', delay:.46, duration:.62, width:37,
+            track:'M64 82C100 92 154 72 205 67',
+            ink:`<path d="M58 80Q76 84 103 81C137 77 157 65 189 61Q204 57 211 66L205 74Q181 79 163 85Q128 96 94 94L74 90L60 85L54 81Z"/>
+<path d="M73 86L86 86L108 90L94 89Z" fill="#171314" opacity=".68"/>
+<path d="M158 78L182 69L191 68L177 73Z" fill="#171314" opacity=".52"/>`
+        },
+        {
+            key:'white-sweep', color:'#f2ede2', delay:1.16, duration:.48, width:34,
+            track:'M189 105Q181 120 148 137',
+            ink:`<path d="M188 96Q198 100 196 108L188 118Q174 132 144 142L138 142Q157 126 173 111L182 101Z"/>
+<path d="M190 105L181 118L175 122L186 110Z" fill="#191516" opacity=".64"/>`
+        },
+        {
+            key:'white-hook', color:'#f2ede2', delay:1.76, duration:1.02, width:44,
+            track:'M151 96C147 124 145 158 153 178C164 205 204 190 221 162',
+            ink:`<path d="M147 91Q157 88 164 96Q167 101 163 109C158 127 155 152 159 169C162 185 176 190 196 181C208 175 218 160 223 143Q227 161 221 176C213 197 193 209 170 204C149 200 139 184 137 160C136 140 140 121 142 103L142 96Z"/>
+<path d="M145 124Q145 150 148 167L146 153L143 145Z" fill="#171314" opacity=".57"/>
+<path d="M162 186Q177 197 198 182Q185 196 172 195Z" fill="#171314" opacity=".7"/>
+<path d="M213 175L221 156L218 171Z" fill="#171314" opacity=".48"/>`
+        },
+        {
+            key:'red-angle', color:'#ed3444', delay:3.04, duration:.5, width:38,
+            track:'M122 99Q105 126 78 151Q99 156 136 148',
+            ink:`<path d="M119 93L132 99Q128 109 114 125L91 148Q110 151 129 144L140 145L136 156Q110 163 81 162L68 155L74 148Q101 124 113 103Z"/>
+<path d="M85 153L101 156L118 153L100 159Z" fill="#351317" opacity=".65"/>
+<path d="M115 109L106 124L100 130L117 107Z" fill="#53161c" opacity=".58"/>`
+        },
+        {
+            key:'red-fall', color:'#ed3444', delay:3.63, duration:.65, width:34,
+            track:'M127 113Q122 145 103 174Q86 193 60 209',
+            ink:`<path d="M125 104Q138 101 139 110L133 135C126 165 104 190 78 205L55 215L67 203Q89 183 104 159C114 143 118 124 119 111Z"/>
+<path d="M118 148Q105 172 91 187L101 171L111 156Z" fill="#3e1116" opacity=".61"/>
+<path d="M75 202L95 188L82 201Z" fill="#4b151a" opacity=".72"/>`
+        }
+    ];
+    const defs=staticArt?'':`<defs>${strokes.map(q=>`<mask id="sha-${q.key}" maskUnits="userSpaceOnUse" x="0" y="0" width="280" height="280" style="mask-type:luminance"><path class="sha-ink-track" style="--sha-delay:${q.delay}s;--sha-duration:${q.duration}s" d="${q.track}" fill="none" stroke="#fff" stroke-width="${q.width}" stroke-linecap="round" stroke-linejoin="round" pathLength="100"/></mask>`).join('')}</defs>`;
+    const ink=strokes.map(q=>`<g class="sha-stroke sha-${q.key}" fill="${q.color}" ${staticArt?'':`mask="url(#sha-${q.key})"`}>${q.ink}</g>`).join('');
+    return `<svg viewBox="0 0 280 280" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+${defs}
+<!-- 거칠게 번지는 독자적인 먹빛 인장. 나뉜 건필 테두리와 잉크 방울. -->
+<g class="sha-disc">
+  <path d="M141 24C170 23 190 32 209 47L214 51L219 53C233 70 246 89 250 109L247 117L254 132Q255 165 240 187L242 193L231 199Q214 224 190 235L180 235L171 243Q137 254 110 244L104 240L96 242Q69 231 52 212L46 204L42 205L29 180L30 172L25 164L25 140L28 132L24 120L33 93L40 86L40 79Q55 56 82 41L90 41L97 32Q118 25 141 24Z" fill="#0a090b" stroke="#75686a" stroke-width="1.8" stroke-linejoin="round"/>
+  <g fill="none" stroke="#d4cac2" stroke-linecap="round">
+    <path d="M51 77Q81 36 125 31Q163 24 191 39" stroke-width="2.5" opacity=".9"/>
+    <path d="M211 52Q239 76 246 117M246 131Q250 151 240 173" stroke-width="1.9" opacity=".6"/>
+    <path d="M222 207Q188 244 148 246Q105 250 70 222" stroke-width="2.35" opacity=".82"/>
+    <path d="M50 205Q25 172 30 146M30 129L34 111" stroke-width="1.4" opacity=".65"/>
+    <path d="M45 71Q58 54 75 46M181 33L196 41M238 191L232 201M87 236L108 244M41 187L36 177" stroke-width=".9" opacity=".6"/>
+  </g>
+  <g fill="#0c0b0d" stroke="#b8aaa4" stroke-width=".9">
+    <path d="M39 65L37 61L42 57L47 61L45 66Z"/><path d="M24 99L19 97L16 103L21 107L26 104Z"/>
+    <path d="M249 89L255 86L260 90L256 95Z"/><path d="M258 146L263 151L261 157L256 158L254 153Z"/>
+    <path d="M62 229L58 233L62 237L67 235Z"/>
+  </g>
+</g>
+${ink}
+${staticArt?'':`<g class="sha-red-fx" fill="#ef3444" pointer-events="none">
+   <path d="M57 215L102 180L66 212Z" opacity=".72"/>
+   <path d="M54 214L49 218L50 221L55 218Z"/>
+   <path d="M61 220L59 226L64 224Z"/><circle cx="47" cy="210" r="1.8"/>
+   <path d="M138 154L150 151L145 155Z"/><circle cx="144" cy="119" r="2"/>
+</g>`}
+</svg>`;
+}
+
+function shiAscensionScene() {
+    if(document.querySelector('.shi-ascension'))return;
+    const d=document.createElement('dialog');
+    d.className='oracle-ascension shi-ascension';
+    d.setAttribute('aria-label','시 협회 1과 진입 연출');
+    const art=el('div',null,d,'oracle-ascension-art shi-ascension-art');
+    const logo=el('div',null,art,'shi-ascension-logo');
+    logo.innerHTML=shiAscensionEmblem();
+    el('div','SHI ASSOCIATION',art,'sha-kicker');
+    el('h2','시 협회',art,'sha-title');
+    el('p','죽음 앞에 차등은 없다',art,'sha-subtitle');
+    const b=el('button','계속',art,'sha-continue');
+    b.type='button';
+    b.onclick=()=>d.close();
+    d.addEventListener('close',()=>d.remove(),{once:true});
+    document.body.append(d);
+    d.showModal();
+}
