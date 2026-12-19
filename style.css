@@ -5638,3 +5638,174 @@ dialog.thumb-succession-scene {
     .sha-red-fx,.sha-impact,.sha-black-fx {display:none;}
     .shi-ascension :is(.sha-kicker,.sha-title,.sha-subtitle,.sha-continue) {visibility:visible;opacity:1;}
 }
+
+/* v1.47.21 — 개발자 도구: 7개 분류, 한 기능씩 표시, 고정 헤더·상태 표시 */
+.debug-dialog {
+    width:min(1000px,96vw);
+    height:min(820px,90dvh);
+    max-height:90dvh;
+    padding:0;
+    box-sizing:border-box;
+    overflow:hidden;
+}
+.debug-dialog[open] {
+    display:flex;
+    flex-direction:column;
+}
+.debug-dialog .debug-header {
+    flex:none;
+    padding:14px 18px 10px;
+    border-bottom:1px solid #65563d;
+}
+.debug-dialog .debug-title-row {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+}
+.debug-dialog .debug-title-row h2 {
+    margin:0;
+    font-size:1.2rem;
+}
+.debug-dialog .debug-title-row .debug-close {
+    width:auto;
+    margin:0;
+    flex:none;
+    padding:6px 14px;
+}
+.debug-dialog .debug-summary {
+    margin:8px 0 4px;
+    opacity:1;
+    color:#e1bd72;
+    white-space:normal;
+}
+.debug-dialog .debug-warning {
+    display:block;
+    width:auto;
+    opacity:.75;
+    font-size:.75rem;
+}
+.debug-dialog .debug-search-row {
+    display:flex;
+    align-items:center;
+    gap:8px;
+    margin:10px 0;
+}
+.debug-dialog .debug-search-row input {flex:1;min-width:0;}
+.debug-dialog .debug-search-row button {flex:none;}
+.debug-dialog .debug-tabs {
+    display:flex;
+    flex-wrap:nowrap;
+    overflow-x:auto;
+    gap:6px;
+    margin:0;
+    padding-bottom:3px;
+}
+.debug-dialog .debug-tabs button {
+    flex:1 0 auto;
+    min-width:75px;
+    white-space:nowrap;
+    margin:0;
+    padding:8px 10px;
+    font-size:.85rem;
+}
+.debug-dialog .debug-body {
+    display:grid;
+    grid-template-columns:minmax(145px,190px) minmax(0,1fr);
+    flex:1 1 auto;
+    overflow:hidden;
+    min-height:0;
+}
+.debug-dialog .debug-subtabs {
+    min-height:0;
+    min-width:0;
+    overflow:auto;
+    padding:12px 10px;
+    border-right:1px solid #544a3a;
+    display:flex;
+    flex-direction:column;
+    gap:5px;
+}
+.debug-dialog .debug-subtabs button {
+    text-align:left;
+    white-space:normal;
+    width:100%;
+    margin:0;
+    flex:none;
+    background:transparent;
+    color:inherit;
+    border:1px solid transparent;
+    border-radius:5px;
+    font-size:.85rem;
+}
+.debug-dialog .debug-subtabs button[aria-pressed=true] {
+    border-color:#9c8459;
+    background:#383126;
+    color:#f4d895;
+    font-weight:700;
+}
+.debug-dialog .debug-result-count {font-size:.78rem;color:#e1bd72;padding:5px;}
+.debug-dialog .debug-content {
+    min-width:0;
+    min-height:0;
+    overflow:auto;
+    overscroll-behavior:contain;
+    padding:12px 16px;
+}
+.debug-dialog .debug-panel {
+    margin:0;
+    align-items:flex-end;
+    gap:12px;
+    border-radius:7px;
+    padding:16px;
+}
+.debug-dialog .debug-panel h3 {font-size:1.08rem;margin:0 0 7px;}
+.debug-dialog .debug-panel :is(p,small,textarea,.inv-detail) {
+    flex:1 0 100%;
+    width:100%;
+    min-width:0;
+    box-sizing:border-box;
+    margin:0;
+    overflow-wrap:anywhere;
+}
+.debug-dialog .debug-panel label {flex:1 1 180px;min-width:0;font-size:.84rem;}
+.debug-dialog .debug-panel button {max-width:100%;white-space:normal;min-height:38px;margin:0;}
+.debug-dialog .debug-panel > input:not([type=number]) {flex:1 0 100%;box-sizing:border-box;}
+.debug-dialog .debug-panel :is(input,select,textarea) {box-sizing:border-box;max-width:100%;}
+.debug-dialog .debug-status {
+    position:static;
+    flex:none;
+    margin:0;
+    border-top:1px solid #65563d;
+    padding:10px 18px;
+    min-height:1.35em;
+    max-height:5.5em;
+    overflow:auto;
+    overflow-wrap:anywhere;
+    font-size:.85rem;
+}
+:root[data-theme=light] .debug-dialog .debug-subtabs button[aria-pressed=true] {
+    background:#e3d1a7;
+    color:#38290f;
+}
+:root[data-theme=light] .debug-dialog :is(.debug-summary,.debug-result-count) {color:#73551f;}
+@media(max-width:650px) {
+    .debug-dialog {width:96vw;height:94dvh;max-height:94dvh;}
+    .debug-dialog .debug-header {padding:10px 10px 6px;}
+    .debug-dialog .debug-body {grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);}
+    .debug-dialog .debug-subtabs {
+        flex-direction:row;
+        max-height:90px;
+        align-items:center;
+        overflow:auto;
+        border-right:0;
+        border-bottom:1px solid #544a3a;
+        padding:6px 8px;
+    }
+    .debug-dialog .debug-subtabs button {width:auto;min-width:max-content;padding:6px 8px;}
+    .debug-dialog .debug-result-count {min-width:max-content;}
+    .debug-dialog .debug-content {padding:8px;}
+    .debug-dialog .debug-panel {padding:10px;gap:9px;}
+    .debug-dialog .debug-panel label {flex-basis:135px;}
+    .debug-dialog .debug-status {padding:8px 10px;}
+}

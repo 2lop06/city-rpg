@@ -5,6 +5,8 @@
 // ============================================================
 
 // Developer tools: deliberately opened only through the browser console.
+// 최근 사용한 패널은 세션 메모리에만 남긴다(캐릭터 저장과 별개).
+let debugLastPanel = '캐릭터';
 
 // 브라우저 F12 콘솔에서 호출. 실제 저장에 영향을 주는 조작이 있으므로 별도 테스트 캐릭터 권장.
 function debugMode() {
@@ -15,30 +17,44 @@ function debugMode() {
     document.getElementById('debug-dialog')?.remove();
     const d = el('dialog', null, document.body, 'debug-dialog');
     d.id = 'debug-dialog';
-    const heading = el('h2', '개발자 모드', d);
-    el('p', '테스트 조작은 실제 저장에 반영됩니다. 백업 후 사용하세요.', d, 'muted');
-    const nav = el('nav', null, d, 'debug-tabs');
-    const finder = el('input', null, d, 'debug-search');
-    finder.placeholder = '기능 검색 (예: 특색, 승계, 전투)';
+    const header = el('div', null, d, 'debug-header');
+    const titleRow = el('div', null, header, 'debug-title-row');
+    el('h2', '개발자 모드', titleRow);
+    const close = el('button', '닫기', titleRow, 'debug-close');
+    close.type = 'button';
+    close.onclick = () => d.close();
+    const summary = el('p', '', header, 'debug-summary');
+    el('small', '테스트 조작은 실제 저장에 반영됩니다. 테스트 전 백업을 권장합니다.', header, 'debug-warning');
+    const searchBar = el('div', null, header, 'debug-search-row');
+    const finder = el('input', null, searchBar, 'debug-search');
+    finder.type = 'search';
+    finder.placeholder = '전체 기능 검색 (예: 급여, 암살, SVG)';
     finder.setAttribute('aria-label', '개발자 기능 검색');
-    const msg = el('p', '', d);
+    const resetSearch = el('button', '초기화', searchBar);
+    resetSearch.type = 'button';
+    const nav = el('nav', null, header, 'debug-tabs');
+    nav.setAttribute('aria-label', '개발자 기능 분류');
+    const body = el('div', null, d, 'debug-body');
+    const subnav = el('nav', null, body, 'debug-subtabs');
+    subnav.setAttribute('aria-label', '상세 기능');
+    const content = el('div', null, body, 'debug-content');
+    const msg = el('p', '테스트할 기능을 선택하세요.', d, 'debug-status');
     msg.setAttribute('role', 'status');
+    msg.setAttribute('aria-live', 'polite');
     const sections = [];
-    function section(name) {
-        const p = el('section', null, d);
+    // 새 도구를 넣을 때 section(이름, 분류, 짧은 이름, 검색어)를 호출.
+    // 분류를 생략해도 '기타' 탭에 표시되어 누락되지 않는다.
+    function section(name, category = '기타', short = name, aliases = '') {
+        const p = el('section', null, content, 'debug-panel');
         el('h3', name, p);
-        sections.push({name, p});
+        sections.push({name, category, short, aliases, p});
         return p;
     }
     // 장비 상세 및 공방 미리보기. gear에 추가된 신규 장비도 자동 목록에 포함된다.
-    const eqPreview = section('장비 미리보기');
+    const eqPreview = section('장비 미리보기', '미리보기', '장비·공방', '아이템 상점 장비 상세');
     const marketPreview = el('button', '공방거리 미리보기', eqPreview);
     marketPreview.onclick = previewWorkshopMarket;
-    const eqPick = el('select', null, eqPreview);
-    for (const[id, g] of Object.entries(gear).filter(([id, g]) => g.placements)) {
-        const o = el('option', g.name, eqPick);
-        o.value = id
-    }
+    const eqPick = searchable(eqPreview, '장비', Object.entries(gear).filter(([id,g])=>g.placements).map(([id,g])=>[id,g.name+' · '+id]));
     const eqView = el('div', null, eqPreview, 'inv-detail');
     const eqDraw = () => {
         eqView.replaceChildren();
@@ -60,6 +76,28 @@ function debugMode() {
             o.value = v;
         }
         return x;
+    }
+    function searchable(p, label, options) {
+        const filterBox = el('input', null, p, 'debug-local-search');
+        filterBox.type = 'search';
+        filterBox.placeholder = label + ' 이름 또는 ID 검색';
+        filterBox.setAttribute('aria-label', filterBox.placeholder);
+        const pick = select(p, label, options);
+        filterBox.oninput = () => {
+            const previous = String(pick.value);
+            const q = filterBox.value.trim().toLowerCase();
+            pick.replaceChildren();
+            let match = false;
+            for (const [id, name] of options) {
+                if (!String(name + ' ' + id).toLowerCase().includes(q)) continue;
+                const o = el('option', name, pick);
+                o.value = id;
+                if (String(id) === previous) match = true;
+            }
+            if (match) pick.value = previous;
+            if (pick.onchange) pick.onchange();
+        };
+        return pick;
     }
     function num(p, label, value, min, max) {
         const l = el('label', label, p), x = el('input', null, l);
@@ -99,7 +137,7 @@ function debugMode() {
         return b;
     }
     // 독립 키워드 실험: 실제 게임 저장/인벤토리/전투에 영향을 주지 않는다.
-    const kwLab = section('키워드 테스트');
+    const kwLab = section('키워드 테스트', '장비·전투', '키워드', '상태이상 호흡 진동 침잠 화상 출혈');
     el('p','실제 부여 규칙을 별도 모의 전투에서 적용합니다. SP를 변경해 명중률 및 치명타 확률을 확인할 수 있습니다.',kwLab,'muted');
     const kwPick = select(kwLab,'공격원',[
         ...Object.entries(gear).filter(([id,g])=>g.slot==='weapon').map(([id,g])=>['gear:'+id,g.name+' · 기본 공격']),
@@ -158,7 +196,7 @@ function debugMode() {
     kwReset.onclick=()=>{resetKwTrial();kwSelfSp.value=100;kwEnemySp.value=100;kwPower.value=0;kwStacks.value=0;showKwTrial('초기화 완료');};
     kwPick.onchange=()=>showKwTrial();
     // 새 스킬 설계/시뮬레이션. 별도 전투 객체 사용: 실제 캐릭터나 저장에 영향 없음.
-    const skillLab=section('스킬 설계 테스트');
+    const skillLab=section('스킬 설계 테스트', '장비·전투', '스킬 설계', 'JSON 기술 발동 효과 모의 전투');
     el('p','장비/적 스킬의 설정을 불러온 뒤 JSON을 수정하여 실제 공통 엔진으로 실험할 수 있습니다. 시간 진행은 자동 스킬과 예약 효과만 처리합니다.',skillLab,'muted');
     const skillChoices=[
         ...Object.entries(gear).flatMap(([id,g])=>skillDefs(g).map(k=>({owner:'player',id,k,label:g.name+' · '+k.name}))),
@@ -214,7 +252,7 @@ function debugMode() {
     labAction('적 기본 공격',()=>{if(!trial||trial.done)return;attack(trial,trial.q,trial.p);outcome(trial);});
     labAction('수동 스킬 사용',()=>{if(!trial||trial.done)return;if(trialEntry.spec.trigger.event!=='manual')throw Error('수동 발동 스킬을 선택하세요.');if(!castSkill(trial,trialEntry))blog(trial,'조건 또는 비용/쿨다운 부족');outcome(trial);});
     labAction('시간 진행',()=>{if(!trial||trial.done)return;for(let i=0;i<val(labSeconds)*20&&!trial.done;i++){trial.time+=.05;skillTick(trial);for(const u of [trial.p,trial.q])u.stun=Math.max(0,u.stun-.05);outcome(trial);}});
-    const ux = section('화면 및 사건 테스트');
+    const ux = section('화면 및 사건 테스트', '미리보기', '이야기·화면', '텍스트 타이핑 출생 선택 UI');
     const typingPreview = el('button', '이야기 타이핑 미리보기', ux);
     typingPreview.onclick = previewStoryTyping;
     const choicePreview = el('button', '선택 기록 미리보기', ux);
@@ -228,7 +266,7 @@ function debugMode() {
         console.log('갱신 전', uiTestStatus());
         requestAnimationFrame(() => console.log('갱신 후', uiTestStatus()));
     });
-    const backup = section('저장 데이터');
+    const backup = section('저장 데이터', '기본', '백업·복원', '세이브 저장 복구');
     action(backup, '테스트 전 백업',() => localStorage.setItem(key + '-debug-backup', JSON.stringify(s)), {battle: true});
     action(
         backup,
@@ -242,7 +280,7 @@ function debugMode() {
         },
         {battle: true, close: true}
     );
-    const c = section('캐릭터');
+    const c = section('캐릭터', '기본', '캐릭터', '돈 체력 정신력 활동량 스탯');
     const money = num(c, '추가할 돈', 1000000, 0, 100000000);
     action(c, '돈 추가',() => s.money += val(money));
     action(c, '체력·정신력 회복',() => {
@@ -264,7 +302,7 @@ function debugMode() {
         const n = 4 - s.life.quarter % 4;
         for (let i = 0; i < n; i++) closeQuarter();
     });
-    const f = section('소속 및 직위');
+    const f = section('소속 및 직위', '기본', '소속·등급', '가입 승진 공적 해결사 등급');
     const member = select(
         f,
         '소속',
@@ -329,7 +367,7 @@ function debugMode() {
         if (s.ending || s.life.reportQueue.length) throw Error('결말 또는 분기 보고를 먼저 처리하세요.');
         page = 'story';
     }
-    const time = section('시간 및 연간 결산');
+    const time = section('시간 및 연간 결산', '기본', '시간·분기', '나이 시간 분기');
     const quarters = num(time, '넘길 분기 수', 1, 1, 40);
     action(
         time,
@@ -343,7 +381,7 @@ function debugMode() {
     );
     const activity = num(time, '현재 활동량', 0, 0, 49);
     action(time, '활동량 설정',() => s.life.activity = val(activity));
-    const fx = section('해결사 및 특색');
+    const fx = section('해결사 및 특색', '해결사', '등급·특색', '해결사 실적 승급 특색');
     function requireFixer() {
         if (!fixerActive()) throw Error('해결사로 활동 중이어야 합니다.');
     }
@@ -396,7 +434,7 @@ function debugMode() {
         requireFixer();
         delete fixerState().colorTitle;
     });
-    const office = section('사무소 테스트');
+    const office = section('사무소 테스트', '해결사', '사무소', '직원 고용 사무소');
     const target = select(office, '가입할 사무소', officeCatalog.map(o => [o.id, o.name + ' · ' + o.grade + '급']));
     function officeClear() {
         ready();
@@ -485,7 +523,7 @@ function debugMode() {
         }
     );
     action(office, '직원 목록 갱신', staffList);
-    const jobs = section('의뢰 테스트');
+    const jobs = section('의뢰 테스트', '해결사', '의뢰', '게시판 암살 유적 의뢰');
     const jt = select(jobs, '게시판 의뢰 종류', fixerPublicTypes.map(i => [i, fixerTypes[i][0]]));
     const jd = select(jobs, '재해 등급', fixerDanger.map((x, i) => [i, x]));
     const jp = select(jobs, '장소', fixerPlaces.map(x => [x, x]));
@@ -542,7 +580,7 @@ function debugMode() {
         requireFixer();
         if (!safe() || !fixerOpenPrivate(Number(jd.value))) throw Error('진행 중인 사건 또는 의뢰를 먼저 마치세요.');
     }, {close: true});
-    const ac = section('협회 스카웃 테스트');
+    const ac = section('협회 스카웃 테스트', '협회', '스카웃', '가입 협회 스카웃 실적');
     el('p', '스카웃은 개인 의뢰 성공 기록을 기준으로 추첨합니다. 테스트용 기록은 실제 저장에 추가됩니다.', ac, 'muted');
     const assoc = select(ac, '협회', Object.entries(associationCatalog).map(([id,a]) => [id,a.name]));
     const historyType = select(ac, '누적할 의뢰 종류', fixerTypes.map((t,i) => [i,t[0]]));
@@ -583,7 +621,7 @@ function debugMode() {
         scoutTestReady();
         start('association_scout_' + associationPick());
     }, {close: true});
-    const assocCareer = section('협회 공통 시스템 테스트');
+    const assocCareer = section('협회 공통 시스템 테스트', '협회', '공통·인사·급여', '승진 1과 부장 부원 공적 의뢰 월급');
     el('p', '협회 가입 상태에서 과·직위·공적, 발령과 인사 심사를 테스트할 수 있습니다.', assocCareer, 'muted');
     const asSection = select(assocCareer, '과', [6,5,4,3,2,1].map(n => [n,n+'과']));
     const asRole = select(assocCareer, '직위', [['member','부원'],['head','부장']]);
@@ -636,7 +674,7 @@ function debugMode() {
             throw Error('발령 의뢰를 수락하고 현재 사건을 마친 뒤 사용하세요.');
         fixerEffect({fixerResult: ok ? 'win': 'fail'});
     });
-    const zw = section('츠바이 전담 보호 테스트');
+    const zw = section('츠바이 전담 보호 테스트', '협회', '츠바이', '전담보호 보호 대피');
     el('p','츠바이 가입 후 사용. 전담 보호 발령, 교전 분기, 사전 대비/의뢰인 체력을 테스트합니다.',zw,'muted');
     const zwClient = select(zw,'보호 대상',zweiClients.map((x,i)=>[String(i),x.name+' · '+x.role]));
     const zwDanger=select(zw,'위험도',[['auto','과 기준'],...fixerDanger.map((v,i)=>[String(i),v])]);
@@ -700,7 +738,7 @@ function debugMode() {
         const id='zwei_general_'+(zwEvent.value||zweiGeneralStories[0][0]);
         start(id);
     },{close:true});
-    const sh=section('시 협회 · 암살 테스트');
+    const sh=section('시 협회 · 암살 테스트', '협회', '시 협회', '암살 판단 집중 각오');
     el('p','시 협회 가입 후 사용. 위험도/준비 수치/장면 지정 또는 발령 즉시 발생.',sh,'muted');
     const shDanger=select(sh,'위험도',[['auto','과 기준'],...fixerDanger.map((name,i)=>[String(i),name])]);
     const shStage=select(sh,'준비 장면',shiVariants.flatMap((v,i)=>v.map((r,j)=>[i+':'+j,'단계 '+(i+1)+' · '+r[0]])).concat([['4:0','최종 전투']]));
@@ -720,7 +758,7 @@ function debugMode() {
     action(sh,'선택한 암살 장면 테스트',()=>{shReady();const p=shTest(),[i,j]=(shStage.value||'0:0').split(':').map(Number);Object.assign(p,{stage:i,judgment:val(shJ),focus:val(shF),resolve:val(shR)});if(i<4)p.variants[i]=j;fixerState().active.stage=i;shiAssassinationAdvance();},{close:true});
     const shEvent=select(sh,'일반 전용 인카운트',shiGeneralStories.map(x=>[x[0],x[1]]));
     action(sh,'선택한 시 협회 인카운트 발생',()=>{shReady();if(fixerState().active)throw Error('진행 중인 계약을 먼저 마치세요.');start('shi_general_'+(shEvent.value||shiGeneralStories[0][0]));},{close:true});
-    const p = section('소지 테스트');
+    const p = section('소지 테스트', '손가락', '소지', '별 낙인');
     const star = select(p, '별', Object.entries(starProfiles).map(([k, v]) => [k, v[0]]));
     function starReady() {
         ready();
@@ -772,7 +810,7 @@ function debugMode() {
         {close: true}
     );
     // 신규 인카운트, 장비, 적, 허수아비를 실제 데이터 목록에서 선택하는 테스트 영역.
-    const e = section('인카운트 및 장비');
+    const e = section('인카운트 강제 실행', '인카운트', '인카운트 실행', '사건 이벤트 강제 실행');
     const search = el('input', null, e);
     search.placeholder = '인카운트 이름 또는 ID 검색';
     const ev = select(e, '인카운트', []);
@@ -792,14 +830,16 @@ function debugMode() {
         start(ev.value);
     }, {close: true});
     el('small', '일반 강제 실행은 선행 상태를 자동 설정하지 않습니다. 소지는 위 전용 버튼을 사용하세요.', e);
-    const item = select(e, '장비·아이템', Object.entries(gear).filter(([k, v]) => k !== 'unarmed' && !v.factionIssue).map(([k, v]) => [k, v.name + ' · ' + k]));
-    action(e, '아이템 지급',() => add(item.value));
-    const balancePreview = el('button', '현재 장비 · 예상 기본 DPS', e);
+    const items = section('아이템 지급', '장비·전투', '아이템 지급', '무기 장비 지급 인벤토리');
+    const item = searchable(items, '장비·아이템', Object.entries(gear).filter(([k, v]) => k !== 'unarmed' && !v.factionIssue).map(([k, v]) => [k, v.name + ' · ' + k]));
+    action(items, '아이템 지급',() => {if(!gear[item.value]) throw Error('아이템을 선택하세요.'); add(item.value);});
+    const combat = section('테스트 전투 및 DPS', '장비·전투', '전투·DPS', '적 전투 허수아비 승리 패배');
+    const balancePreview = el('button', '현재 장비 · 예상 기본 DPS', combat);
     balancePreview.onclick = () => {
         const a = statEffects(), m = mods();
         msg.textContent = '전투 체력 ' + a.hp + ' / 기본 DPS ' + weaponIds().reduce((n, id) => n + gear[id].atk * (rates[id] || 1) * (a.attackMultiplier + m.attackMultiplier) * a.speed * m.speed, 0).toFixed(1) + ' (스킬·내성 제외)';
     };
-    const dummy = el('button', '무한 허수아비 · DPS 측정', e);
+    const dummy = el('button', '무한 허수아비 · DPS 측정', combat);
     dummy.onclick = () => {
         if (s.battle) {
             msg.textContent = '전투를 먼저 종료하세요.';
@@ -812,14 +852,15 @@ function debugMode() {
         d.close();
         renderBattle();
     };
-    const tc = select(e, '티르소스 테스트 카드', Array.from({length: 54},(_, i) => [i, thyrsusLabel(i) + (i < 52 ? ' · ' + thyrsusRule(i)[0]: ' · 지령 없음')]));
-    const tp = el('button', '티르소스 지령 미리보기', e);
+    const specialWeapons = section('신탁단말기 전투 테스트', '장비·전투', '신탁단말기', '티르소스 크뤼소뤼르 지령 카드 악보');
+    const tc = select(specialWeapons, '티르소스 테스트 카드', Array.from({length: 54},(_, i) => [i, thyrsusLabel(i) + (i < 52 ? ' · ' + thyrsusRule(i)[0]: ' · 지령 없음')]));
+    const tp = el('button', '티르소스 지령 미리보기', specialWeapons);
     tp.onclick = () => {
         const c = Number(tc.value);
         msg.textContent = thyrsusSpeech(c, {history: c >= 52 ? [0, 1, 2, 3]: [], prep: 0, received: 0});
     };
-    const jokerPick = select(e, '조커 기술 테스트', [['0', '예정된 참극'], ['1', '허락된 기적'], ['2', '각본 없는 연극'], ['3', '필연의 일격'], ['4', '바쿠스의 연회']]);
-    const tj = el('button', '티르소스 허수아비 · 지정 카드', e);
+    const jokerPick = select(specialWeapons, '조커 기술 테스트', [['0', '예정된 참극'], ['1', '허락된 기적'], ['2', '각본 없는 연극'], ['3', '필연의 일격'], ['4', '바쿠스의 연회']]);
+    const tj = el('button', '티르소스 허수아비 · 지정 카드', specialWeapons);
     tj.onclick = () => {
         if (s.battle || !weaponIds().includes('thyrsus')) {
             msg.textContent = '전투 종료 후 티르소스를 장착하세요.';
@@ -841,9 +882,9 @@ function debugMode() {
         d.close();
         renderBattle();
     };
-    const cs = select(e, '크뤼소뤼르 악보', chrysoScores.map((x, i) => [i, x.name]));
-    el('small', '조율 개편: 가상 적 공격 1초 간격 · 실제 전투에서는 적 공격으로 수행', e);
-    const cb = el('button', '크뤼소뤼르 · 지정 악보 허수아비', e);
+    const cs = select(specialWeapons, '크뤼소뤼르 악보', chrysoScores.map((x, i) => [i, x.name]));
+    el('small', '조율 개편: 가상 적 공격 1초 간격 · 실제 전투에서는 적 공격으로 수행', specialWeapons);
+    const cb = el('button', '크뤼소뤼르 · 지정 악보 허수아비', specialWeapons);
     cb.onclick = () => {
         if (s.battle || !weaponIds().includes('chrysolyre')) {
             msg.textContent = '전투 종료 후 크뤼소뤼르를 장착하세요.';
@@ -856,12 +897,13 @@ function debugMode() {
         d.close();
         renderBattle();
     };
-    const enemy = select(e, '적', Object.entries(enemies).map(([k, v]) => [k, v.name + ' · ' + k]));
+    const enemy = searchable(combat, '적', Object.entries(enemies).map(([k, v]) => [k, v.name + ' · ' + k]));
     action(
-        e,
+        combat,
         '테스트 전투 시작',
         () => {
             ready();
+            if (!enemies[enemy.value]) throw Error('적을 선택하세요.');
             s.story = [];
             s.life.cost = 0;
             s.battle = newBattle({battle: enemy.value, result: '테스트 전투 종료.'});
@@ -869,15 +911,15 @@ function debugMode() {
         },
         {close: true}
     );
-    action(e, '현재 전투 승리 처리',() => {
+    action(combat, '현재 전투 승리 처리',() => {
         if (!s.battle) throw Error('진행 중인 전투가 없습니다.');
         resolveBattle(s.battle, 'win');
     }, {battle: true, close: true});
-    action(e, '현재 전투 패배 처리',() => {
+    action(combat, '현재 전투 패배 처리',() => {
         if (!s.battle) throw Error('진행 중인 전투가 없습니다.');
         resolveBattle(s.battle, 'lose');
     }, {battle: true, close: true});
-    const th = section('엄지 · 언더보스');
+    const th = section('엄지 · 언더보스', '손가락', '엄지', '신의 특별명령 승계 카포');
     function thumbDebugReady() {
         ready();
         if (!safe()) throw Error('현재 사건을 먼저 마치세요.');
@@ -952,7 +994,7 @@ function debugMode() {
         },
         {close: true}
     );
-    const ix = section('검지 · 대행자');
+    const ix = section('검지 · 대행자', '손가락', '검지', '지령 수행자 신탁대행자');
     function indexDebugReady() {
         ready();
         if (!safe() || !isIndex()) throw Error('검지 소속으로 사건을 먼저 종료하세요.');
@@ -1034,14 +1076,14 @@ function debugMode() {
         },
         {close: true}
     );
-    const rg = section('약지 · 갤러리');
+    const rg = section('약지 · 갤러리', '손가락', '약지 · 갤러리', '전시 작품 제작');
     const gr = select(rg, '미리보기 직위', [[0, '스튜던트'], [1, '도슨트'], [2, '마에스트로']]);
     const gs = select(rg, '미리보기 유파', Object.entries(ringSchools).map(([id, v]) => [id, v.name]));
     const gb = el('button', '갤러리 미리보기 (저장 변경 없음)', rg);
     gb.onclick = () => previewRingGallery(Number(gr.value), gs.value);
     const gp = el('button', '작품 제작 미리보기 (저장 변경 없음)', rg);
     gp.onclick = () => previewRingProduction(gs.value);
-    const ra = section('약지 · 예술품 생성');
+    const ra = section('약지 · 예술품 생성', '손가락', '약지 · 작품 지급', '예술품 생성 등급');
     el('p', '실제 갤러리에 지급됩니다. 승진 실적 및 예술성에 반영됩니다.', ra);
     const ras = select(ra, '유파', Object.entries(ringSchools).map(([id, v]) => [id, v.name]));
     ras.value = ringState().school || 'point';
@@ -1093,13 +1135,13 @@ function debugMode() {
             }
         }
     );
-    const rl = section('약지 · 인생작 테스트');
+    const rl = section('약지 · 인생작 테스트', '손가락', '약지 · 인생작', '명작 인생작 마에스트로');
     const rs = select(rl, '유파', Object.entries(ringSchools).map(([id, v]) => [id, v.name]));
     const rb = el('button', '인생작 테스트실 열기 (저장 변경 없음)', rl);
     rb.onclick = () => previewRingLife(rs.value);
     const mb = el('button', '마에스트로 최종 심사 테스트', rl);
     mb.onclick = () => previewRingMaster(rs.value);
-    const mid = section('중지 · 의리 순례');
+    const mid = section('중지 · 의리 순례', '손가락', '중지', '큰형님 큰누님 의리사슬');
     const reactive = el('button', '의리사슬 · 반격 허수아비', mid);
     reactive.onclick = () => {
         if (s.battle || !chainGuard()) {
@@ -1209,14 +1251,16 @@ function debugMode() {
         },
         {close: true}
     );
-    const scenes = section('연출 미리보기');
-    const gallery = el('button', '적 SVG 전체 미리보기', scenes);
+    const scenes = section('연출 미리보기', '미리보기', '승진 연출', '애니메이션 로고 1과');
+    const sprites = section('SVG 미리보기', '미리보기', '캐릭터·무기 SVG', '적 아군 직위 무기 스프라이트');
+    const fxScenes = section('전투 효과 미리보기', '미리보기', '전투 효과', '스킬 참격 관통 타격 이펙트');
+    const gallery = el('button', '적 SVG 전체 미리보기', sprites);
     gallery.type = 'button';
     gallery.onclick = previewEnemySprites;
-    const playerGallery = el('button', '아군 직위별 SVG 미리보기', scenes);
+    const playerGallery = el('button', '아군 직위별 SVG 미리보기', sprites);
     playerGallery.type = 'button';
     playerGallery.onclick = previewPlayerSprites;
-    const weaponGallery = el("button", "아군 무기 SVG 미리보기", scenes);
+    const weaponGallery = el("button", "아군 무기 SVG 미리보기", sprites);
     weaponGallery.type = "button";
     weaponGallery.onclick = previewPlayerWeapons;
     el('small', '실제 승진이나 저장 데이터 변경 없이 재생합니다.', scenes);
@@ -1229,13 +1273,13 @@ function debugMode() {
             msg.textContent = e.message;
         }
     };
-    const enemyFxPreview = el('button', '적 고유 스킬 연출 미리보기', scenes);
+    const enemyFxPreview = el('button', '적 고유 스킬 연출 미리보기', fxScenes);
     enemyFxPreview.type = 'button';
     enemyFxPreview.onclick = previewEnemyEffects;
-    const weaponFxPreview = el('button', '장비 고유 스킬 연출 미리보기', scenes);
+    const weaponFxPreview = el('button', '장비 고유 스킬 연출 미리보기', fxScenes);
     weaponFxPreview.type = 'button';
     weaponFxPreview.onclick = previewWeaponEffects;
-    const impactPreview = el('button', '전투 · 참격·관통·타격 비교', scenes);
+    const impactPreview = el('button', '전투 · 참격·관통·타격 비교', fxScenes);
     impactPreview.type = 'button';
     impactPreview.onclick = () => previewBattleImpact();
     const zwScene = el('button', '츠바이 협회 · 1과 진입 연출', scenes);
@@ -1258,46 +1302,70 @@ function debugMode() {
         ob.type = 'button';
         ob.onclick = () => oracleAscensionScene(id);
     }
-    const summary = el('p', '', d, 'debug-summary');
-    d.insertBefore(summary, nav);
     function updateSummary() {
-        summary.textContent = `${lifeDate()} · ${s.life.name} · ${s.life.social.member?affiliations[s.life.social.member]?.name||'무소속':'무소속'} · ${s.grade}급 · ${s.money.toLocaleString()}안`;
+        const affiliation = s.life.social.member ? affiliations[s.life.social.member]?.name || '무소속' : '무소속';
+        summary.textContent = lifeDate() + ' · ' + s.life.name + ' · ' + affiliation + (associationActive() ? ' / ' + associationRole() : '') + ' · ' + s.grade + '급 · ' + s.money.toLocaleString() + '안';
     }
-    // 개발자 모드 탭별 섹션 이름 연결. 새 기능을 넣을 경우 해당 탭 목록에도 추가.
-    const groups = [
-        ['기본', ['저장 데이터', '캐릭터', '시간 및 연간 결산', '화면 및 사건 테스트']],
-        [
-            '소속',
-            ['소속 및 직위', '엄지 · 언더보스', '검지 · 대행자', '중지 · 의리 순례', '약지 · 갤러리', '약지 · 예술품 생성', '약지 · 인생작 테스트', '소지 테스트']
-        ],
-        ['해결사', ['해결사 및 특색', '사무소 테스트', '의뢰 테스트']],
-        ['인카운트·전투', ['인카운트 및 장비','키워드 테스트','스킬 설계 테스트']],
-        ['연출', ['연출 미리보기']]
-    ];
-    let active = 0;
-    const tabs = groups.map(([name], i) => {
-        const b = el('button', name, nav);
-        b.type = 'button';
-        b.onclick = () => {
-            active = i;
-            finder.value = '';
-            show();
-        };
-        return b;
-    });
+    // 카테고리는 표기 순서만 정한다. 등록된 모든 section은 자동으로 접근 가능.
+    const priority = ['기본','장비·전투','인카운트','해결사','협회','손가락','미리보기'];
+    const panelOrder = {
+        '기본':['캐릭터','소속·등급','시간·분기','백업·복원'],
+        '장비·전투':['아이템 지급','전투·DPS','키워드','스킬 설계','신탁단말기'],
+        '손가락':['엄지','검지','중지','약지 · 갤러리','약지 · 작품 지급','약지 · 인생작','소지'],
+        '미리보기':['캐릭터·무기 SVG','승진 연출','전투 효과','장비·공방','이야기·화면']
+    };
+    const sortRank=x=>{const i=(panelOrder[x.category]||[]).indexOf(x.short);return i<0?99:i;};
+    sections.sort((a,b)=>priority.indexOf(a.category)-priority.indexOf(b.category)||sortRank(a)-sortRank(b));
+    const categories = [...new Set([...priority, ...sections.map(x=>x.category)])].filter(g=>sections.some(x=>x.category===g));
+    // 같은 분류 내에서도 한 패널만 표시한다. 폼 입력과 실험 상태는 유지된다.
+    let chosen = sections.find(x=>x.name===debugLastPanel) || sections.find(x=>x.name==='캐릭터') || sections[0];
+    let active = chosen.category;
+    const lastByCategory = new Map([[active,chosen.name]]);
+    const tabs = new Map();
+    function panelText(x) {
+        // 대량의 select option 대신 조작 이름과 설명을 검색한다.
+        const labels = Array.from(x.p.querySelectorAll('button,label,input,textarea,small,p'));
+        return [x.name,x.category,x.short,x.aliases,...labels.map(n=>{
+            if(n.tagName.toLowerCase()==='label') return Array.from(n.childNodes).filter(c=>c.nodeType===3).map(c=>c.textContent).join(' ');
+            if(n.tagName.toLowerCase()==='input'||n.tagName.toLowerCase()==='textarea') return n.placeholder || '';
+            return n.textContent;
+        })].join(' ').toLowerCase();
+    }
+    const searchIndex = new Map(sections.map(x=>[x,panelText(x)]));
+    function activate(x, clear = false) {
+        chosen=x; active=x.category; debugLastPanel=x.name;
+        lastByCategory.set(active,x.name);
+        if (clear) finder.value='';
+        show();
+        content.scrollTop=0;
+    }
+    for (const category of categories) {
+        const b = el('button',category,nav);
+        b.type='button';
+        b.onclick=()=>activate(sections.find(x=>x.category===category&&x.name===lastByCategory.get(category)) || sections.find(x=>x.category===category), true);
+        tabs.set(category,b);
+    }
     function show() {
         const q = finder.value.trim().toLowerCase();
-        for (const {name, p} of sections) {
-            p.hidden = q ? !((name + ' ' + p.textContent + ' ' + Array.from(p.querySelectorAll('input')).map(x => x.placeholder).join(' ')).toLowerCase().includes(q)): !groups[active][1].includes(name);
+        const tokens = q.split(/\s+/).filter(Boolean);
+        const matches = q ? sections.filter(x=>tokens.every(t=>searchIndex.get(x).includes(t))) : sections.filter(x=>x.category===active);
+        const shown = matches.includes(chosen) ? chosen : matches[0];
+        subnav.replaceChildren();
+        if(q) el('small', '검색 결과 '+matches.length+'개', subnav, 'debug-result-count');
+        for(const x of matches) {
+            const b=el('button',q ? x.category+' / '+x.short : x.short,subnav);
+            b.type='button';
+            b.setAttribute('aria-pressed',String(x===shown));
+            b.onclick=()=>activate(x);
         }
-        tabs.forEach((b, i) => b.setAttribute('aria-pressed', String(!q && i === active)));
+        if(!matches.length) el('p','일치하는 기능이 없습니다. 다른 검색어를 입력하세요.',subnav,'muted');
+        for(const x of sections) x.p.hidden=x!==shown;
+        tabs.forEach((b,g)=>b.setAttribute('aria-pressed',String(!q&&g===active)));
     }
-    finder.oninput = show;
+    finder.oninput=()=>{show(); content.scrollTop=0;};
+    resetSearch.onclick=()=>{finder.value=''; show(); content.scrollTop=0;};
     show();
     updateSummary();
-    const close = el('button', '닫기', d);
-    close.classList.add('debug-close');
-    close.onclick = () => d.close();
-    d.addEventListener('close',() => d.remove());
+    d.addEventListener('close',()=>d.remove());
     d.showModal();
 }
