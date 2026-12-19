@@ -10,7 +10,7 @@ const balanceHP = [300, 450, 750, 1000, 2000];
 
 // 기본 전투 공격 배율과 패시브 공격력 증가 합산.
 function attackBonus(b) {
-    return skillMod(b,b.p,'attack',b.attributes.attackMultiplier + (b.mods.attackMultiplier || 0));
+    return skillMod(b,b.p,'attack',b.attributes.attackMultiplier + (b.mods.attackMultiplier || 0))*liuEmotionFactor(b)*(b.liuGroup?.allyBroken ? .8 : 1);
 }
 
 // 해당 무기의 전투 중 지령 누적 공격 배율.
@@ -87,6 +87,7 @@ function syncBalance() {
     syncZweiIssue();
     syncShiIssue();
     syncCinqIssue();
+    syncLiuIssue();
     normalizeEquipment();
     normalizeBattleKeywords(s.battle);
     for (const id of oracleIds) gear[id].atk = Math.round((id === 'chrysolyre' ? 80: 90) * (.8 + .2 * Math.min(1, n / 160)));
@@ -130,7 +131,7 @@ function syncBalance() {
         thumbGuard: 500,
         starMission: 1000
     };
-    for (let i = 0; i < 6; i++) for (const type of ['fixerEnemy','fixerDuelEnemy','fixerAssassinationEnemy','fixerRuinEnemy'])
+    for (let i = 0; i < 6; i++) for (const type of ['fixerEnemy','fixerDuelEnemy','fixerAssassinationEnemy','fixerRuinEnemy','liuEnemy'])
         fixed[type + i] = [80, 150, 300, 600, 1200, 2500][i];
     for (const id of Object.keys(starProfiles)) fixed['bearer_' + id] = 1200;
     for (const[id, h] of Object.entries(fixed)) {

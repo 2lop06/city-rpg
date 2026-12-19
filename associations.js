@@ -175,7 +175,7 @@ const associationMissionProfiles = {
     assoc_zwei: {primary: 1, pool: [1, 1, 1, 0, 0, 4]},
     assoc_shi: {primary: FIXER_ASSASSINATION, pool: [FIXER_ASSASSINATION, FIXER_ASSASSINATION, 4, 0]},
     assoc_cinq: {primary: FIXER_DUEL, pool: [FIXER_DUEL]},
-    assoc_liu: {primary: 0, pool: [0, 0, 0, 0, 1]},
+    assoc_liu: {primary: 0, pool: [0]},
     assoc_seven: {primary: 2, pool: [2, 2, 2, 4, 0]},
     assoc_devjat: {primary: 3, pool: [3, 3, 3, 4, FIXER_RUIN]}
 };
@@ -312,13 +312,13 @@ function associationDutyComplete(contract, ok) {
 function associationDutyEvents() {
     const a = associationState();
     if (!a || !a.offer?.length) return;
-    for(const c of a.offer) {shiMarkContract(c);cinqMarkContract(c);}
+    for(const c of a.offer) {shiMarkContract(c);cinqMarkContract(c);liuMarkContract(c);}
     put({
         id: 'association_duty',
         title: associationCatalog[a.id].name + ' · 의뢰 발령',
         story: '협회에서 ' + associationRole() + '인 당신에게 세 건의 의뢰가 전달되었다. 담당자는 서류를 펼쳐 보이며 하나를 골라 맡으라고 한다. 어느 일이든 선택한 이상 끝까지 책임져야 한다.',
         choices: a.offer.map(c => ({
-            text: fixerTypes[c.type][0] + ' · ' + (c.zweiEscort ? '전담 보호 (한 분기)' : c.shiAssassination?'전용 암살 (준비 4단계)':cinqMode(c)?cinqMode(c).name:fixerTypes[c.type][1]) + ' / ' + c.place + ' / ' + fixerDanger[c.d] +
+            text: fixerTypes[c.type][0] + ' · ' + (c.zweiEscort ? '전담 보호 (한 분기)' : c.shiAssassination?'전용 암살 (준비 4단계)':cinqMode(c)?cinqMode(c).name:c.liuGroup?liuTeamSize(c)+' 대 '+liuTeamSize(c)+' 집단 전투':fixerTypes[c.type][1]) + ' / ' + c.place + ' / ' + fixerDanger[c.d] +
                 ' / ' + c.money.toLocaleString() + '안 / 공적 +' + associationDutyMerit(c) + (c.zweiEscort?' / 대피 대비 '+zweiPreparationByDanger[c.d]:c.shiAssassination?' / 준비 '+shiNeed(c):''),
             req: {associationDuty: c.id}, fx: {associationDuty: c.id}, activity: 5
         }))
@@ -353,6 +353,7 @@ function associationGenerateDuty() {
             c.money = Math.round(c.money*2.5/100)*100;
         }
         shiMarkContract(c);
+        liuMarkContract(c);
         cinqMarkContract(c, a.id==='assoc_cinq'?(i===0?'nonlethal':i===1?'lethal':undefined):undefined);
         if (a.head) c.money = Math.round(c.money * 1.15 / 100) * 100;
         return c;
@@ -427,6 +428,7 @@ function associationHud(parent) {
     if (zweiEscortActive()) zweiEscortHud(parent);
     else if (shiActive()) shiHud(parent);
     else if (cinqMode(fixerState().active)) cinqHud(parent);
+    else if (fixerState().active?.liuGroup) el('small','집단 전투 · '+liuTeamSize(fixerState().active)+'인 부대 · '+(fixerState().active.stage?'교전 대기':'전열 구성 대기'),parent);
     else if (fixerState().active) el('small', '의뢰 수행 중', parent);
     else if (a.offer) el('small', '발령받은 의뢰 1건을 선택해야 합니다.', parent);
     else el('small', '다음 의뢰 발령 대기 · 성공 ' + a.wins + '건 / 실패 ' + a.losses + '건', parent);

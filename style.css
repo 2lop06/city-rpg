@@ -5914,3 +5914,33 @@ dialog.thumb-succession-scene {
     .cqa-brush-fx,.cqa-impact{display:none;}
     .cinq-ascension :is(.cqa-kicker,.cqa-title,.cqa-subtitle,.cqa-continue){visibility:visible;opacity:1;}
 }
+
+/* 리우 협회 집단전 — 개별 전투원·대상 선택·감정 단계 */
+.liu-formation,.liu-emotion{border:1px solid #63413c;background:#201a19;padding:10px;margin:8px 0;border-radius:7px}
+.liu-formation>strong{display:block;color:#e5b184;margin-bottom:8px}
+.liu-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.liu-team{display:flex;flex-direction:column;gap:5px;min-width:0}
+.liu-team>small{color:#d7b4a3}
+.liu-unit{display:flex;align-items:center;text-align:left;gap:5px;min-width:0;padding:4px;color:#e5ded4;background:#262527;border:1px solid #46403e;border-radius:4px;width:100%;box-sizing:border-box}
+.liu-unit.hostile{cursor:pointer;background:#302323;border-color:#72504a}
+.liu-unit.focused{border-color:#ffb568;box-shadow:0 0 0 1px #ed9454 inset}
+.liu-unit.fallen{opacity:.48;filter:grayscale(1)}
+.liu-unit-art{width:43px;flex:0 0 43px;height:51px;display:grid;place-items:center}
+.liu-unit-art svg{width:100%;height:100%;overflow:visible}
+.liu-unit-info{flex:1;min-width:0;font-size:11px}
+.liu-unit-info>strong{font-size:12px;overflow-wrap:anywhere}
+.liu-unit-info small{font-size:10px;display:block}
+.liu-unit-info .meter-label{font-size:10px;margin-top:2px}
+.liu-unit-info .meter{height:5px;margin:2px 0}
+.liu-unit.liu-hit{animation:liu-unit-hit .28s ease-out}
+@keyframes liu-unit-hit{0%{background:#ab5144}100%{background:inherit}}
+.liu-ignited svg [data-part="weapon"]{filter:drop-shadow(0 0 3px #f06736) drop-shadow(0 0 4px #f0a44c)}
+@media(max-width:480px){.liu-grid{gap:4px}.liu-unit{gap:2px;padding:3px}.liu-unit-art{width:29px;flex-basis:29px;height:42px}.liu-unit-info>strong{font-size:10px}}
+.liu-unit.liu-strike .liu-unit-art{animation:liu-unit-strike .22s ease-out}
+@keyframes liu-unit-strike{0%,100%{transform:translateX(0)}40%{transform:translateX(6px)}}
+.liu-unit.hostile.liu-strike .liu-unit-art{animation-direction:reverse}
+.liu-ignited .liu-weapon-fire{opacity:.75;animation:liu-fire-flicker .28s ease-in-out infinite alternate}
+.liu-ignited[data-liu-level="2"] .liu-weapon-fire{opacity:.9;filter:drop-shadow(0 0 2px #f37c3b)}
+.liu-ignited[data-liu-level="3"] .liu-weapon-fire{opacity:1;filter:drop-shadow(0 0 4px #ffd176)}
+@keyframes liu-fire-flicker{from{filter:brightness(.9)}to{filter:brightness(1.6)}}
+@media(prefers-reduced-motion:reduce){.liu-ignited .liu-weapon-fire,.liu-unit.liu-hit,.liu-unit.liu-strike .liu-unit-art{animation:none}}

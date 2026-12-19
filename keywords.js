@@ -12,7 +12,7 @@ function keywordEmpty(k,v) {
 }
 function normalizeBattleKeywords(b) {
     if(!b)return;
-    for(const u of [b.p,b.q]) for(const [k,v] of Object.entries(u?.k||{})){
+    for(const u of b.liuGroup?[b.p,...b.liuGroup.allies,...b.liuGroup.enemies]:[b.p,b.q]) for(const [k,v] of Object.entries(u?.k||{})){
         v.power=Math.max(0,Math.min(keywordPowerCap,Number(v.power)||0));
         v.count=k==='충전'?0:Math.max(0,Math.min(keywordCountCap,Number(v.count)||0));
         if(keywordEmpty(k,v))delete u.k[k];

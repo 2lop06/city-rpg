@@ -777,6 +777,22 @@ function debugMode() {
     action(cq,'결투장 바로 테스트',()=>cqTest(1),{close:true});
     const cqEvent=select(cq,'일반 전용 인카운트',cinqGeneralStories.map(x=>[x[0],x[1]]));
     action(cq,'선택한 섕크 인카운트 발생',()=>{cqReady();start('cinq_general_'+(cqEvent.value||cinqGeneralStories[0][0]));},{close:true});
+    const li=section('리우 협회 · 집단 전투 테스트','협회','리우 협회','리우 화상 감정 집단 전투');
+    el('p','리우 협회 소속에서 선택한 위험도와 현재 과의 부대로 테스트합니다.',li,'muted');
+    const liRisk=select(li,'위험도',fixerDanger.map((v,i)=>[String(i),v]));
+    function liReady(){ready();if(!safe()||s.life.social.member!=='assoc_liu'||fixerState().active)throw Error('리우 소속에서 기존 의뢰와 사건을 먼저 마치세요.');}
+    function liTest(stage){
+        liReady();
+        const c=fixerContract(0,'debug-liu-'+s.day,Number(liRisk.value)||0),a=associationState();
+        Object.assign(c,{association:'assoc_liu',section:a.section,head:a.head});liuMarkContract(c);
+        a.offer=null;fixerState().active={...c,status:'accepted',stage,due:s.day};
+        fixerEvents(fixerState().active);start(stage?'fixer_task_end':'fixer_task_start');
+    }
+    action(li,'집단 의뢰 발령 발생',()=>{liReady();associationState().offer=associationGenerateDuty();associationOpenDuty();},{close:true});
+    action(li,'전열 구성부터 테스트',()=>liTest(0),{close:true});
+    action(li,'집단 전투 바로 테스트',()=>liTest(1),{close:true});
+    const liEvent=select(li,'일반 전용 인카운트',liuGeneralStories.map(x=>[x[0],x[1]]));
+    action(li,'선택한 리우 인카운트 발생',()=>{liReady();start('liu_general_'+(liEvent.value||liuGeneralStories[0][0]));},{close:true});
     const p = section('소지 테스트', '손가락', '소지', '별 낙인');
     const star = select(p, '별', Object.entries(starProfiles).map(([k, v]) => [k, v[0]]));
     function starReady() {

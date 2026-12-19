@@ -192,7 +192,7 @@ function choose(c) {
         const e = enemies[c.battle];
         s.battle = newBattle(c);
         s.phase = 'battle';
-        line(e.name + '이(가) 앞을 가로막았다.');
+        line(s.battle.liuGroup?'양 진영이 전열을 갖추었다.':e.name + '이(가) 앞을 가로막았다.');
         return
     }
     effect(c.fx);
@@ -228,6 +228,7 @@ function advance() {
     if (zweiGeneralAdvance()) return;
     if (shiGeneralAdvance()) return;
     if (cinqGeneralAdvance()) return;
+    if (liuGeneralAdvance()) return;
     if (cityStep()) {
         spendLife(5);
         return;

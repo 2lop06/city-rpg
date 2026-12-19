@@ -74,6 +74,8 @@ function newBattle(c) {
     zweiAttachBattle(b,c);
     shiAttachBattle(b,c);
     cinqAttachBattle(b,c);
+    liuAttachEmotion(b);
+    liuAttachBattle(b,c);
     return b
 }
 
@@ -91,11 +93,12 @@ function blog(b, t) {
 
 // 피해 유형 또는 상태이상의 대상 내성 배율(기본 1).
 function resist(b, u, k) {
-    return u === b.q ? (enemies[b.id].res?.[k] ?? 1):(b.mods?.res?.[k] ?? 1)
+    return (u === b.q||b.liuGroup?.enemies.includes(u)) ? (enemies[b.id].res?.[k] ?? 1):u===b.p?(b.mods?.res?.[k] ?? 1):1
 }
 
 function fx(b, u, n, kind) {
     if (view?.battle !== b) return;
+    if(b.liuGroup){liuGroupFlash(b,u);if(u!==b.p&&u.id!==b.liuGroup.focus)return;}
     const side = u === b.p ? view.p: view.q;
     const node = el('span', String(n), side.effects, 'damage-float ' + kind);
     node.style.setProperty('--drift', `${Math.random()*44-22}px`);
@@ -192,6 +195,7 @@ function combatImpact(arena, attacker, target, type, critical = false, speed = 1
 
 function battleImpact(b, u, v, type, critical = false, burst = false) {
     if (view?.battle !== b) return;
+    if(b.liuGroup){liuGroupStrikeFlash(b,u);if((u!==b.p&&u.id!==b.liuGroup.focus)||(v!==b.p&&v.id!==b.liuGroup.focus))return;}
     combatImpact(view.p.actor.closest('.arena'),(u === b.p ? view.p: view.q).actor,(v === b.p ? view.p: view.q).actor, type, critical, b.speed, burst);
 }
 
@@ -234,7 +238,7 @@ function hurt(b, u, n, kind = 'physical') {
             b.thyrsus.received += d;
         }
     }
-    if (d) fx(b, u, '−' + d, kind);
+    if (d) {fx(b, u, '−' + d, kind);if(u===b.p)liuEmotionGain(b,7);}
     return d
 }
 
@@ -313,7 +317,7 @@ function attack(b, u, v, weaponId, form, sourceKey) {
     }
     emitSkillEvent(b,u,'beforeHit',event);
     if(!u.hp||!v.hp||b.done)return false;
-    let n = player ? w.atk * attackBonus(b) * weaponHandling(w,b.stats) * directiveMultiplier(b,weaponId||b.weapons[0]) : e.atk * enemyPower(b) * b.attributes.enemy * 100/(100+b.defense);
+    let n = player ? w.atk * attackBonus(b) * weaponHandling(w,b.stats) * directiveMultiplier(b,weaponId||b.weapons[0]) : e.atk * enemyPower(b) * b.attributes.enemy * 100/(100+b.defense) * (b.liuIncomingFactor||1);
     const crit=Math.random()<skillCritChance(b,u),type=event.damageType;
     if(crit)n*=1.6;
     if(player&&e.trait==='guard'&&u.attacks%3===0)n*=.65;
@@ -325,10 +329,11 @@ function attack(b, u, v, weaponId, form, sourceKey) {
     const oldShield=v.shield||0;
     const d = hurt(b, v, n * resist(b, v, type) * (.85 + Math.random() * .3), crit ? 'critical': type === '참격' ? 'slash': type === '관통' ? 'pierce': 'physical');
     battleImpact(b, u, v, type, crit, !!form && (!!b.caduceus?.burst || !!form.burst));
-    blog(b, `${player?'해결사':e.name} · ${crit?'치명타 ':''}${d} 피해`);
+    blog(b, `${player?'해결사':b.liuGroup?u.name:e.name} · ${crit?'치명타 ':''}${d} 피해`);
     if (b.done) return true;
     if (!form?.subhit) triggerHitKeywords(b,v);
     applyKeywordRules(b,u,v,keywordRules(player?w:e), sourceKey ?? form?.sourceKey ?? (player?'weapon:'+weaponId:'enemy:basic'), {normal:!form?.skill});
+    if(player)liuOnHit(b,weaponId||b.weapons[0],v);
     if (player && d > 0 && !form?.subhit) {
         ringOnHit(b);
         enemyProfile(b)?.normalHit?.(b, enemyState(b));
@@ -351,6 +356,7 @@ function resolveBattle(b, result) {
 
 function outcome(b) {
     if(b.done)return true;
+    if(b.liuGroup)return liuGroupOutcome(b);
     if(cinqJudge(b,b.p)||cinqJudge(b,b.q))return true;
     if (b.training) {
         b.p.hp = Math.max(1, b.p.hp);
@@ -363,17 +369,19 @@ function outcome(b) {
 
 // 전투 시간 단위 갱신. 키워드·적 스킬·공격 게이지·전용 스킬 진행.
 function step(b, dt) {
-    if(b.cinqMode==='nonlethal'&&outcome(b))return;
+    if(b.liuGroup)liuBindTarget(b);
+    if((b.liuGroup||b.cinqMode==='nonlethal')&&outcome(b))return;
     skillStart(b);
     b.time += dt;
     skillTick(b);
     if(outcome(b))return;
-    enemySkillTick(b);
+    if(!b.liuGroup)enemySkillTick(b);
     if (outcome(b)) return;
     b.burnClock += dt;
     while (b.burnClock >= 1) {
         b.burnClock -= 1;
-        for (const u of [b.p, b.q]) if (u.k.화상) {
+        if(b.liuGroup)liuGroupBurn(b);
+        else for (const u of [b.p, b.q]) if (u.k.화상) {
             const d = hurt(b, u, u.k.화상.power * resist(b, u, '화상'), 'burn');
             if(b.done)return;
             consume(u, '화상');skillStatusEvent(b,u,'화상',d);
@@ -402,7 +410,8 @@ function step(b, dt) {
         }
         b.p.gauge = Math.max(...b.weaponGauges)
     }
-    if (b.q.stun > 0) b.q.stun = Math.max(0, b.q.stun - dt);
+    if(b.liuGroup)liuGroupTick(b,dt);
+    else if (b.q.stun > 0) b.q.stun = Math.max(0, b.q.stun - dt);
     else if (b.training && !b.reactiveTraining) {}
     else if (!skillLocked(b,b.q) && b.time >= enemyState(b).coolUntil) {
         b.q.gauge += dt * (enemyRates[b.id] || 1) * enemyRate(b);
@@ -461,6 +470,7 @@ function closeBattle() {
     }
     const c = b.choice;
     zweiBattleComplete(b);
+    liuGroupComplete(b);
     s.battle = null;
     if (b.done === 'win') {
         line(b.cinqMode==='nonlethal'?'입회인이 생결의 승리를 선언했다. 상대는 검을 거두었다.':enemies[b.id].name + '을(를) 제압했다.');
@@ -499,9 +509,10 @@ function meter(parent, label, cls) {
 
 function side(parent, name, sub, enemy, weapons = []) {
     const box = el('div', null, parent, 'combat-card');
-    el('strong', name, box);
+    const nameNode=el('strong', name, box);
     el('div', sub, box, 'muted');
     return {
+        name:nameNode,
         hp: meter(box, '전투 체력', enemy ? 'red': 'green'),
         sp: meter(box, '정신력', 'blue'),
         gauge: enemy ? meter(box, '공격 준비', 'gold'): null,
@@ -541,6 +552,8 @@ function updateBattle(b) {
         view.escort.text.textContent = b.escort.hp+' / '+b.escort.maxHp;
         view.escortActor?.classList.toggle('fallen',b.escort.hp<=0);
     }
+    liuGroupUpdate(b);
+    liuEmotionUpdate(b);
     updateEnemySkills(b);
     updateSkills(b);
     updateCaduceus(b);
@@ -558,7 +571,7 @@ function updateBattle(b) {
             view.p,
             b.weapons.reduce((n, id) => n + (id === 'caduceus' ? caduceusRate(b): rates[id] || 1) * weaponHandling(gear[id], b.stats), 0) * skillMod(b,b.p,'speed',b.mods.speed)
         ],
-        [b.q, view.q, enemyRates[b.id] || 1]
+        [b.q, view.q, b.q.rate || enemyRates[b.id] || 1]
     ]) {
         for (const[m, n, max, t] of [
             [v.hp, u.hp, u.max, `${u.hp} / ${u.max}${u.shield?" + 보호막 "+u.shield:""}`],
@@ -605,6 +618,7 @@ function renderBattle() {
         s.battle = b
     }
     const b = s.battle, e = enemies[b.id];
+    liuBindTarget(b);
     initSkillRuntime(b);
     if (view?.battle === b && root) {
         updateBattle(b);
@@ -617,9 +631,11 @@ function renderBattle() {
     root.setAttribute('aria-modal', 'true');
     const panel = el('div', null, root, 'battle-panel realtime');
     const head = el('div', null, panel, 'battle-head');
-    el('strong', b.cinqMode?'DUEL / '+cinqDuelModes[b.cinqMode].name:'COMBAT / 교전', head);
+    el('strong', b.liuGroup?'GROUP COMBAT / 집단 전투':b.cinqMode?'DUEL / '+cinqDuelModes[b.cinqMode].name:'COMBAT / 교전', head);
     if(b.cinqMode)el('p',cinqDuelModes[b.cinqMode].rule,panel,'cinq-rule');
     const clock = el('span', '', head);
+    const groupPanel=liuGroupPanel(b,panel);
+    const emotionPanel=liuEmotionPanel(b,panel);
     const sides = el('div', null, panel, 'battle-sides');
     const p = side(sides, s.life.name, b.weapons.map(id => gear[id].name).join(" / ") + (b.chainCounter ? " · 의리사슬 방어": ""), false, b.weapons), q = side(sides, e.name, Object.entries(e.res || {}).map(([k, v]) => `${k} ×${v}`).join(' · ') || '일반', true);
     if(b.shiOpening) el('p','시 협회 암살 '+b.shiOpening.label+(b.shiOpening.lost?' · 선제 일격 '+b.shiOpening.lost+' 피해':' · 일반 교전'),panel,'shi-opening');
@@ -646,6 +662,8 @@ function renderBattle() {
     const c = el('div', null, panel, 'battle-controls');
     view = {
         battle: b,
+        liuGroup:groupPanel,
+        liuEmotion:emotionPanel,
         escort: escortMeter,
         escortActor,
         p,

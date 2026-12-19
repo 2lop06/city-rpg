@@ -16,7 +16,7 @@ const skillEventNames = {
     cast:'자신의 스킬 발동', enemyCast:'상대 스킬 발동', status:'키워드 발동', keywordApplied:'키워드 획득', keywordInflicted:'상대에게 키워드 부여'
 };
 const skillEffectNames = {
-    damage:'공격', heal:'HP 회복', spirit:'SP 변화', resource:'자원 변화',
+    damage:'공격', liuSplash:'집단전 화염 확산', heal:'HP 회복', spirit:'SP 변화', resource:'자원 변화',
     shield:'보호막', keywords:'키워드 부여', removeKeyword:'키워드 감소/제거',
     stun:'경직', buff:'일시 효과', removeBuff:'일시 효과 제거', gauge:'공격 준비 변화', cooldown:'쿨다운 변화',
     evade:'회피 횟수', recovery:'공격 후 회복 시간', directive:'무기 공격력 누적 증가', log:'전투 로그'
@@ -71,6 +71,7 @@ function skillRuleRows(k) {
     if(c.selfShieldBelow!=null) rows.push('자신 보호막 '+c.selfShieldBelow+' 이하');
     if(c.targetShieldAbove!=null) rows.push('상대 보호막 '+c.targetShieldAbove+' 이상');
     if(c.targetStunned!=null) rows.push('상대 경직 '+(c.targetStunned?'중':'아님'));
+    if(c.liuEmotionAbove!=null) rows.push('감정 '+c.liuEmotionAbove+' 이상');
     if(c.damageAtLeast!=null) rows.push('피해 '+c.damageAtLeast+' 이상');
     if(c.all||c.any||c.not) rows.push('복합 조건 (상세 설명 참고)');
     return rows;
@@ -84,6 +85,7 @@ function skillEffectText(e) {
         (e.multiplier!=null?' 기본 공격력 ×'+e.multiplier:'')+(e.maxHpRatio?' 최대 HP '+e.maxHpRatio*100+'%':'')+
         (e.missingHpRatio?' 잃은 HP '+e.missingHpRatio*100+'%':'')+(e.lastDamageRatio?' 직전 피해 ×'+e.lastDamageRatio:'')+
         (e.hits>1?' × '+e.hits+'타':'')+(e.critical?' · 치명타 가능':'');
+    else if(e.type==='liuSplash') detail='나머지 적 공격력 ×'+e.multiplier+' · 화상 '+e.power+'/'+e.count;
     else if(e.type==='keywords') detail=(e.rules||[]).map(keywordRuleText).join(' / ');
     else if(e.type==='buff') detail=(e.name||'')+' '+e.duration+'초 · '+Object.entries(e.mods||{}).map(([k,v])=>({attack:'공격력',speed:'공격 속도',damageTaken:'받는 피해',crit:'치명타',accuracy:'명중률',cooldown:'쿨다운',healing:'회복량'}[k]||k)+' '+(skillAddMods.includes(k)?(v>=0?'+':'')+Math.round(v*100)+'%p':'×'+v)).join(', ');
     else if(e.type==='removeBuff') detail=e.name||'전체';
@@ -145,6 +147,7 @@ function skillEvasion(b,u) {
 }
 function skillCondition(c,b,u,v,event={}) {
     if(!c)return true;
+    if(c.liuEmotionAbove!=null&&(u!==b.p||(b.liuEmotion||0)<c.liuEmotionAbove))return false;
     if(c.all&&!c.all.every(q=>skillCondition(q,b,u,v,event)))return false;
     if(c.any&&!c.any.some(q=>skillCondition(q,b,u,v,event)))return false;
     if(c.not&&skillCondition(c.not,b,u,v,event))return false;
@@ -293,6 +296,7 @@ function skillDamage(b,x,e,ctx) {
     if(u===b.q)chainRetaliate(b,d);
     const hit={...ctx,...source,damage:d,connected:true,critical:!!crit};
     runSkillEffects(b,x,e.onHit||[],hit);
+    if(u===b.p)liuOnHit(b,x.id,v);
     skillAttemptEvents(b,u,v,source,true,d,!!crit,guard<1||oldShield>(v.shield||0));
 }
 function skillCritChance(b,u) {return Math.min(1,Math.max(0,skillMod(b,u,'crit',(u===b.p?(b.mods?.crit||0):0)+(u.k.호흡?.power||0)*.05)));}
@@ -300,7 +304,7 @@ function skillCritChance(b,u) {return Math.min(1,Math.max(0,skillMod(b,u,'crit',
 function runSkillEffects(b,x,effects,ctx={}) {
     const u=skillOwner(b,x),v=skillOpponent(b,x);
     for(const e of effects||[]){
-        if(b.done||!u.hp||!v.hp)break;
+        if(b.done||!u.hp||(!v.hp&&!(e.type==='liuSplash'&&ctx.connected)))break;
         if(!skillCondition(e.when,b,u,v,ctx)||!skillRoll(e.chance))continue;
         if(e.delay>0){enqueueSkill(b,x,e.delay,[{...e,delay:0,chance:100,when:undefined}],ctx,!!e.interruptible);continue;}
         // 회복/보호막/키워드 등 모든 효과를 지정 간격으로 반복 가능.
@@ -332,6 +336,7 @@ function runSkillEffects(b,x,effects,ctx={}) {
                 break;
             }
             case 'shield': t.shield=Math.min(Math.round(t.max*(e.capRatio??.5)),(t.shield||0)+Math.round(skillValue(e,t,v,ctx)));fx(b,t,'보호막 '+t.shield,'skill');break;
+            case 'liuSplash': liuSplash(b,x,e);break;
             case 'keywords': applyKeywordRules(b,u,v,e.rules||[],'skill:'+x.key+':'+(e.key||'effect'),{normal:false});break;
             case 'removeKeyword':
                 for(const k of (e.keyword==='debuffs'?['출혈','화상','진동','파열','침잠']:e.keyword==='all'?Object.keys(t.k):[e.keyword])){
