@@ -201,6 +201,7 @@ function lifeDate(q = s.life.quarter) {
 }
 
 function lifeIdentity() {
+    if (associationActive()) return membership().name + ' · ' + associationRole() + ' (' + fixerRankName() + ')';
     return (membership() ? (s.life.social.member === 'office' && managementBoss() ? managementName(): membership().name) + (s.life.social.member === 'office' ? ' (' + currentOffice().grade + '급)': '') + ' · ' + (occupation() === '해결사' ? fixerRankName(): rankTitle(s.life.social.member, s.life.social.rank)): null) || (hasLicense() ? `${fixerRankName()} · ${managementBoss()?managementName():'1인 사무소'}`: '무소속');
 }
 
@@ -283,6 +284,8 @@ function dueLife() {
 // 분기가 끝날 때 성장·연간 기록 등 시간 진행을 처리.
 function closeQuarter() {
     const l = s.life;
+    // 활동량 소진/수동 분기 넘기기 모두 동일한 결산 경로에서 급여를 지급한다.
+    associationPayQuarterSalary();
     if (l.quarter % 4 === 3) {
         normalizeStats();
         l.statPoints += 3;
@@ -298,6 +301,10 @@ function closeQuarter() {
             else if (old.grade !== p.grade) changes.push(p.name + ' ' + old.grade + '급 → ' + p.grade + '급');
         }
         for (const p of b.staff) if (!now.staff.some(x => x.id === p.id)) changes.push(p.name + ' 소속 종료');
+        if (l.associationSalaryYear > 0) {
+            changes.push('연간 협회 급여 합계 +' + l.associationSalaryYear.toLocaleString() + '안');
+            l.associationSalaryYear = 0;
+        }
         const events = [...new Set((l.journal || []).slice(b.journal).map(x => x.text))];
         const r = {year: true, date:(16 + Math.floor(l.quarter / 4)) + '세', changes, events};
         l.reports.push(r);

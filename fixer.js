@@ -166,7 +166,7 @@ function fixerContract(type, id, d) {
 // 의뢰 목록 생성·갱신. 암살은 절대 게시판에 생성하지 않는다.
 function fixerBoard() {
     const f = fixerState();
-    if (!fixerActive()) return f.board;
+    if (!fixerActive() || associationActive()) return f.board;
     if (f.quarter === s.life.quarter) {
         // 이전 버전에서 저장한 분기 게시판은 수락/완료 기록을 유지한다.
         if (!f.boardVersion) {
@@ -209,7 +209,7 @@ function fixerPrivateEvents() {
 }
 
 function fixerPrivateAllowed() {
-    return fixerActive() && !fixerState().active && !managementBusy('self') && !s.zones.pending;
+    return fixerActive() && !associationActive() && !fixerState().active && !managementBusy('self') && !s.zones.pending;
 }
 
 function fixerOpenPrivate(d) {
@@ -266,7 +266,8 @@ function fixerEffect(x) {
         s.money += a.money;
         line(`의뢰 완료 · 보수 ${a.money.toLocaleString()}안 · 실적 +${gain}`);
     } else line('의뢰 실패 · 보수 및 실적 없음');
-    f.history.push({...a, ok, gain, date: lifeDate()});
+    const associationGain = associationDutyComplete(a, ok);
+    f.history.push({...a, ok, gain, associationGain, date: lifeDate()});
     const item = f.board.find(b => b.id === a.id);
     if (item) item.status = ok ? 'done': 'failed';
     f.active = null;
@@ -311,7 +312,7 @@ function fixerEvents(a) {
                 activity: 10,
                 result: '현장에 도착했다. 다음 탐색에서 의뢰를 이어간다.'
             },
-            {text: '의뢰를 포기한다', fx: {fixerResult: 'fail'}, activity: 5}
+            ...(!a.association ? [{text: '의뢰를 포기한다', fx: {fixerResult: 'fail'}, activity: 5}]: [])
         ]
     });
     const win = {fixerResult: 'win'}, fail = {fixerResult: 'fail'};
@@ -335,7 +336,7 @@ function fixerEvents(a) {
         activity: 15,
         fail: {fx: fail, activity: 15, result: '계획이 실패해 의뢰를 완료하지 못했다.'}
     });
-    cs.push({text: '의뢰를 포기한다', fx: fail, activity: 5});
+    if (!a.association) cs.push({text: '의뢰를 포기한다', fx: fail, activity: 5});
     put({id: 'fixer_task_end', title: t[1], story: t[4], choices: cs});
 }
 
@@ -379,12 +380,14 @@ function fixerHud(parent) {
         const hire = el('button', '영입', b);
         hire.onclick = () => managementWindow(hire);
     }
-    const trigger = el('button', '의뢰 게시판', b);
-    trigger.onclick = () => fixerQuest(trigger);
+    if (!associationActive()) {
+        const trigger = el('button', '의뢰 게시판', b);
+        trigger.onclick = () => fixerQuest(trigger);
+    }
 }
 
 function fixerQuest(trigger) {
-    if (!fixerActive() || document.querySelector('.fixer-book')) return;
+    if (!fixerActive() || associationActive() || document.querySelector('.fixer-book')) return;
     const dialog = el('dialog', null, document.body, 'zone-confirm revenge-book fixer-book');
     dialog.setAttribute('aria-label', '의뢰 게시판');
     dialog.addEventListener('close',() => {
@@ -523,7 +526,7 @@ function fixerRuinEvents(a) {
             story: (i === 0 ? a.place + '. ': '') + story,
             choices: [
                 choice,
-                {text: '탐사를 중단하고 귀환한다', fx: {fixerResult: 'fail'}, activity: 5, result: '의뢰를 끝까지 수행하지 못했다.'}
+                ...(!a.association ? [{text: '탐사를 중단하고 귀환한다', fx: {fixerResult: 'fail'}, activity: 5, result: '의뢰를 끝까지 수행하지 못했다.'}]: [])
             ]
         });
     }

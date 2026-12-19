@@ -45,7 +45,7 @@ function encounterPool() {
     const pool = (fresh.length ? fresh: all).flatMap(e => Array(e.weight || 1).fill(e.id));
     if (promotionReady() && !(thumbActive() && thumbState().pending)) pool.push(...Array(3).fill('promotion_' + s.life.social.member + '_' + s.life.social.rank));
     if (colorReady()) pool.push(...Array(3).fill('fixer_color_offer'));
-    if (fixerReady()) pool.push(...Array(3).fill('fixer_promotion'));
+    if (fixerReady() && !associationActive()) pool.push(...Array(3).fill('fixer_promotion'));
     pool.push(...directivePool(), ...directivePool(), ...thumbPool());
     return pool;
 }

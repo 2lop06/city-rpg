@@ -292,6 +292,7 @@ function debugMode() {
         '소속·직위 적용',
         () => {
             const id = member.value;
+            if (associationActive() && id === s.life.social.member) throw Error('협회 직위는 협회 공통 시스템 테스트에서 변경하세요.');
             if (id !== s.life.social.member) {
                 if (s.life.social.member) leaveAffiliation();
                 if (id) {
@@ -493,6 +494,7 @@ function debugMode() {
         '게시판에 테스트 의뢰 추가',
         () => {
             requireFixer();
+            if (associationActive()) throw Error('협회에서는 발령받은 의뢰만 수행합니다.');
             const f = fixerState();
             fixerBoard();
             const type = Number(jt.value);
@@ -568,6 +570,7 @@ function debugMode() {
     action(ac, '스카웃 가중치 갱신', showAssocReport);
     function scoutTestReady() {
         ready();
+        if (s.grade > 7) throw Error('해결사 등급을 7급 이상으로 설정하세요.');
         if (!safe() || !associationScoutAllowed()) throw Error('의뢰·사무소 운영을 정리한 뒤 해결사 상태에서 테스트하세요.');
         s.life.associationScoutQuarter = s.life.quarter;
     }
@@ -580,6 +583,59 @@ function debugMode() {
         scoutTestReady();
         start('association_scout_' + associationPick());
     }, {close: true});
+    const assocCareer = section('협회 공통 시스템 테스트');
+    el('p', '협회 가입 상태에서 과·직위·공적, 발령과 인사 심사를 테스트할 수 있습니다.', assocCareer, 'muted');
+    const asSection = select(assocCareer, '과', [6,5,4,3,2,1].map(n => [n,n+'과']));
+    const asRole = select(assocCareer, '직위', [['member','부원'],['head','부장']]);
+    const asMerit = num(assocCareer, '협회 공적', 100, 0, 100000);
+    if (associationActive()) {
+        asSection.value = associationState().section;
+        asRole.value = associationState().head ? 'head': 'member';
+        asMerit.value = s.life.social.merit;
+    }
+    function assocCareerReady() {
+        ready();
+        if (!associationActive()) throw Error('협회에 먼저 가입하세요.');
+        if (!safe() || !associationLeaveAllowed()) throw Error('진행 중인 사건이나 발령 의뢰를 먼저 마치세요.');
+    }
+    action(assocCareer, '과·직위·공적 설정', () => {
+        assocCareerReady();
+        const a = associationState(), n = Number(asSection.value), head = asRole.value === 'head';
+        const config = associationSections[n];
+        if (!config || s.grade > (head ? config.headMax: config.memberMax)) throw Error('해결사 등급이 해당 과·직위의 요건보다 낮습니다.');
+        a.section = n;
+        a.head = head;
+        s.life.social.rank = head ? 1: 0;
+        s.life.social.merit = val(asMerit);
+        a.nextReviewDay = s.day;
+        a.nextGradeDay = s.day;
+        a.nextDutyDay = s.day;
+    });
+    action(assocCareer, '현재 분기 종료 · 급여 지급 확인', () => {
+        ready();
+        if (!safe() || !associationActive()) throw Error('협회 가입 후 현재 사건을 마치세요.');
+        // 실제 시간 진행을 사용하여 중복 지급 또는 가짜 급여 기록을 만들지 않는다.
+        spendLife(50 - s.life.activity);
+    });
+    action(assocCareer, '협회 공적만 설정', () => {
+        assocCareerReady();
+        s.life.social.merit = val(asMerit);
+        associationState().nextReviewDay = s.day;
+    });
+    action(assocCareer, '선택형 의뢰 발령 바로 발생', () => {
+        assocCareerReady();
+        if (!associationOpenDuty()) throw Error('의뢰 발령 불가');
+    }, {close:true});
+    action(assocCareer, '협회 인사 심사 바로 발생', () => {
+        assocCareerReady();
+        if (!associationOpenReview()) throw Error('진급 요건을 충족하지 못했습니다.');
+    }, {close:true});
+    for (const ok of [true,false]) action(assocCareer, ok ? '발령 의뢰 성공 처리': '발령 의뢰 실패 처리', () => {
+        ready();
+        if (!safe() || !associationActive() || fixerState().active?.association !== s.life.social.member)
+            throw Error('발령 의뢰를 수락하고 현재 사건을 마친 뒤 사용하세요.');
+        fixerEffect({fixerResult: ok ? 'win': 'fail'});
+    });
     const p = section('소지 테스트');
     const star = select(p, '별', Object.entries(starProfiles).map(([k, v]) => [k, v[0]]));
     function starReady() {

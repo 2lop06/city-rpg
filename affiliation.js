@@ -107,7 +107,7 @@ function leaveAffiliation() {
     const a = s.life.social;
     if (!membership()) return;
     if (a.member === 'office' && (management().jobs.length || fixerState().active)) return;
-    if (associationActive() && fixerState().active) return;
+    if (associationActive() && !associationLeaveAllowed()) return;
     if (a.member === 'ring') {
         ringState().work = null;
         ringState().review = null;
@@ -131,6 +131,7 @@ function leaveAffiliation() {
     journalAdd(membership().name + ' 탈퇴');
     const h = a.history[a.history.length - 1];
     if (h) h.to = lifeDate();
+    if (associationActive()) delete s.life.association;
     a.member = null;
     delete a.officeId;
     syncOccupation();
@@ -145,7 +146,7 @@ function affiliationEffect(f) {
     if (f.join) joinAffiliation(f.join);
     if (f.leave && a.member === f.leave) leaveAffiliation();
     if (a.member) {
-        if (a.member !== 'ring') a.merit = Math.max(0,(a.merit || 0) + (f.merit ?? f.trust ?? 0));
+        if (a.member !== 'ring' && !associationActive()) a.merit = Math.max(0,(a.merit || 0) + (f.merit ?? f.trust ?? 0));
         if (f.promote === a.member && promotionReady()) {
             if (a.member === 'ring') ringState().since = ringState().works.length;
             else a.merit -= promotionCost();
@@ -182,12 +183,11 @@ function affiliationHud(parent) {
     const box = el('section', null, parent, 'hud-affiliation');
     const reason = thumbActive() && thumbState().pending ? '받은 명령을 마친 뒤 가능합니다.': !safe() || s.battle || s.life.reportQueue.length ? '현재 사건을 마친 뒤 가능합니다.': '';
     if (associationActive()) {
-        el('strong', m.name, box);
-        el('small', fixerRankName() + ' · 소속 해결사', box);
+        associationHud(box);
         actionButton('협회 탈퇴', () => {
             start('leave_' + a.member);
             page = 'story';
-        }, fixerState().active ? '진행 중인 의뢰를 먼저 마치세요.': reason, box);
+        }, !associationLeaveAllowed() ? '발령받은 의뢰를 먼저 마치세요.': reason, box);
         return;
     }
     if (a.member === 'office') {

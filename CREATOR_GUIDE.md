@@ -1,4 +1,4 @@
-# CITY-RPG v1.47.5 제작자 안내서
+# CITY-RPG v1.47.7 제작자 안내서
 
 이 버전은 직접 콘텐츠를 만들기 쉽게 정리한 v1.47.2를 기반으로 **키워드 및 스킬 시스템을 개편한 버전**이다.
 새 콘텐츠 예제는 주석 상태라서 기본 게임에 추가되지 않는다.
@@ -516,3 +516,9 @@ drain 예: `{resource:'count',keyword:'화상',amount:2}` 대상 화상 횟수 2
 
 ## v1.47.5 협회와 의뢰 확장
 새 의뢰 유형, 비공개 의뢰, 유적 단계, 협회별 스카웃 가중치는 ASSOCIATION_GUIDE.md 참고.
+
+## v1.47.6 협회 인사 및 의뢰 발령
+ASSOCIATION_GUIDE.md의 v1.47.6 항목에서 등급표, 공적, 협회별 발령 유형, 테스트 방법을 확인할 수 있다.
+
+## v1.47.7 협회 정기 급여
+associations.js의 `associationSalaryRates`에서 과별 분기 급여와 `associationHeadSalaryMultiplier`에서 부장 배율을 조정한다. 지급은 life.js의 분기 결산에서 처리한다. 자세한 규칙은 ASSOCIATION_GUIDE.md 참조.
