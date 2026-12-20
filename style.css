@@ -6254,3 +6254,27 @@ dialog.thumb-succession-scene {
     .hud-meters { gap: 5px 8px; }
     .coin-rack { gap: 1px; }
 }
+
+/* v1.47.42 — 세로 화면: 왼쪽 활동량, 오른쪽 체력/정신력 두 줄.
+   가로 화면에는 이전 배치가 그대로 적용된다. */
+@media (orientation: portrait) {
+    .hud-meters {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-rows: auto auto;
+        align-items: center;
+    }
+    .hud-meters .hud-meter.activity {
+        grid-column: 1;
+        grid-row: 1 / 3;
+        min-width: 0;
+        align-self: center;
+    }
+    .hud-meters .hud-meter.daily-coins.health {
+        grid-column: 2;
+        grid-row: 1;
+    }
+    .hud-meters .hud-meter.daily-coins.spirit {
+        grid-column: 2;
+        grid-row: 2;
+    }
+}

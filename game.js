@@ -442,8 +442,8 @@ function renderContent() {
     el('span', `${lifeDate()} · ${locationName()}`, identity);
     const meters = el('div', null, status, 'hud-meters');
     statusMeter(meters, '활동량', s.life.activity, 50, 'activity');
-    statusCoins(meters, '일상 체력', s.hp, 'health');
-    statusCoins(meters, '일상 정신력', s.sp, 'spirit');
+    statusCoins(meters, '체력', s.hp, 'health');
+    statusCoins(meters, '정신력', s.sp, 'spirit');
     const summary = el('div', null, status, 'hud-summary');
     el('span', lifeIdentity(), summary);
     el('strong', `${s.money.toLocaleString()} 안`, summary);

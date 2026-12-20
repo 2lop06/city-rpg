@@ -357,13 +357,28 @@ function attack(b, u, v, weaponId, form, sourceKey) {
     return true;
 }
 
+// 일반 패배와 도주는 동일한 2칸, 생결에서 패배했을 때만 1칸.
+function battleDailyLoss(b, result = b.done) {
+    if (result === 'win') return 0;
+    if (result === 'lose' && b.cinqMode === 'nonlethal') return 1;
+    return 2;
+}
+
+function battleResultLog(b, result) {
+    if (b.ruinBattle && result === 'lose') return '패배 · 유적에서 사망';
+    if (b.cinqMode === 'nonlethal' && result !== 'escape') {
+        return result === 'win' ? '생결 승리 · 상대 체력 50% 이하' : '생결 패배 · 체력 50% 이하 · 일상 체력 -' + battleDailyLoss(b, result) + '칸';
+    }
+    return result === 'win' ? '승리' : (result === 'lose' ? '패배' : '도주') + ' · 일상 체력 -' + battleDailyLoss(b, result) + '칸';
+}
+
 // 승리/패배/도주 상태 기록 및 결과 버튼 갱신.
 function resolveBattle(b, result) {
     if (b.done) return;
     if(b.ruinBattle && result==='escape')return;
     b.done = result;
     b.paused = true;
-    blog(b,b.ruinBattle && result==='lose'?'패배 · 유적에서 사망':b.cinqMode==='nonlethal'&&result!=='escape'?(result==='win'?'생결 승리 · 상대 체력 50% 이하':'생결 패배 · 체력 50% 이하 · 일상 체력 -1칸'):({win: '승리', lose: '패배 · 일상 체력 -3칸', escape: '도주 · 일상 체력 -1칸'})[result]);
+    blog(b, battleResultLog(b, result));
     if(!b.sandbox)save();
     if (view?.battle === b) controls(b)
 }
@@ -501,7 +516,7 @@ function closeBattle() {
         else finish()
     } else {
         const before = [s.hp, s.sp];
-        effect({hp: b.done === 'lose' && b.cinqMode!=='nonlethal' ? -3: -1});
+        effect({hp: -battleDailyLoss(b)});
         effect(c.failFx);
         line(b.done === 'lose' ? (b.cinqMode==='nonlethal'?'생결에서 패배했다. 입회인의 판정에 따라 양측이 물러났다.':'전투에서 패배했다. 부상을 입고 현장을 벗어났다.'): '전투에서 도주했다.');
         dailyChangeLine(before);
@@ -683,7 +698,11 @@ function renderBattle() {
     Object.assign(p, fighter(arena, false));
     Object.assign(q,fighter(arena,true,b.id,b.liuGroup?b.liuGroup.enemies.indexOf(b.q):0,!!b.q.leader));
     const log = el('div', null, panel, 'battle-log');
-    for (const t of b.logs.slice(-60)) el('div', t, log);
+    for (const t of b.logs.slice(-60)) {
+        const oldPenalty = (t === '패배 · 일상 체력 -3칸' && b.done === 'lose') ||
+            (t === '도주 · 일상 체력 -1칸' && b.done === 'escape');
+        el('div', oldPenalty ? battleResultLog(b, b.done) : t, log);
+    }
     const c = el('div', null, panel, 'battle-controls');
     view = {
         battle: b,
