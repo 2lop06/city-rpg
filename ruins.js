@@ -175,7 +175,7 @@ function ruinExit(){
     s.money+=r.salvage;
     if(r.contract&&fixerState().active?.id===r.contract)fixerEffect({fixerResult:r.secured?'win':'fail'});
     const summary='유적 귀환 · '+(ruinTheme(r)?ruinTheme(r).name+' · ':'')+ruinLayers[r.deepest].name+' · 전리품 '+r.salvage.toLocaleString()+'안';
-    line(summary);if(r.loot.length)line('획득한 유물: '+r.loot.map(id=>gear[id].name).join(', '));
+    line(summary); // 실제 지급된 유물의 이름은 공통 인카운트 획득 기록에서 표시
     journalAdd(summary);
     (s.life.ruinHistory??=[]).push({theme:r.theme,depth:r.deepest,loot:[...r.loot],salvage:r.salvage,date:lifeDate()});
     delete s.life.ruin;

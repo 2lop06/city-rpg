@@ -4992,6 +4992,12 @@ dialog.thumb-succession-scene {
     opacity: .6;
 }
 
+/* 인카운트에서 실제 획득한 장비 */
+.story.gear-reward-story {
+    color: var(--gold,#b99a60);
+    font-weight: 600;
+}
+
 /* Selected encounter action */
 .story.selected-story-choice {
     color: var(--gold,#b99a60);

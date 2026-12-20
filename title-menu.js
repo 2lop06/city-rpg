@@ -9,7 +9,7 @@ const newcomerTips = [
     ['선택에는 결과가 있습니다', '성공률이 표시되는 선택은 실패할 수 있습니다. 관련 능력치와 위험도를 보고 행동하세요. 반드시 싸워야 하는 것은 아닙니다.'],
     ['장비와 소지품', '아이템을 사는 것만으로 착용되지는 않습니다. 소지품의 장비를 장착하고, 무기의 사용 조건과 키워드, 방어구를 확인하세요.'],
     ['자동 전투', '기본 공격은 공격 준비 게이지에 따라 자동으로 실행됩니다. 일부 고유 스킬은 수동으로 사용해야 하며, 조건과 쿨다운이 있습니다.'],
-    ['의뢰와 소속', '해결사의 의뢰 실적은 승급에 도움이 됩니다. 협회와 조직은 각자의 활동과 의무가 있으니 가입하기 전 확인하세요.'],
+    ['의뢰와 소속', '해결사는 의뢰를 수행하고, 조직원은 자신이 속한 조직의 일을 하며 살아갑니다. 자신의 역할을 다한다면 더 높은 자리까지 올라갈 수 있을 것입니다.'],
     ['유적은 마지막 선택지', '유적에 들어가면 일반 사건 대신 전용 사건이 발생하며 돌아오는 과정도 필요합니다. 유적에서의 전투 패배는 죽음으로 이어집니다.'],
     ['저장과 시드', '진행 상황은 이 브라우저에 저장됩니다. 기기를 바꾸기 전 설정에서 저장 파일을 백업하세요. 같은 시드라도 선택을 다르게 하면 이후 결과가 달라집니다.']
 ];
@@ -190,7 +190,7 @@ const titleSaveFormat = 'CITY-RPG-SAVE';
 function createTitleBackup() {
     if(s.phase==='create'||s.battle?.training)throw Error('저장할 진행이 없습니다.');
     ensureGameRng();updateAchievements();
-    return {format:titleSaveFormat,version:1,gameVersion:'1.47.43',game:JSON.parse(JSON.stringify(s)),achievements:JSON.parse(JSON.stringify(achievementRecords))};
+    return {format:titleSaveFormat,version:1,gameVersion:'1.47.44',game:JSON.parse(JSON.stringify(s)),achievements:JSON.parse(JSON.stringify(achievementRecords))};
 }
 
 function exportTitleSave() {
@@ -280,6 +280,6 @@ function initTitleMenu() {
     document.getElementById('title-all-tips').onclick=showAllTips;
     const root=document.getElementById('title-tip-list');
     root.replaceChildren();
-    renderTipCards(root,[newcomerTips[0],newcomerTips[2],newcomerTips[6]]);
+    renderTipCards(root,[newcomerTips[0],newcomerTips[5],newcomerTips[3]]);
     refreshTitleAchievements();
 }

@@ -91,7 +91,8 @@ function storyChoice(t) {
 
 function storyParagraph(t, parent = screen) {
     const selected = t && typeof t === 'object' && typeof t.choice === 'string';
-    return el('p', selected ? '<' + t.choice + '>': t, parent, selected ? 'story selected-story-choice': 'story');
+    const reward = typeof t === 'string' && t.startsWith('+');
+    return el('p', selected ? '<' + t.choice + '>': t, parent, selected ? 'story selected-story-choice': reward ? 'story gear-reward-story': 'story');
 }
 
 function record(t) {
@@ -180,6 +181,33 @@ function start(id, append = false) {
     if (e.journal) journalAdd(e.journal)
 }
 
+// 소속에 따른 자동 지급/회수와 장비 수치를 화면 갱신 전에 동기화한다.
+function syncEncounterEquipment() {
+    syncTattoo();
+    syncChain();
+    syncIssue();
+    syncOracle();
+    syncRing();
+    syncPinky();
+    syncBalance();
+}
+
+// 인카운트 선택 또는 전투 보상 처리 전후의 실제 장비 수량을 비교한다.
+// 일반 소모품은 slot이 없으므로 제외한다. 기존 소지품이나 성능 향상은 획득으로 표시하지 않는다.
+function encounterGearSnapshot() {
+    return {...s.items};
+}
+
+function reportEncounterGearGains(before) {
+    // 가입, 승진, 제식 장비 선택 등의 지급도 결과 문구 바로 뒤에 표시할 수 있게 확정한다.
+    syncEncounterEquipment();
+    const gained = Object.entries(gear).flatMap(([id, g]) => {
+        const n = count(id) - (before[id] || 0);
+        return g.slot && n > 0 ? [g.name + (n > 1 ? ' ×' + n : '')] : [];
+    });
+    if (gained.length) line('+' + gained.join(', '));
+}
+
 // 사건의 실제 칸 변화를 결과에 남긴다(최대치 등으로 인해 적용되지 않은 변화는 제외).
 function dailyChangeLine(before) {
     const changes = ['hp','sp'].flatMap((k,i) => {
@@ -213,10 +241,11 @@ function choose(c) {
         line(s.battle.liuGroup?'양 진영이 전열을 갖추었다.':e.name + '이(가) 앞을 가로막았다.');
         return
     }
-    const before = [s.hp, s.sp];
+    const before = [s.hp, s.sp], beforeGear = encounterGearSnapshot();
     effect(c.fx);
     if (c.result) line(c.result);
     dailyChangeLine(before);
+    reportEncounterGearGains(beforeGear);
     if (c.next && !s.ending) start(c.next, true);
     else finish();
     check()
@@ -405,13 +434,7 @@ function renderContent() {
     ruinRestore();
     managementSync();
     normalizeStats();
-    syncTattoo();
-    syncChain();
-    syncIssue();
-    syncOracle();
-    syncRing();
-    syncPinky();
-    syncBalance();
+    syncEncounterEquipment();
     restoreRevenge();
     if (fixerActive()) {
         fixerBoard();

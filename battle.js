@@ -496,7 +496,7 @@ function closeBattle() {
         render();
         return;
     }
-    const c = b.choice;
+    const c = b.choice, beforeGear = encounterGearSnapshot();
     // 업적용 전투 승수는 결과 확인 시 한 번만 기록한다. 훈련 전투는 제외한다.
     if (b.done === 'win') s.life.battleWins = (s.life.battleWins || 0) + 1;
     zweiBattleComplete(b);
@@ -512,6 +512,7 @@ function closeBattle() {
         effect(c.fx);
         if (c.result) line(c.result);
         dailyChangeLine(before);
+        reportEncounterGearGains(beforeGear);
         if (c.next && !s.ending) start(c.next, true);
         else finish()
     } else {
@@ -520,6 +521,7 @@ function closeBattle() {
         effect(c.failFx);
         line(b.done === 'lose' ? (b.cinqMode==='nonlethal'?'생결에서 패배했다. 입회인의 판정에 따라 양측이 물러났다.':'전투에서 패배했다. 부상을 입고 현장을 벗어났다.'): '전투에서 도주했다.');
         dailyChangeLine(before);
+        reportEncounterGearGains(beforeGear);
         finish()
     }
     check();
