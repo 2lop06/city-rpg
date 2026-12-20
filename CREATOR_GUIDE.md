@@ -1,4 +1,4 @@
-# CITY-RPG v1.47.44 제작자 안내서
+# CITY-RPG v1.47.45 제작자 안내서
 
 이 버전은 직접 콘텐츠를 만들기 쉽게 정리한 v1.47.2를 기반으로 **키워드 및 스킬 시스템을 개편한 버전**이다.
 새 콘텐츠 예제는 주석 상태라서 기본 게임에 추가되지 않는다.
@@ -18,7 +18,7 @@
 | 기존 장비의 공격력이나 체력 수정 | `balance.js`, 해당 장비가 정의된 파일 |
 | 무기/캐릭터 SVG | `player-weapons.js`, `player-sprites.js`, `enemy-sprites.js` |
 | 약지 작품/인생작, 검지 지령 등 전용 시스템 | 아래 파일 목록 참고 |
-| 초보자 팁, 업적, 저장 백업 | `title-menu.js`, `TITLE_GUIDE.md` |
+| 초보자 팁, 업적, 저장 백업 | `title-menu.js`, `achievements.js`, `TITLE_GUIDE.md` |
 | 일상 체력·정신력 칸 및 보정 | `RESOURCE_GUIDE.md`, `stats.js`, `game.js` |
 | 시드와 난수 | `rng.js`, `TITLE_GUIDE.md` |
 | 화면 색상/배치/크기 | `style.css` |

@@ -152,6 +152,7 @@ function lifeFresh() {
     return {
         statPoints: 0,
         battleWins: 0,
+        battleAchievements: {},
         name: '',
         gender: null,
         background: null,

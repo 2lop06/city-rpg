@@ -1302,6 +1302,10 @@ function debugMode() {
         },
         {close: true}
     );
+    const achievementsPreview=section('업적 미리보기','미리보기','업적 도감','삶 전투 해결사 손가락 난이도 달성');
+    const achievementsButton=el('button','업적 도감 열기',achievementsPreview);
+    achievementsButton.type='button';
+    achievementsButton.onclick=()=>{d.close();showAchievements();};
     const scenes = section('연출 미리보기', '미리보기', '승진 연출', '애니메이션 로고 1과');
     const sprites = section('SVG 미리보기', '미리보기', '캐릭터·무기 SVG', '적 아군 직위 무기 스프라이트');
     const fxScenes = section('전투 효과 미리보기', '미리보기', '전투 효과', '스킬 참격 관통 타격 이펙트');

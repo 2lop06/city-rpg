@@ -14,28 +14,7 @@ const newcomerTips = [
     ['저장과 시드', '진행 상황은 이 브라우저에 저장됩니다. 기기를 바꾸기 전 설정에서 저장 파일을 백업하세요. 같은 시드라도 선택을 다르게 하면 이후 결과가 달라집니다.']
 ];
 
-// 업적 조건은 저장 상태를 읽기만 한다. 보상은 지급하지 않는다.
-// 새 업적은 고유 ID, 이름, 조건 설명, 판정 함수를 추가하면 된다.
-const achievementCatalog = [
-    {id:'newLife', name:'첫발을 내딛다', desc:'캐릭터를 만들어 새로운 삶 시작', test:x=>!!x.life?.name},
-    {id:'firstEncounter', name:'거리의 이야기', desc:'일반 인카운트 1종 경험', test:x=>Object.keys(x.life?.seen||{}).length>=1},
-    {id:'firstYear', name:'살아남은 한 해', desc:'17세에 도달', test:x=>x.life?.quarter>=4},
-    {id:'adult', name:'도시의 어른', desc:'18세에 도달', test:x=>x.life?.quarter>=8},
-    {id:'firstVictory', name:'첫 승리', desc:'실제 전투에서 1회 승리', test:x=>(x.life?.battleWins||0)>=1},
-    {id:'tenVictories', name:'단련된 손', desc:'한 삶에서 실제 전투 10회 승리', test:x=>(x.life?.battleWins||0)>=10},
-    {id:'firstContract', name:'첫 의뢰', desc:'해결사 의뢰 1건 성공', test:x=>(x.life?.fixer?.history||[]).some(c=>c.ok===true)},
-    {id:'tenContracts', name:'신뢰의 증명', desc:'한 삶에서 해결사 의뢰 10건 성공', test:x=>(x.life?.fixer?.history||[]).filter(c=>c.ok===true).length>=10},
-    {id:'gradeFive', name:'거리의 실력자', desc:'5급 이상의 해결사 도달', test:x=>!!x.life?.social?.license&&x.grade<=5},
-    {id:'gradeOne', name:'정점에 가까이', desc:'1급 해결사 도달', test:x=>!!x.life?.social?.license&&x.grade<=1},
-    {id:'color', name:'색을 부여받은 자', desc:'특색 해결사 이명 획득', test:x=>!!x.life?.fixer?.colorTitle},
-    {id:'affiliated', name:'나의 자리', desc:'소속에 가입', test:x=>!!x.life?.social?.member},
-    {id:'firstSection', name:'협회의 최정예', desc:'협회 1과 진입', test:x=>String(x.life?.social?.member||'').startsWith('assoc_')&&x.life?.association?.section===1},
-    {id:'savings', name:'쌓아 올린 자산', desc:'소지금 100,000안 보유', test:x=>x.money>=100000},
-    {id:'ruinReturn', name:'지상으로', desc:'유적 탐험에서 생환', test:x=>(x.life?.ruinHistory||[]).length>=1},
-    {id:'relic', name:'잊힌 시대의 유산', desc:'유물을 확보하고 지상으로 귀환', test:x=>(x.life?.ruinHistory||[]).some(r=>(r.loot||[]).length>0)},
-    {id:'deepRuin', name:'심연에서 돌아온 자', desc:'유적 최심층을 탐험하고 생환', test:x=>(x.life?.ruinHistory||[]).some(r=>r.depth>=3)},
-    {id:'ego', name:'자신을 마주하다', desc:'E.G.O 발현', test:x=>!!x.flags?.ego}
-];
+// 업적 정의와 전투 기록은 achievements.js에서 관리한다.
 const achievementStorageKey = 'city-rpg-achievements-v1';
 let achievementRecords = Object.create(null);
 
@@ -94,30 +73,71 @@ function titleDialog(title) {
 function showAchievements() {
     updateAchievements();
     const {d,body}=titleDialog('업적');
+    d.classList.add('achievement-dialog');
     const n=achievementTotal();
-    const line=el('div',null,body,'achievement-overview');
-    const total=el('strong',n+' / '+achievementCatalog.length+' 달성',line);
-    const progress=el('progress',null,line);
-    progress.max=achievementCatalog.length;progress.value=n;progress.setAttribute('aria-label','업적 달성률');
-    el('p','업적은 현재 브라우저에 보존되며 새 게임을 시작해도 유지됩니다.',body,'muted');
-    const filters=el('div',null,body,'settings-options'), list=el('div',null,body,'achievement-grid');
-    let filter='all';
+    const overview=el('div',null,body,'achievement-overview');
+    el('strong',n+' / '+achievementCatalog.length+' 달성',overview);
+    const progress=el('progress',null,overview);
+    progress.max=achievementCatalog.length;progress.value=n;progress.setAttribute('aria-label','전체 업적 달성률');
+    el('p','달성 기록은 새 게임을 시작해도 유지됩니다. 미달성 업적의 수치는 현재 캐릭터 기준입니다.',body,'muted');
+
+    let category='all', rarity='all', status='all';
+    const categoryTabs=el('div',null,body,'achievement-category-tabs');
+    categoryTabs.setAttribute('role','group');categoryTabs.setAttribute('aria-label','업적 종류');
     const tabs=[];
-    for(const [id,label] of [['all','전체'],['done','달성'],['locked','미달성']]){
-        const b=el('button',label,filters);tabs.push([id,b]);
-        b.onclick=()=>{filter=id;draw();};
+    for(const [id,label] of [['all','전체'],...achievementCategories]){
+        const entries=achievementCatalog.filter(a=>id==='all'||a.category===id);
+        const b=el('button',null,categoryTabs);
+        b.type='button';el('strong',label,b);
+        el('small',entries.filter(a=>achievementRecords[a.id]).length+' / '+entries.length,b);
+        tabs.push([id,b]);b.onclick=()=>{category=id;draw();};
     }
+    const filters=el('div',null,body,'achievement-filters');
+    function selectFilter(label,values,change){
+        const wrap=el('label',null,filters);el('span',label,wrap);
+        const select=el('select',null,wrap);
+        for(const [id,name] of values){const option=el('option',name,select);option.value=id;}
+        select.value='all';select.onchange=()=>{change(select.value);draw();};
+        return select;
+    }
+    selectFilter('난이도',[['all','전체 난이도'],...achievementRarities],v=>rarity=v);
+    selectFilter('달성 여부',[['all','전체'],['done','달성'],['locked','미달성']],v=>status=v);
+    const summary=el('p','',body,'achievement-filter-summary');
+    const list=el('div',null,body,'achievement-groups');
     function draw(){
-        tabs.forEach(([id,b])=>b.setAttribute('aria-pressed',String(id===filter)));
+        tabs.forEach(([id,b])=>b.setAttribute('aria-pressed',String(id===category)));
         list.replaceChildren();
-        const found=achievementCatalog.filter(a=>filter==='all'||(filter==='done')===!!achievementRecords[a.id]);
-        for(const a of found){
-            const record=achievementRecords[a.id];
-            const card=el('article',null,list,'achievement-card'+(record?' is-earned':''));
-            el('span',record?'✓':'○',card,'achievement-mark');
-            const content=el('div',null,card);
-            el('strong',a.name,content);el('p',a.desc,content);
-            el('small',record?record.name+' · '+record.date:'미달성',content);
+        const relevant=achievementCatalog.filter(a=>(category==='all'||a.category===category)&&(rarity==='all'||a.rarity===rarity));
+        const found=relevant.filter(a=>status==='all'||(status==='done')===!!achievementRecords[a.id]);
+        summary.textContent=relevant.filter(a=>achievementRecords[a.id]).length+' / '+relevant.length+' 달성 · '+found.length+'개 표시';
+        for(const [cat,catName] of achievementCategories){
+            const group=found.filter(a=>a.category===cat);
+            if(!group.length)continue;
+            const section=el('section',null,list,'achievement-group');
+            el('h3',catName,section);
+            for(const [tier,tierName] of achievementRarities){
+                const entries=group.filter(a=>a.rarity===tier);
+                if(!entries.length)continue;
+                const rarityGroup=el('div',null,section,'achievement-tier');
+                rarityGroup.dataset.rarity=tier;
+                el('h4',tierName,rarityGroup);
+                const grid=el('div',null,rarityGroup,'achievement-grid');
+                for(const a of entries){
+                    const record=achievementRecords[a.id];
+                    const card=el('article',null,grid,'achievement-card'+(record?' is-earned':''));
+                    card.dataset.rarity=tier;
+                    el('span',record?'✓':'○',card,'achievement-mark');
+                    const content=el('div',null,card);
+                    el('strong',a.name,content);el('p',a.desc,content);
+                    if(!record && a.measure && s.life?.name && s.phase!=='create'){
+                        const current=Math.max(0,Math.min(a.target,Number(a.measure(s))||0));
+                        el('small',current.toLocaleString()+' / '+a.target.toLocaleString(),content,'achievement-progress-text');
+                        const bar=el('progress',null,content,'achievement-card-progress');
+                        bar.max=a.target;bar.value=current;bar.setAttribute('aria-label',a.name+' 현재 진행도');
+                    }
+                    el('small',record?record.name+' · '+record.date:'미달성',content,'achievement-record');
+                }
+            }
         }
         if(!found.length)el('p','표시할 업적이 없습니다.',list,'muted');
     }
@@ -190,7 +210,7 @@ const titleSaveFormat = 'CITY-RPG-SAVE';
 function createTitleBackup() {
     if(s.phase==='create'||s.battle?.training)throw Error('저장할 진행이 없습니다.');
     ensureGameRng();updateAchievements();
-    return {format:titleSaveFormat,version:1,gameVersion:'1.47.44',game:JSON.parse(JSON.stringify(s)),achievements:JSON.parse(JSON.stringify(achievementRecords))};
+    return {format:titleSaveFormat,version:1,gameVersion:'1.47.45',game:JSON.parse(JSON.stringify(s)),achievements:JSON.parse(JSON.stringify(achievementRecords))};
 }
 
 function exportTitleSave() {

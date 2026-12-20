@@ -498,7 +498,7 @@ function closeBattle() {
     }
     const c = b.choice, beforeGear = encounterGearSnapshot();
     // 업적용 전투 승수는 결과 확인 시 한 번만 기록한다. 훈련 전투는 제외한다.
-    if (b.done === 'win') s.life.battleWins = (s.life.battleWins || 0) + 1;
+    recordBattleAchievement(b);
     zweiBattleComplete(b);
     liuGroupComplete(b);
     s.battle = null;
@@ -525,6 +525,7 @@ function closeBattle() {
         finish()
     }
     check();
+    recordBattleSurvival(b);
     page = 'story';
     save();
     render()
