@@ -456,7 +456,7 @@ function step(b, dt) {
 function tick(now) {
     frame = 0;
     const b = s.battle;
-    if (!inGame || !b || b.done || b.paused || document.hidden) {
+    if (tutorialMode || !inGame || !b || b.done || b.paused || document.hidden) {
         last = 0;
         return
     }
@@ -479,7 +479,7 @@ function schedule() {
     cancelAnimationFrame(frame);
     frame = 0;
     last = 0;
-    if (inGame && s.battle && !s.battle.done && !s.battle.paused && !document.hidden) frame = requestAnimationFrame(tick)
+    if (!tutorialMode && inGame && s.battle && !s.battle.done && !s.battle.paused && !document.hidden) frame = requestAnimationFrame(tick)
 }
 
 document.addEventListener('visibilitychange',() => {

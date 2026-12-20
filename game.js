@@ -37,7 +37,7 @@ const fresh = () => ({
 // localStorage의 저장을 불러온 현재 게임 상태.
 let s = fresh();
 try {
-    const saved = JSON.parse(localStorage.getItem(key));
+    const saved = tutorialMode ? null : JSON.parse(localStorage.getItem(key));
     if (saved && saved.stats && saved.phase) s = saved
 } catch (e) {}
 let page = 'story';
@@ -47,7 +47,7 @@ const event = id => events.find(e => e.id === id);
 const count = id => s.items[id] || 0;
 const add = (id, n = 1) => s.items[id] = count(id) + n;
 const save = () => {
-    if (s.battle?.training || titleImporting) return;
+    if (tutorialMode || s.battle?.training || titleImporting) return;
     syncResources();
     if (s.phase !== 'create') { ensureGameRng(); updateAchievements(); }
     try {
@@ -664,7 +664,7 @@ function animateStory(root, paragraphs, from, speed) {
 
 // 새로운 문장만 타이핑하도록 이전 표시 기록과 비교.
 function updateStoryTyping() {
-    if (!inGame || page !== 'story' || s.battle || (s.life.reportQueue.length && !ruinActive())) return;
+    if (tutorialMode || !inGame || page !== 'story' || s.battle || (s.life.reportQueue.length && !ruinActive())) return;
     const paragraphs = Array.from(screen.querySelectorAll(':scope > p.story'));
     if (!paragraphs.length) return;
     const lines = paragraphs.map(p => p.textContent);
@@ -859,7 +859,7 @@ function reset() {
 const preferenceKey = 'city-rpg-display';
 let displayPrefs = {theme: 'dark', size: 16, typing: 25};
 try {
-    const p = JSON.parse(localStorage.getItem(preferenceKey));
+    const p = tutorialMode ? null : JSON.parse(localStorage.getItem(preferenceKey));
     if (p) {
         displayPrefs.theme = p.theme === 'light' ? 'light': 'dark';
         displayPrefs.size = [14, 16, 18, 20].includes(p.size) ? p.size: 16;
@@ -867,11 +867,18 @@ try {
     }
 } catch (e) {}
 
+if(tutorialMode){
+    displayPrefs.theme=tutorialParams.get('tutorialTheme')==='light'?'light':'dark';
+    const size=Number(tutorialParams.get('tutorialSize'));
+    if([14,16,18,20].includes(size))displayPrefs.size=size;
+    displayPrefs.typing=0;
+}
+
 function applyDisplay() {
     document.documentElement.dataset.theme = displayPrefs.theme;
     document.documentElement.style.fontSize = displayPrefs.size + 'px';
     try {
-        localStorage.setItem(preferenceKey, JSON.stringify(displayPrefs))
+        if(!tutorialMode)localStorage.setItem(preferenceKey, JSON.stringify(displayPrefs))
     } catch (e) {}
 }
 

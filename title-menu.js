@@ -27,9 +27,10 @@ function mergeAchievementRecords(records) {
         }
     }
 }
-try {mergeAchievementRecords(JSON.parse(localStorage.getItem(achievementStorageKey)));} catch(e) {}
+try {if(!tutorialMode)mergeAchievementRecords(JSON.parse(localStorage.getItem(achievementStorageKey)));} catch(e) {}
 
 function persistAchievements() {
+    if(tutorialMode)return;
     try {localStorage.setItem(achievementStorageKey,JSON.stringify(achievementRecords));}catch(e){}
 }
 
@@ -38,7 +39,7 @@ function achievementTotal() {
 }
 
 function updateAchievements() {
-    if (s.phase==='create'||s.battle?.training||!s.life?.name) return;
+    if (tutorialMode||s.phase==='create'||s.battle?.training||!s.life?.name) return;
     let changed=false;
     for (const a of achievementCatalog) {
         if (!achievementRecords[a.id] && a.test(s)) {
@@ -202,7 +203,7 @@ const titleSaveFormat = 'CITY-RPG-SAVE';
 function createTitleBackup() {
     if(s.phase==='create'||s.battle?.training)throw Error('저장할 진행이 없습니다.');
     ensureGameRng();updateAchievements();
-    return {format:titleSaveFormat,version:1,gameVersion:'1.47.46',game:JSON.parse(JSON.stringify(s)),achievements:JSON.parse(JSON.stringify(achievementRecords))};
+    return {format:titleSaveFormat,version:1,gameVersion:'1.47.47',game:JSON.parse(JSON.stringify(s)),achievements:JSON.parse(JSON.stringify(achievementRecords))};
 }
 
 function exportTitleSave() {
