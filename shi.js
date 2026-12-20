@@ -45,7 +45,7 @@ function shiMarkContract(c) {
 }
 function shiPlan(c=fixerState().active) {
     if(!c?.shiAssassination) return null;
-    return c.shiPlan??={stage:0,judgment:0,focus:0,resolve:0,variants:shiVariants.map(v=>Math.floor(Math.random()*v.length)),results:[]};
+    return c.shiPlan??={stage:0,judgment:0,focus:0,resolve:0,variants:shiVariants.map(v=>Math.floor(gameRandom()*v.length)),results:[]};
 }
 function shiNeed(c=fixerState().active) {return shiPreparationNeed[c?.d]??5;}
 function shiScore(p) {return shiPreparationKeys.reduce((n,k)=>n+(p?.[k]||0),0);}
@@ -159,9 +159,9 @@ const shiGeneralStories=[
 ];
 for(const [id,title,story,...options] of shiGeneralStories)root({id:'shi_general_'+id,title,story,gate:{member:'assoc_shi'},weight:3,activity:10,choices:options.map(([text,result,fx])=>({text,result,fx}))});
 function shiGeneralAdvance() {
-    if(s.life.social.member!=='assoc_shi'||fixerState().active||s.zones.pending||s.destination!=null||Math.random()>=.5)return false;
+    if(s.life.social.member!=='assoc_shi'||fixerState().active||s.zones.pending||s.destination!=null||gameRandom()>=.5)return false;
     const fresh=shiGeneralStories.filter(x=>!(s.life.recent||[]).includes('shi_general_'+x[0])),pool=fresh.length?fresh:shiGeneralStories;
-    start('shi_general_'+pool[Math.floor(Math.random()*pool.length)][0]);return true;
+    start('shi_general_'+pool[Math.floor(gameRandom()*pool.length)][0]);return true;
 }
 
 // 시 협회 1과 입성 — 먹물의 번짐, 느린 흰 붓획, 마지막의 붉은 일필.

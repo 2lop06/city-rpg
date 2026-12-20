@@ -194,18 +194,18 @@ function pinkyAdvance() {
     }
     if (d.star) {
         if (d.stage === 'mission' && s.day >= d.due) {
-            start('star_mission_' + Math.floor(Math.random() * starMissions.length));
+            start('star_mission_' + Math.floor(gameRandom() * starMissions.length));
             return true;
         }
-        if (!d.stage && s.day >= d.due && Math.random() < .06) {
+        if (!d.stage && s.day >= d.due && gameRandom() < .06) {
             start('star_call');
             return true;
         }
         return false;
     }
-    if (d.pending || !pinkyEligible() || Math.random() >= .0002) return false;
-    const ids = Object.keys(starProfiles), id = ids[Math.floor(Math.random() * ids.length)];
-    if (Math.random() < .5) start('star_duel_' + id);
+    if (d.pending || !pinkyEligible() || gameRandom() >= .0002) return false;
+    const ids = Object.keys(starProfiles), id = ids[Math.floor(gameRandom() * ids.length)];
+    if (gameRandom() < .5) start('star_duel_' + id);
     else {
         d.pending = id;
         d.stage = 'offer';

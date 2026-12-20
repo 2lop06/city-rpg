@@ -54,8 +54,8 @@ function oracleEligible() {
 }
 
 function oracleAdvance() {
-    if (!oracleEligible() || Math.random() >= oracleChance) return false;
-    start('oracle_offer_' + oracleIds[Math.floor(Math.random() * 3)]);
+    if (!oracleEligible() || gameRandom() >= oracleChance) return false;
+    start('oracle_offer_' + oracleIds[Math.floor(gameRandom() * 3)]);
     return true;
 }
 
@@ -96,7 +96,7 @@ function syncOracle() {
 }
 
 function caduceusState(b) {
-    return b.caduceus ??= {next: Math.floor(Math.random() * 9), used: [], bursts: 0};
+    return b.caduceus ??= {next: Math.floor(gameRandom() * 9), used: [], bursts: 0};
 }
 
 // 카두세우스 기본·형태별 공격 처리.
@@ -120,7 +120,7 @@ function caduceusNormal(b) {
     caduceusAttack(b, i);
     if (!b.p.hp || !b.q.hp) return;
     if (!c.used.includes(i)) c.used.push(i);
-    c.next = Math.floor(Math.random() * 9);
+    c.next = Math.floor(gameRandom() * 9);
     if (c.used.length === 9) {
         c.burst = {elapsed: 0, hit: 0};
         c.bursts++;

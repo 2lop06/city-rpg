@@ -231,7 +231,7 @@ const zweiEscortVariants = {
     ]
 };
 function zweiChooseVariants() {
-    return Object.fromEntries(Object.entries(zweiEscortVariants).map(([step,list])=>[step,Math.floor(Math.random()*list.length)]));
+    return Object.fromEntries(Object.entries(zweiEscortVariants).map(([step,list])=>[step,Math.floor(gameRandom()*list.length)]));
 }
 
 // 새 계약 전용 사건 생성. 단계별 비용을 모두 합하면 정확히 50.
@@ -445,10 +445,10 @@ for (const [id,title,story,...options] of zweiGeneralStories) root({
     choices:options.map(([text,result,fx])=>({text,result,fx}))
 });
 function zweiGeneralAdvance() {
-    if (s.life.social.member!=='assoc_zwei' || fixerState().active || s.zones.pending || s.destination!=null || Math.random()>=.5) return false;
+    if (s.life.social.member!=='assoc_zwei' || fixerState().active || s.zones.pending || s.destination!=null || gameRandom()>=.5) return false;
     const fresh=zweiGeneralStories.filter(x=>!s.life.recent?.includes('zwei_general_'+x[0]));
     const pool=fresh.length?fresh:zweiGeneralStories;
-    start('zwei_general_'+pool[Math.floor(Math.random()*pool.length)][0]);
+    start('zwei_general_'+pool[Math.floor(gameRandom()*pool.length)][0]);
     return true;
 }
 

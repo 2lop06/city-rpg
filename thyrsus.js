@@ -75,7 +75,7 @@ const thyrsusRules = [
 function thyrsusDeck() {
     const a = Array.from({length: 54},(_, i) => i);
     for (let i = 53; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
+        const j = Math.floor(gameRandom() * (i + 1));
         [a[i], a[j]] = [a[j], a[i]];
     }
     return a;

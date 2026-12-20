@@ -82,7 +82,7 @@ const legacyRevengeTargets = [
 const revengeRanges = [[1, 2], [2, 3], [3, 4], [4, 5]];
 
 function randomInt(a, b) {
-    return a + Math.floor(Math.random() * (b - a + 1))
+    return a + Math.floor(gameRandom() * (b - a + 1))
 }
 
 function randomPick(a) {
@@ -444,7 +444,7 @@ const pilgrimageTasks = [
 function pilgrimageDraw() {
     const pool = pilgrimageTasks.map((_, i) => i);
     for (let i = pool.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
+        const j = Math.floor(gameRandom() * (i + 1));
         [pool[i], pool[j]] = [pool[j], pool[i]];
     }
     return pool.slice(0, 3);
@@ -508,7 +508,7 @@ function pilgrimagePriority() {
 function pilgrimageAdvance() {
     if (pilgrimagePriority()) return true;
     if (!pilgrimageEligible() || s.zones.area !== 'backstreet' || s.zones.pending) return false;
-    if (pilgrimageReady() && Math.random() < .25) {
+    if (pilgrimageReady() && gameRandom() < .25) {
         start('pilgrimage_offer');
         return true;
     }

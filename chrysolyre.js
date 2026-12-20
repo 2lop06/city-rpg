@@ -57,7 +57,7 @@ gear.thyrsus.lore = '광대에게는 정해진 대본이 없다.\n그는 무대 
 // 전투별 조율 상태.
 function chrysoState(b) {
     return b.chryso ??= {
-        score: Math.floor(Math.random() * chrysoScores.length),
+        score: Math.floor(gameRandom() * chrysoScores.length),
         bar: 0,
         count: 0,
         clock: 0,
@@ -158,7 +158,7 @@ function chrysoTick(b, dt) {
             c.count = 0;
             c.clock = 0;
             delete c.finale;
-            c.score = Math.floor(Math.random() * chrysoScores.length);
+            c.score = Math.floor(gameRandom() * chrysoScores.length);
         }
         return;
     }

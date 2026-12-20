@@ -121,7 +121,7 @@ function ruinEventsAt(r){
 function ruinPrepareApproach(r){
     const pool=ruinEventsAt(r);
     const order=Array.from({length:pool.length},(_,i)=>i);
-    for(let i=order.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]];}
+    for(let i=order.length-1;i>0;i--){const j=Math.floor(gameRandom()*(i+1));[order[i],order[j]]=[order[j],order[i]];}
     r.approachOrder=order.slice(0,r.depth&&ruinTheme(r)?2:1);r.approachIndex=0;r.variant=r.approachOrder[0];
     r.phase='approach';
 }
@@ -163,8 +163,8 @@ function ruinFind(){
     const r=ruinState(), pool=ruinPool(r).filter(id=>!count(id)&&!r.loot.includes(id));
     r.salvage+=ruinLayers[r.depth].salvage;
     // 침식층부터 유물 후보가 존재. 깊은 층은 파수꾼을 쓰러뜨리면 확정.
-    if(pool.length && (r.depth>=2 || Math.random()<.65)){
-        const id=pool[Math.floor(Math.random()*pool.length)];
+    if(pool.length && (r.depth>=2 || gameRandom()<.65)){
+        const id=pool[Math.floor(gameRandom()*pool.length)];
         r.loot.push(id);line('봉인된 유물 발견 · '+gear[id].name+' (귀환 후 획득)');
     }else line('귀중한 유적 잔해를 확보했다.');
     if(r.contract && r.depth>=r.target && !r.secured){r.secured=true;line('의뢰의 지정 물품을 확보했다. 이제 귀환해야 한다.');}

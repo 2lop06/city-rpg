@@ -5,7 +5,7 @@ const cinqDuelModes = {
 };
 function cinqMarkContract(c, forcedMode) {
     if(c.association!=='assoc_cinq'||c.type!==FIXER_DUEL||c.cinqMode) return c;
-    c.cinqMode=forcedMode || (Math.random()<.35?'lethal':'nonlethal');
+    c.cinqMode=forcedMode || (gameRandom()<.35?'lethal':'nonlethal');
     if(c.cinqMode==='lethal')c.money=Math.round(c.money*1.3/100)*100;
     return c;
 }
@@ -71,9 +71,9 @@ const cinqGeneralStories=[
 ];
 for(const [id,title,story,text,result] of cinqGeneralStories)root({id:'cinq_general_'+id,title,story,gate:{member:'assoc_cinq'},weight:3,activity:10,choices:[{text,result,fx:{sp:2}},{text:'잠시 물러서서 지켜본다',result:'당신은 그 장면을 마음에 남겼다.',fx:{sp:1}}]});
 function cinqGeneralAdvance(){
-    if(s.life.social.member!=='assoc_cinq'||fixerState().active||s.zones.pending||s.destination!=null||Math.random()>=.5)return false;
+    if(s.life.social.member!=='assoc_cinq'||fixerState().active||s.zones.pending||s.destination!=null||gameRandom()>=.5)return false;
     const fresh=cinqGeneralStories.filter(x=>!(s.life.recent||[]).includes('cinq_general_'+x[0])),pool=fresh.length?fresh:cinqGeneralStories;
-    start('cinq_general_'+pool[Math.floor(Math.random()*pool.length)][0]);return true;
+    start('cinq_general_'+pool[Math.floor(gameRandom()*pool.length)][0]);return true;
 }
 
 // 섕크 1과 입성 — 세 번의 날카로운 붓획 → 레이피어 착지 → 망토.

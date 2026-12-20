@@ -95,9 +95,9 @@ function ringOnHit(b) {
     const a = b.ringArt;
     if (!a || b.q.hp <= 0) return;
     applyKw(b, b.q, '출혈', a.bleed, 1);
-    if (a.school === 'beast' && Math.random()<.25) applyKw(b, b.q, '침잠', a.bleed, 1);
-    if (a.school === 'point' && Math.random() * 100 < a.random) {
-        const k = ['화상', '출혈', '파열', '진동'][Math.floor(Math.random() * 4)];
+    if (a.school === 'beast' && gameRandom()<.25) applyKw(b, b.q, '침잠', a.bleed, 1);
+    if (a.school === 'point' && gameRandom() * 100 < a.random) {
+        const k = ['화상', '출혈', '파열', '진동'][Math.floor(gameRandom() * 4)];
         applyKw(b, b.q, k, a.bleed, 1);
         blog(b, '나의 예술 · ' + k);
     }
@@ -237,7 +237,7 @@ function ringEffect(f) {
     }
     if (f.ringCancel) d.work = null;
     if (f.ringStep && d.work) {
-        const w = d.work, option = ringWorkOption(w), risk = f.ringStep === 'risk', ok = !risk || Math.random() * 100 < ringChance(w);
+        const w = d.work, option = ringWorkOption(w), risk = f.ringStep === 'risk', ok = !risk || gameRandom() * 100 < ringChance(w);
         const delta = ok ? (risk ? option.risk: option.safe): [-5, -5, -5];
         if (risk && ok) w.success++;
         w.scores = w.scores.map((v, i) => clamp(v + delta[i], 0, 100));
@@ -1923,11 +1923,11 @@ function ringLifeAdvance(d) {
         return true;
     }
     if (status.reason) return false;
-    if (w.encounterSeen && (w.misses || 0) < 3 && Math.random() >= .25) {
+    if (w.encounterSeen && (w.misses || 0) < 3 && gameRandom() >= .25) {
         w.misses = (w.misses || 0) + 1;
         return false;
     }
-    const id = status.available[Math.floor(Math.random() * status.available.length)];
+    const id = status.available[Math.floor(gameRandom() * status.available.length)];
     start('ring_life_' + id);
     w.encounterSeen = true;
     w.misses = 0;
@@ -2433,7 +2433,7 @@ function ringMasterAdvance(d) {
     }
     const keys = Object.keys(ringMasterJurors).filter(k => !d.master.results[k]?.ok && (!d.master.results[k] || s.day - d.master.results[k].day >= 3));
     if (!keys.length) return false;
-    const k = keys[Math.floor(Math.random() * keys.length)], q = ringMasterQuestion(d, k), id = 'ring_master_' + k;
+    const k = keys[Math.floor(gameRandom() * keys.length)], q = ringMasterQuestion(d, k), id = 'ring_master_' + k;
     const e = event(id);
     e.story = q.story;
     e.choices = q.choices.map((c, i) => ({text: c.text, fx: {ringMasterAnswer: [k, i]}, activity: 10}));

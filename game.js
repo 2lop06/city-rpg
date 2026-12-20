@@ -29,6 +29,7 @@ const fresh = () => ({
     story: [],
     battle: null,
     ending: null,
+    rng: null,
     crisisUsed: false
 });
 // localStorage의 저장을 불러온 현재 게임 상태.
@@ -44,7 +45,8 @@ const event = id => events.find(e => e.id === id);
 const count = id => s.items[id] || 0;
 const add = (id, n = 1) => s.items[id] = count(id) + n;
 const save = () => {
-    if (s.battle?.training) return;
+    if (s.battle?.training || titleImporting) return;
+    if (s.phase !== 'create') { ensureGameRng(); updateAchievements(); }
     try {
         localStorage.setItem(key, JSON.stringify(s))
     } catch (e) {}
@@ -187,7 +189,7 @@ function choose(c) {
     if (!allowed(c.req)) return;
     storyChoice(c.text);
     if (c.test) {
-        const ok = Math.random() * 100 < chance(c.test);
+        const ok = gameRandom() * 100 < chance(c.test);
         line(ok ? "능력 판정 성공": "능력 판정 실패");
         if (!ok) c = c.fail || {};
     }
@@ -239,18 +241,25 @@ function advance() {
         return;
     }
     const pool = encounterPool();
-    if (pool.length) start(pool[Math.floor(Math.random() * pool.length)]);
+    if (pool.length) start(pool[Math.floor(gameRandom() * pool.length)]);
 }
 
-let inGame = false;
+let inGame = false, titleNewGamePending = false, titleImporting = false;
 
 function titleSummary() {
-    const creating = s.phase === 'create';
-    $('save-summary').textContent = creating ? '16세 1분기부터 시작합니다.': `${s.life.name||'시민'} · ${lifeDate()} · ${locationName()} — 이어서 진행`;
+    const creating = s.phase === 'create' || titleNewGamePending;
+    $('title-play-heading').textContent = creating ? '새로운 삶' : '계속하기';
+    $('save-summary').textContent = creating ? (titleNewGamePending ? '기존 저장은 새 게임을 확정할 때까지 유지됩니다.' : '16세 1분기부터 시작합니다.') : `${s.life.name || '시민'} · ${lifeDate()} · ${locationName()}`;
     $('title-create').hidden = !creating;
     $('new-game-title').hidden = creating;
-    $('start-game').textContent = creating ? '시작하기': '이어서 하기';
-    if (creating && !$('title-name')) buildTitleForm();
+    $('cancel-new-game').hidden = !titleNewGamePending;
+    $('start-game').textContent = creating ? '시작하기' : '이어서 하기';
+    if (creating && !$('title-create').children.length) buildTitleForm();
+    const seedBox = $('title-saved-seed');
+    seedBox.replaceChildren();
+    seedBox.hidden = creating;
+    if (!creating) renderSeedInfo(seedBox);
+    refreshTitleAchievements();
 }
 
 function buildTitleForm() {
@@ -277,24 +286,41 @@ function buildTitleForm() {
         const b = backgrounds[bg.value];
         detail.textContent = b ? b[4] + ' · ' + Object.entries(b[1]).map(([k, v]) => statNames[k] + ' +' + v).join(', ') + ' · ' + b[2].toLocaleString() + ' 안': '출신은 무작위로 결정됩니다.';
     };
+    const seedLabel = el('label', '게임 시드 (선택)', root);
+    seedLabel.htmlFor = 'title-seed';
+    const row = el('div', null, root, 'title-seed-row');
+    const seedInput = el('input', null, row);
+    seedInput.id = 'title-seed'; seedInput.maxLength = seedMaxLength;
+    seedInput.placeholder = '미입력 시 무작위 생성';
+    const random = el('button', '무작위', row);
+    random.type = 'button';
+    random.onclick = () => { seedInput.value = randomGameSeed(); };
+    el('p','같은 시드와 시작 조건, 같은 선택 순서라면 난수 흐름이 같아집니다.',root,'muted');
 }
 
-$('new-game-title').onclick = () => {
-    if (!confirm('기존 진행을 지우고 새 게임을 시작할까요?')) return;
-    s = fresh();
+function beginTitleNewGame() {
+    titleNewGamePending = s.phase !== 'create';
+    buildTitleForm();
+    titleSummary();
+}
+$('new-game-title').onclick = beginTitleNewGame;
+$('cancel-new-game').onclick = () => {
+    titleNewGamePending = false;
     $('title-create').replaceChildren();
-    save();
-    render();
+    titleSummary();
 };
 $('start-game').onclick = () => {
-    if (s.phase === 'create') {
-        const r = $('title-region').value;
-        createLife(
-            $('title-name').value,
-            $('title-background').value,
-            r === 'random' ? playableDistricts()[Math.floor(Math.random() * playableDistricts().length)]: Number(r),
-            $('title-gender').value
+    if (s.phase === 'create' || titleNewGamePending) {
+        if (titleNewGamePending && !confirm('기존 진행을 덮어쓰고 새로운 삶을 시작할까요?')) return;
+        const name = $('title-name').value, bg = $('title-background').value, r = $('title-region').value, gender = $('title-gender').value, seed = $('title-seed').value;
+        s = fresh();
+        s.rng = newGameRng(seed);
+        titleNewGamePending = false;
+        createLife(name, bg,
+            r === 'random' ? playableDistricts()[Math.floor(gameRandom() * playableDistricts().length)] : Number(r),
+            gender
         );
+        $('title-create').replaceChildren();
     }
     inGame = true;
     page = 'story';
@@ -308,6 +334,7 @@ function returnToTitle() {
     stopStoryTyping();
     save();
     inGame = false;
+    titleNewGamePending = false;
     closeItemMenu();
     hideEquipTip();
     $('game-shell').hidden = true;
@@ -334,6 +361,7 @@ function statusMeter(parent, label, value, max, kind) {
 
 // 저장 정규화·밸런스 적용·현재 메뉴별 UI 생성.
 function renderContent() {
+    if (s.phase !== 'create') ensureGameRng();
     delete s.xp;
     delete s.rep;
     normalizeLife();
@@ -368,7 +396,6 @@ function renderContent() {
         titleSummary();
         return;
     }
-    save();
     $('return-title').disabled = !!s.battle;
     const status = $('status');
     status.replaceChildren();
@@ -463,7 +490,9 @@ function render() {
         phase: s.phase
     };
     renderContent();
+    if (s.phase !== 'create' && !titleImporting) save();
     if (!inGame) {
+        refreshTitleAchievements();
         uiLastView = null;
         uiScrollPositions.clear();
         return;
@@ -763,14 +792,9 @@ function quest() {
 }
 
 function reset() {
-    if (confirm('기존 진행을 지우고 새로 시작할까요?')) {
-        s = fresh();
-        page = 'story';
-        inGame = false;
-        $('game-shell').hidden = true;
-        $('title-screen').hidden = false;
-        $('title-create').replaceChildren();
-    }
+    if (s.battle) return;
+    returnToTitle();
+    beginTitleNewGame();
 }
 
 const preferenceKey = 'city-rpg-display';
@@ -793,44 +817,21 @@ function applyDisplay() {
 }
 
 applyDisplay();
+initTitleMenu();
 
 // 설정/저장 및 화면 표시 방식 관련 UI.
 function settings() {
     el('h2', '설정');
-    el('h3', '화면 모드');
-    const modes = el('div', null, screen, 'settings-options');
-    for (const[v, t] of [['dark', '블랙 모드'], ['light', '화이트 모드']]) {
-        const b = btn(t,() => {
-            displayPrefs.theme = v;
-            applyDisplay()
-        }, false, modes);
-        b.setAttribute('aria-pressed', String(displayPrefs.theme === v));
-    }
-    el('h3', '글자 크기');
-    const sizes = el('div', null, screen, 'settings-options');
-    for (const[v, t] of [[14, '작게'], [16, '기본'], [18, '크게'], [20, '매우 크게']]) {
-        const b = btn(t,() => {
-            displayPrefs.size = v;
-            applyDisplay()
-        }, false, sizes);
-        b.setAttribute('aria-pressed', String(displayPrefs.size === v));
-    }
-    el('p', '글자 크기 미리보기 — 도시에서 당신만의 삶을 살아간다.');
-    el('h3', '이야기 출력 속도');
-    const speeds = el('div', null, screen, 'settings-options');
-    for (const[v, t] of [[45, '느리게'], [25, '기본'], [12, '빠르게'], [0, '즉시']]) {
-        const b = btn(t,() => {
-            displayPrefs.typing = v;
-            applyDisplay()
-        }, false, speeds);
-        b.setAttribute('aria-pressed', String(displayPrefs.typing === v));
-    }
+    renderDisplaySettings(screen);
+    renderSeedInfo(screen);
+    renderSaveControls(screen);
     el('h3', '게임');
     const actions = el('div', null, screen, 'settings-options');
     btn('메인 화면으로 이동', returnToTitle, !!s.battle, actions);
     btn('저장', save, false, actions);
-    btn('새 게임', reset, false, actions);
-    el('p', '진행 상황과 화면 설정은 현재 브라우저에 저장됩니다.', screen, 'muted');
+    btn('새 게임', reset, !!s.battle, actions);
+    el('button','업적',actions).onclick=showAchievements;
+    el('button','초보자 팁',actions).onclick=showAllTips;
 }
 
 function previewStoryChoices() {

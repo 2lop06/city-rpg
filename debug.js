@@ -889,7 +889,7 @@ function debugMode() {
             msg.textContent = '전투를 먼저 종료하세요.';
             return;
         }
-        s.battle = newBattle({battle: 'oracleDummy'});
+        s.battle = unseededPreview(() => newBattle({battle: 'oracleDummy'}));
         s.battle.training = true;
         s.battle.damageTotal = 0;
         s.battle.damageWindow = [];
@@ -910,7 +910,7 @@ function debugMode() {
             msg.textContent = '전투 종료 후 티르소스를 장착하세요.';
             return;
         }
-        const b = newBattle({battle: 'oracleDummy'});
+        const b = unseededPreview(() => newBattle({battle: 'oracleDummy'}));
         b.training = true;
         b.damageTotal = 0;
         b.damageWindow = [];
@@ -934,7 +934,7 @@ function debugMode() {
             msg.textContent = '전투 종료 후 크뤼소뤼르를 장착하세요.';
             return;
         }
-        const b = newBattle({battle: 'oracleDummy'});
+        const b = unseededPreview(() => newBattle({battle: 'oracleDummy'}));
         b.training = true;
         chrysoState(b).score = Number(cs.value);
         s.battle = b;
@@ -1198,7 +1198,7 @@ function debugMode() {
             atk: Math.round(([300, 450, 750, 2000][s.life.social.rank] || 300) / 15)
         };
         enemyRates.chainDummy = 1;
-        const b = newBattle({battle: 'chainDummy'});
+        const b = unseededPreview(() => newBattle({battle: 'chainDummy'}));
         b.training = true;
         b.reactiveTraining = true;
         b.damageTotal = 0;

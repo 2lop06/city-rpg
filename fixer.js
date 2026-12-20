@@ -147,18 +147,18 @@ function fixerRange() {
 }
 
 // 유형에 따른 기본 보수. 유적은 진행 길이를 감안해 보수를 높인다.
-function fixerReward(d, type, random = Math.random()) {
+function fixerReward(d, type, random = gameRandom()) {
     const multiplier = type === FIXER_RUIN ? 2.5: type === FIXER_ASSASSINATION ? 1.4: 1;
     return Math.round([1800, 5000, 12000, 30000, 100000, 250000][d] * multiplier * (.85 + random * .3) / 100) * 100;
 }
 
 function fixerContract(type, id, d) {
     const range = fixerRange();
-    if (type === FIXER_RUIN) d = Math.max(3, d ?? (range.includes(5) && Math.random() < .2 ? 5: range.includes(4) ? 4: 3));
-    else d ??= range.length === 3 && Math.random() < .05 ? range[2]: range[Math.random() < .5 ? 0: 1];
+    if (type === FIXER_RUIN) d = Math.max(3, d ?? (range.includes(5) && gameRandom() < .2 ? 5: range.includes(4) ? 4: 3));
+    else d ??= range.length === 3 && gameRandom() < .05 ? range[2]: range[gameRandom() < .5 ? 0: 1];
     return {
         id, d, type,
-        place: type === FIXER_RUIN ? ['봉쇄된 지하 시설', '잊힌 지하 유적', '폐쇄된 옛 연구동'][Math.floor(Math.random() * 3)]: fixerPlaces[Math.floor(Math.random() * fixerPlaces.length)],
+        place: type === FIXER_RUIN ? ['봉쇄된 지하 시설', '잊힌 지하 유적', '폐쇄된 옛 연구동'][Math.floor(gameRandom() * 3)]: fixerPlaces[Math.floor(gameRandom() * fixerPlaces.length)],
         money: fixerReward(d, type), status: 'open'
     };
 }
@@ -183,9 +183,9 @@ function fixerBoard() {
     f.quarter = s.life.quarter;
     f.boardVersion = 1;
     // 15건 중 유적 1건, 대결 1건을 보장하고 나머지는 일반 6종 혼합.
-    const types = [FIXER_RUIN, FIXER_DUEL, ...Array.from({length: 13}, () => Math.floor(Math.random() * 6))];
+    const types = [FIXER_RUIN, FIXER_DUEL, ...Array.from({length: 13}, () => Math.floor(gameRandom() * 6))];
     for (let i = types.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
+        const j = Math.floor(gameRandom() * (i + 1));
         [types[i], types[j]] = [types[j], types[i]];
     }
     f.board = types.map((type, i) => fixerContract(type, `${f.quarter}-${i}`));
@@ -226,7 +226,7 @@ function fixerOpenPrivate(d) {
 function fixerPrivateAdvance() {
     if (!fixerPrivateAllowed() || s.destination != null) return false;
     const f = fixerState();
-    if (s.day - (f.privateDay ?? -10) < 10 || Math.random() >= .06) return false;
+    if (s.day - (f.privateDay ?? -10) < 10 || gameRandom() >= .06) return false;
     return fixerOpenPrivate();
 }
 

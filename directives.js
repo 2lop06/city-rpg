@@ -162,7 +162,7 @@ function issueDirective(id) {
     if (!isIndex() || !t || (id === indexPromotionId && !indexPromotionReady()) || d.pending.length >= 2 || d.pending.some(x => x.id === id)) return;
     d.pending.push({
         id,
-        day: s.day + t.delay + Math.floor(Math.random() * ((t.jitter || 0) + 1)),
+        day: s.day + t.delay + Math.floor(gameRandom() * ((t.jitter || 0) + 1)),
         quarter: s.life.quarter + (t.quarter || 0)
     });
     d.last = id;
@@ -236,7 +236,7 @@ function directivePool() {
     const available = directives.filter(t => t.id !== indexPromotionId && (t.rank || 0) <= rank && (!t.combat || rank >= 1 || merit >= indexCombatMerit) && !d.pending.some(p => p.id === t.id) && t.id !== d.last);
     const pool = available.flatMap(t => Array(t.combat ? 5: 1).fill('directive_receive_' + t.id));
     if (indexPromotionReady()) pool.push(...Array(5).fill('directive_receive_' + indexPromotionId));
-    return pool.length ? [pool[Math.floor(Math.random() * pool.length)]]: [];
+    return pool.length ? [pool[Math.floor(gameRandom() * pool.length)]]: [];
 }
 
 function directivePanel(parent) {

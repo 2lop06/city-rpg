@@ -34,7 +34,7 @@ function associationWeights(counts = associationHistory()) {
     }));
 }
 
-function associationPick(random = Math.random()) {
+function associationPick(random = gameRandom()) {
     const list = associationWeights();
     let remaining = random * list.reduce((sum, a) => sum + a.weight, 0);
     for (const a of list) {
@@ -57,7 +57,7 @@ function associationAdvance() {
     if (s.life.associationScoutQuarter === s.life.quarter) return false;
     // 조건 충족 후 분기당 1번 추첨. 실패와 거절 모두 다음 분기부터 다시 가능.
     s.life.associationScoutQuarter = s.life.quarter;
-    if (Math.random() >= associationScoutChance) return false;
+    if (gameRandom() >= associationScoutChance) return false;
     start('association_scout_' + associationPick());
     return true;
 }
@@ -329,15 +329,15 @@ function associationGenerateDuty() {
     a.serial++;
     return Array.from({length: 3}, (_, i) => {
         // 전담 보호도 같은 과의 허용 위험도에서 드물게 상위 위험도 발령.
-        const roll = a.id==='assoc_zwei' && i===0 ? Math.random():0;
+        const roll = a.id==='assoc_zwei' && i===0 ? gameRandom():0;
         const d = a.id==='assoc_zwei' && i===0 ? dangers[roll<.70?0:roll<.92?1:2] : dangers[i % dangers.length];
         const pool = profile.pool.filter(t => t !== FIXER_RUIN || d >= 3);
-        const type = i === 0 ? profile.primary: pool[Math.floor(Math.random() * pool.length)];
+        const type = i === 0 ? profile.primary: pool[Math.floor(gameRandom() * pool.length)];
         const c = fixerContract(type, 'association-' + a.id + '-' + s.day + '-' + a.serial + '-' + i, d);
         // 같은 종류와 동일한 장소가 겹치지 않도록 하여 목록을 구분한다.
         if (type !== FIXER_RUIN) {
             const places = fixerPlaces.filter(p => !used.has(p));
-            c.place = places[Math.floor(Math.random() * places.length)];
+            c.place = places[Math.floor(gameRandom() * places.length)];
         } else if (used.has(c.place)) c.place += ' · 별도 구역';
         used.add(c.place);
         c.association = a.id;
@@ -345,7 +345,7 @@ function associationGenerateDuty() {
         c.head = a.head;
         if (a.id === 'assoc_zwei' && i === 0) {
             c.zweiEscort = true;
-            c.zweiClient = Math.floor(Math.random()*zweiClients.length);
+            c.zweiClient = Math.floor(gameRandom()*zweiClients.length);
             c.money = Math.round(c.money*2.5/100)*100;
         }
         shiMarkContract(c);

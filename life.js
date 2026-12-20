@@ -115,8 +115,8 @@ function randomCitizenName(gender, excluded = []) {
     const pool = citizenNames[gender] || [...citizenNames.male, ...citizenNames.female];
     const used = new Set(excluded);
     const available = pool.filter(n => !used.has(n));
-    if (available.length) return available[Math.floor(Math.random() * available.length)];
-    const base = pool[Math.floor(Math.random() * pool.length)];
+    if (available.length) return available[Math.floor(gameRandom() * available.length)];
+    const base = pool[Math.floor(gameRandom() * pool.length)];
     let i = 2;
     while (used.has(base + " " + i)) i++;
     return base + " " + i;
@@ -151,6 +151,7 @@ for (const b of Object.values(backgrounds)) for (const k of physicalStats) delet
 function lifeFresh() {
     return {
         statPoints: 0,
+        battleWins: 0,
         name: '',
         gender: null,
         background: null,
@@ -206,7 +207,8 @@ function lifeIdentity() {
 }
 
 function createLife(name, id, district = 11, gender = 'male') {
-    if (!backgrounds[id]) id = Object.keys(backgrounds)[Math.floor(Math.random() * Object.keys(backgrounds).length)];
+    ensureGameRng();
+    if (!backgrounds[id]) id = Object.keys(backgrounds)[Math.floor(gameRandom() * Object.keys(backgrounds).length)];
     const b = backgrounds[id];
     s.life = lifeFresh();
     s.life.name = name.trim().slice(0, 30) || randomCitizenName(gender);
@@ -253,13 +255,16 @@ function creationPage() {
         const b = backgrounds[select.value];
         detail.textContent = b ? `${b[4]} · ${Object.entries(b[1]).map(([k,v])=>statNames[k]+' +'+v).join(', ')} · ${b[2]} 안`: '출신은 무작위로 결정됩니다.'
     };
+    const seed = el('input', null);
+    seed.placeholder = '게임 시드 (선택)';
+    seed.maxLength = seedMaxLength;
     btn(
         '새로운 삶을 시작한다',
-        () => createLife(
+        () => { s.rng = newGameRng(seed.value); createLife(
             name.value,
             select.value,
-            region.value === 'random' ? playableDistricts()[Math.floor(Math.random() * playableDistricts().length)]: Number(region.value)
-        )
+            region.value === 'random' ? playableDistricts()[Math.floor(gameRandom() * playableDistricts().length)]: Number(region.value)
+        ); }
     );
 }
 

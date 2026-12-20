@@ -237,7 +237,7 @@ function emitSkillEvent(b,u,event,ctx={}) {
         }
     }finally{b._skillDepth--;}
 }
-function skillRoll(chance=100) {return chance>=100||(chance>0&&Math.random()*100<chance);}
+function skillRoll(chance=100) {return chance>=100||(chance>0&&gameRandom()*100<chance);}
 function skillAttemptEvents(b,u,v,ctx,connected,damage=0,critical=false,blocked=false,evaded=false) {
     const e={...ctx,connected,damage,critical};
     if(connected){
@@ -294,7 +294,7 @@ function skillDamage(b,x,e,ctx) {
     if(b.done||!u.hp||!v.hp)return;
     let n=skillValue(e,u,v,ctx)+(Number(e.multiplier)||0)*(u===b.p?(gear[x.id]?.atk||gear[b.weapons?.[0]]?.atk||1):enemies[b.id].atk);
     if(!e.legacyFixed&&e.scale!==false)n*=u===b.p?attackBonus(b)*weaponHandling(gear[x.id],b.stats)*directiveMultiplier(b,x.id)*ringMultiplier(b,damageType):enemyPower(b)*(b.attributes.enemy||1)*100/(100+b.defense);
-    const crit=e.critical&&Math.random()<skillCritChance(b,u);
+    const crit=e.critical&&gameRandom()<skillCritChance(b,u);
     if(crit){n*=1.6;if(u.k.호흡)consume(u,'호흡');}
     const oldShield=v.shield||0;
     const d=hurt(b,v,n*guard*(e.ignoreResist?1:resist(b,v,damageType)),'skill');

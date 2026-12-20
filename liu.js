@@ -153,7 +153,7 @@ function liuGroupTick(b,dt){
         if(u.gauge<1)continue;
         u.gauge-=1;u.attacks++;
         if(u.k.출혈){liuNpcDamage(b,u,u.k.출혈.power,'bleed');consume(u,'출혈');if(!u.hp){if(liuGroupOutcome(b))return;continue;}}
-        if(v!==b.p&&Math.random()>=attackChance(u,b)){blog(b,u.name+' · 빗나감');continue;}
+        if(v!==b.p&&gameRandom()>=attackChance(u,b)){blog(b,u.name+' · 빗나감');continue;}
         const factor=(ally?g.allyBroken:g.enemyBroken) ? .8 : 1;
         if(v===b.p){
             // 플레이어에게 향하는 공격은 기존 방어·회피·반격 엔진을 그대로 사용한다.
@@ -161,8 +161,8 @@ function liuGroupTick(b,dt){
             b.q=u;b.liuIncomingFactor=u.atk/enemies[b.id].atk*factor;
             try{u.attacks--;attack(b,u,b.p);}finally{delete b.liuIncomingFactor;g.focus=focused;liuBindTarget(b);}
         }else{
-            let amount=u.atk*factor*(.9+Math.random()*.2);
-            if(u.k.호흡&&Math.random()<Math.min(1,u.k.호흡.power*.05)){amount*=1.6;consume(u,'호흡');}
+            let amount=u.atk*factor*(.9+gameRandom()*.2);
+            if(u.k.호흡&&gameRandom()<Math.min(1,u.k.호흡.power*.05)){amount*=1.6;consume(u,'호흡');}
             const d=liuNpcDamage(b,v,amount);
             if(v.hp&&v.k.파열){liuNpcDamage(b,v,v.k.파열.power,'rupture');consume(v,'파열');}
             if(v.hp&&v.k.침잠){v.sp=Math.max(0,v.sp-v.k.침잠.power);consume(v,'침잠');}
@@ -258,9 +258,9 @@ const liuGeneralStories=[
 ];
 for(const [id,title,story,text,result] of liuGeneralStories)root({id:'liu_general_'+id,title,story,gate:{member:'assoc_liu'},weight:3,activity:10,choices:[{text,result,fx:{sp:2}},{text:'조용히 지켜본다',result:'당신은 동료들의 모습을 마음에 남겼다.',fx:{sp:1}}]});
 function liuGeneralAdvance(){
-    if(s.life.social.member!=='assoc_liu'||fixerState().active||s.zones.pending||s.destination!=null||Math.random()>=.5)return false;
+    if(s.life.social.member!=='assoc_liu'||fixerState().active||s.zones.pending||s.destination!=null||gameRandom()>=.5)return false;
     const fresh=liuGeneralStories.filter(x=>!(s.life.recent||[]).includes('liu_general_'+x[0])),pool=fresh.length?fresh:liuGeneralStories;
-    start('liu_general_'+pool[Math.floor(Math.random()*pool.length)][0]);return true;
+    start('liu_general_'+pool[Math.floor(gameRandom()*pool.length)][0]);return true;
 }
 
 // 리우 협회 1과 입성 — 사용자가 채팅으로 제공한 SVG 코드의 두 경로를 그대로 사용.

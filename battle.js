@@ -70,6 +70,7 @@ function newBattle(c) {
     b.defense = defense();
     b.ringArt = ringCombat();
     b.chainCounter = chainGuard() ? chainProfile().counter: 0;
+    if (b.weapons.includes("caduceus")) caduceusState(b);
     if (b.weapons.includes("thyrsus")) thyrsusState(b);
     if (b.weapons.includes("chrysolyre")) chrysoState(b);
     initSkillRuntime(b);
@@ -330,7 +331,7 @@ function attack(b, u, v, weaponId, form, sourceKey) {
     emitSkillEvent(b,u,'beforeHit',event);
     if(!u.hp||!v.hp||b.done)return false;
     let n = player ? w.atk * attackBonus(b) * weaponHandling(w,b.stats) * directiveMultiplier(b,weaponId||b.weapons[0]) : e.atk * enemyPower(b) * b.attributes.enemy * 100/(100+b.defense) * (b.liuIncomingFactor||1);
-    const crit=Math.random()<skillCritChance(b,u),type=event.damageType;
+    const crit=gameRandom()<skillCritChance(b,u),type=event.damageType;
     if(crit)n*=1.6;
     if(player&&e.trait==='guard'&&u.attacks%3===0)n*=.65;
     if(!player&&e.trait==='rage'&&u.hp<u.max/2)n*=1.5;
@@ -339,7 +340,7 @@ function attack(b, u, v, weaponId, form, sourceKey) {
     const blocked=guard<1;
     if (crit && u.k.호흡) consume(u, '호흡');
     const oldShield=v.shield||0;
-    const d = hurt(b, v, n * resist(b, v, type) * (.85 + Math.random() * .3), crit ? 'critical': type === '참격' ? 'slash': type === '관통' ? 'pierce': 'physical');
+    const d = hurt(b, v, n * resist(b, v, type) * (.85 + gameRandom() * .3), crit ? 'critical': type === '참격' ? 'slash': type === '관통' ? 'pierce': 'physical');
     battleImpact(b,u,v,type,crit,!!form&&(!!b.caduceus?.burst||!!form.burst),{weapon:player?(weaponId||b.weapons[0]):b.id});
     blog(b, `${player?'해결사':b.liuGroup?u.name:e.name} · ${crit?'치명타 ':''}${d} 피해`);
     if (b.done) return true;
@@ -440,17 +441,16 @@ function step(b, dt) {
 function tick(now) {
     frame = 0;
     const b = s.battle;
-    if (!b || b.done || b.paused || document.hidden) {
+    if (!inGame || !b || b.done || b.paused || document.hidden) {
         last = 0;
         return
     }
     const dt = last ? Math.min(.1,(now - last) / 1000) * b.speed: 0;
     last = now;
-    let remain = dt;
-    while (remain > 0 && !b.done) {
-        const d = Math.min(.025, remain);
-        step(b, d);
-        remain -= d
+    b.tickRemainder = (b.tickRemainder || 0) + dt;
+    while (b.tickRemainder + 1e-9 >= .025 && !b.done) {
+        b.tickRemainder = Math.max(0, b.tickRemainder - .025);
+        step(b, .025);
     }
     updateBattle(b);
     if (now - lastSave > 1000) {
@@ -464,7 +464,7 @@ function schedule() {
     cancelAnimationFrame(frame);
     frame = 0;
     last = 0;
-    if (s.battle && !s.battle.done && !s.battle.paused && !document.hidden) frame = requestAnimationFrame(tick)
+    if (inGame && s.battle && !s.battle.done && !s.battle.paused && !document.hidden) frame = requestAnimationFrame(tick)
 }
 
 document.addEventListener('visibilitychange',() => {
@@ -482,6 +482,8 @@ function closeBattle() {
         return;
     }
     const c = b.choice;
+    // 업적용 전투 승수는 결과 확인 시 한 번만 기록한다. 훈련 전투는 제외한다.
+    if (b.done === 'win') s.life.battleWins = (s.life.battleWins || 0) + 1;
     zweiBattleComplete(b);
     liuGroupComplete(b);
     s.battle = null;

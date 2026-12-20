@@ -105,7 +105,7 @@ function attackChance(u,b) {
 }
 function attackConnects(b,u,v) {
     const chance = attackChance(u,b);
-    if (chance >= 1 || Math.random() < chance) return true;
+    if (chance >= 1 || gameRandom() < chance) return true;
     blog(b, (u===b.p?'아군':'적')+' · 공격 빗나감 (명중률 '+Math.round(chance*100)+'%)');
     fx(b,v,'빗나감','stagger');
     return false;
@@ -166,7 +166,7 @@ function applyKeywordRules(b,u,v,rules,source='basic',{normal=true}={}) {
         if (r.every && hit % Math.max(1,Math.floor(r.every)) !== 0) continue;
         if (!keywordCondition(r.when,u,v)) continue;
         const chance=Math.max(0,Math.min(100,r.chance??100));
-        if (chance===0 || (chance<100 && Math.random()*100>=chance)) continue;
+        if (chance===0 || (chance<100 && gameRandom()*100>=chance)) continue;
         const t=keywordTarget(r,u,v);
         if (!t.hp) continue;
         const count=Math.max(0,Math.floor(r.count??(r.keyword==='충전'?0:1)));

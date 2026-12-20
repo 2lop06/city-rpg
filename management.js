@@ -50,10 +50,10 @@ const managementFields = fixerTypes.map(t => t[0]);
 const managementSpecialties = fixerPublicTypes;
 
 function managementTraits(p, focus) {
-    if (!Number.isInteger(p.focus)) p.focus = Number.isInteger(focus) ? focus: managementSpecialties[Math.floor(Math.random() * managementSpecialties.length)];
+    if (!Number.isInteger(p.focus)) p.focus = Number.isInteger(focus) ? focus: managementSpecialties[Math.floor(gameRandom() * managementSpecialties.length)];
     if (!Number.isInteger(p.weak) || p.weak === p.focus) {
         const pool = managementSpecialties.filter(i => i !== p.focus);
-        p.weak = pool[Math.floor(Math.random() * pool.length)];
+        p.weak = pool[Math.floor(gameRandom() * pool.length)];
     }
     return p;
 }
@@ -61,7 +61,7 @@ function managementTraits(p, focus) {
 // 직원 고용 처리.
 function managementHire(grade, focus, extra = []) {
     const m = management();
-    const gender = Math.random() < .5 ? 'male': 'female';
+    const gender = gameRandom() < .5 ? 'male': 'female';
     const used = [s.life.name, ...[...m.staff, ...m.candidates, ...(m.initialPicks || []), ...extra].map(p => p.name)];
     return managementTraits({
         id: 'staff' + (++ m.serial),
@@ -156,7 +156,7 @@ function managementTick() {
             if (!fixerState().active) fixerState().active = {...j, managed: true, stage: 0, due: s.day};
             continue;
         }
-        if (j.due <= s.day) managementComplete(j, Math.random() * 100 < j.chance);
+        if (j.due <= s.day) managementComplete(j, gameRandom() * 100 < j.chance);
     }
 }
 
