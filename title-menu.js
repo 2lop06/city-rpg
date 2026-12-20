@@ -190,7 +190,7 @@ const titleSaveFormat = 'CITY-RPG-SAVE';
 function createTitleBackup() {
     if(s.phase==='create'||s.battle?.training)throw Error('저장할 진행이 없습니다.');
     ensureGameRng();updateAchievements();
-    return {format:titleSaveFormat,version:1,gameVersion:'1.47.42',game:JSON.parse(JSON.stringify(s)),achievements:JSON.parse(JSON.stringify(achievementRecords))};
+    return {format:titleSaveFormat,version:1,gameVersion:'1.47.43',game:JSON.parse(JSON.stringify(s)),achievements:JSON.parse(JSON.stringify(achievementRecords))};
 }
 
 function exportTitleSave() {
