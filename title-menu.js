@@ -1,6 +1,6 @@
 // ============================================================
 // title-menu.js — 메인 화면 메뉴, 초보자 팁, 브라우저 업적 및 저장 백업.
-// 튜토리얼은 이후 별도 제작할 수 있도록 빈 진입점만 제공한다.
+// 튜토리얼 콘텐츠는 tutorial.js에서 독립적으로 관리한다.
 // ============================================================
 
 const newcomerTips = [
@@ -156,14 +156,6 @@ function showAllTips() {
     renderTipCards(body,newcomerTips);d.showModal();
 }
 
-function showTutorial() {
-    const {d,body}=titleDialog('튜토리얼');
-    // 추후 이곳에 실제 튜토리얼 콘텐츠를 연결한다.
-    el('p','튜토리얼은 준비 중입니다.',body,'muted');
-    const b=el('button','초보자 팁 보기',body);b.onclick=()=>{d.close();showAllTips();};
-    d.showModal();
-}
-
 function renderDisplaySettings(parent) {
     const panel=el('div',null,parent,'title-settings-display');
     function draw(){
@@ -210,7 +202,7 @@ const titleSaveFormat = 'CITY-RPG-SAVE';
 function createTitleBackup() {
     if(s.phase==='create'||s.battle?.training)throw Error('저장할 진행이 없습니다.');
     ensureGameRng();updateAchievements();
-    return {format:titleSaveFormat,version:1,gameVersion:'1.47.45',game:JSON.parse(JSON.stringify(s)),achievements:JSON.parse(JSON.stringify(achievementRecords))};
+    return {format:titleSaveFormat,version:1,gameVersion:'1.47.46',game:JSON.parse(JSON.stringify(s)),achievements:JSON.parse(JSON.stringify(achievementRecords))};
 }
 
 function exportTitleSave() {

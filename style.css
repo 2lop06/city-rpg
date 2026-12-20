@@ -6295,3 +6295,216 @@ dialog.thumb-succession-scene {
 .achievement-card .achievement-progress-text {display:block;letter-spacing:0;font-variant-numeric:tabular-nums;}
 .achievement-card-progress {display:block;width:100%;height:4px;accent-color:var(--rarity);margin:4px 0 5px;}
 @media(max-width:500px){.achievement-category-tabs {gap:4px;}.achievement-category-tabs button {padding:9px 2px;}.achievement-category-tabs button small {font-size:.66rem;}}
+
+/* v1.47.46 — 슬라이드형 튜토리얼. 예시 영역에는 실제 게임 버튼을 연결하지 않는다. */
+.tutorial-dialog {
+    width: min(880px, calc(100vw - 26px));
+    max-height: min(90dvh, 900px);
+    overscroll-behavior: contain;
+}
+.tutorial-dialog .title-dialog-body { padding: 16px 22px 0; }
+.tutorial-navigation {
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    gap: 12px;
+}
+.tutorial-navigation label {
+    display: grid;
+    gap: 3px;
+    min-width: 0;
+    flex: 1;
+    color: var(--theme-5,#999);
+    font-size: .75rem;
+}
+.tutorial-navigation select {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    max-width: 360px;
+    padding: 8px 10px;
+    font: inherit;
+    font-size: .9rem;
+    border: 1px solid var(--theme-7,#67563d);
+    border-radius: 4px;
+    color: var(--theme-4,#dedbd4);
+    background: var(--theme-2,#202124);
+}
+.tutorial-page-count { font-size: .85rem; font-variant-numeric: tabular-nums; color: var(--gold); white-space: nowrap; }
+.tutorial-progress {
+    display: block;
+    width: 100%;
+    height: 5px;
+    accent-color: var(--gold);
+    margin: 12px 0 16px;
+}
+.tutorial-dialog .tutorial-slide-title {
+    font-size: 1.45rem;
+    line-height: 1.35;
+    margin: 0 0 15px;
+}
+.tutorial-slide-layout {
+    display: grid;
+    grid-template-columns: minmax(0, .95fr) minmax(0, 1.1fr);
+    align-items: start;
+    gap: 24px;
+    min-width: 0;
+}
+.tutorial-sample { min-width: 0; }
+.tutorial-sample-frame {
+    background: var(--theme-0,#101113);
+    border: 1px solid var(--theme-7,#67563d);
+    border-radius: 6px;
+    padding: 14px;
+    display: grid;
+    gap: 8px;
+    min-width: 0;
+    color: var(--theme-4,#dedbd4);
+    font-size: .84rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+.tutorial-sample-caption { color: var(--theme-5,#999); letter-spacing: 0; font-size: .7rem; margin-bottom: 2px; }
+.tutorial-mock-heading { display: block; font-size: .96rem; color: var(--gold); line-height: 1.5; }
+.tutorial-sample-frame > .tutorial-mock-heading:not(:nth-child(2)) { margin-top: 5px; }
+.tutorial-mock-buttons { display: grid; grid-template-columns: minmax(0,1fr); gap: 5px; }
+.tutorial-cols-2 { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.tutorial-cols-3 { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.tutorial-mock-button {
+    display: block;
+    text-align: center;
+    border: 1px solid var(--theme-7,#67563d);
+    border-radius: 4px;
+    padding: 7px 8px;
+    min-width: 0;
+    color: var(--gold);
+    background: var(--theme-2,#202124);
+    overflow-wrap: anywhere;
+    line-height: 1.4;
+    font-size: .8rem;
+    cursor: default;
+}
+.tutorial-mock-button.highlighted {
+    border-color: var(--gold);
+    background: color-mix(in srgb, var(--gold) 17%, var(--theme-1,#191b1e));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb,var(--gold) 22%,transparent);
+    font-weight: 650;
+}
+.tutorial-mock-button.unavailable { opacity: .5; }
+.tutorial-mock-field {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 3px 10px;
+    padding: 7px 9px;
+    background: var(--theme-1,#191b1e);
+    border: 1px solid var(--theme-6,#37383b);
+    border-radius: 3px;
+    font-size: .75rem;
+    line-height: 1.5;
+}
+.tutorial-mock-field span { color: var(--theme-5,#999); }
+.tutorial-mock-field strong { font-weight: 550; }
+.tutorial-mock-story { margin: 3px 0 5px; }
+.tutorial-rule { height: 1px; background: var(--theme-6,#37383b); margin: 5px 0; }
+.tutorial-mock-hud {
+    display: grid;
+    gap: 12px;
+    padding: 11px;
+    background: var(--theme-1,#191b1e);
+    border: 1px solid var(--theme-6,#37383b);
+    border-radius: 4px;
+}
+.tutorial-mock-hud .hud-label { font-size: .78rem; }
+.tutorial-mock-hud .coin-rack { max-width: 254px; }
+.tutorial-mock-detail { display: grid; gap: 7px; padding: 10px; border: 1px solid var(--theme-6,#37383b); background: var(--theme-1,#191b1e); border-radius: 4px; }
+.tutorial-mock-detail p { margin: 0; }
+.tutorial-inventory-grid { grid-template-columns: repeat(4,minmax(0,1fr)); }
+.tutorial-inventory-grid .inv-cell { color: #eee9df; min-height: 54px; }
+.tutorial-inventory-grid .inv-icon { width: min(30px, 85%); height: auto; aspect-ratio: 1; }
+.tutorial-inventory-grid .inv-name { width: 100%; font-size: .58rem; }
+:root[data-theme=light] .tutorial-inventory-grid .inv-cell {
+    color: #3d352c;
+    background: #e5e0d5;
+    box-shadow: none;
+}
+:root[data-theme=light] .tutorial-inventory-grid .inv-cell.selected { background: #f5e8ce; }
+:root[data-theme=light] .tutorial-inventory-grid .inv-qty,
+:root[data-theme=light] .tutorial-inventory-grid .inv-equipped { color: #4d3615; text-shadow: none; }
+.tutorial-gear-detail { grid-template-columns: 32px 1fr; align-items: center; }
+.tutorial-gear-detail > .tutorial-mock-button { grid-column: 1 / -1; }
+.tutorial-city-preview {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    border: 1px solid var(--theme-6,#37383b);
+    padding: 8px;
+    border-radius: 4px;
+}
+.tutorial-city-current { color: var(--gold); font-weight: 650; }
+.tutorial-zone-preview { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); align-items: center; gap: 6px; }
+.tutorial-zone { display: grid; align-items: end; gap: 7px; }
+.tutorial-zone-arrow { color: var(--gold); font-size: 1.5rem; }
+.tutorial-buildings {
+    height: 52px;
+    border-bottom: 1px solid var(--gold);
+    position: relative;
+}
+.tutorial-buildings::before,.tutorial-buildings::after {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    width: 37%;
+    border: 1px solid color-mix(in srgb,var(--gold) 70%,transparent);
+    border-bottom: 0;
+    background: repeating-linear-gradient(0deg, transparent 0 8px, color-mix(in srgb,var(--gold) 25%,transparent) 8px 9px);
+}
+.tutorial-buildings::before { left: 10%; height: 75%; }
+.tutorial-buildings::after { left: 54%; height: 95%; }
+.tutorial-buildings.backstreet::before { height: 45%; }
+.tutorial-buildings.backstreet::after { height: 60%; }
+.tutorial-mock-warning { margin: 3px 0; color: #f29595; font-size: .82rem; }
+:root[data-theme=light] .tutorial-mock-warning { color: #a63737; }
+.tutorial-settings-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.tutorial-topics { min-width: 0; display: grid; gap: 0; }
+.tutorial-topic {
+    padding: 10px 0;
+    border-bottom: 1px solid var(--theme-6,#37383b);
+    overflow-wrap: anywhere;
+}
+.tutorial-topic:first-child { padding-top: 0; }
+.tutorial-topic:last-child { border-bottom: 0; }
+.tutorial-topic strong { display: block; font-size: .9rem; line-height: 1.4; margin: 0 0 5px; color: var(--gold); }
+.tutorial-topic p { margin: 0; line-height: 1.65; font-size: .88rem; color: var(--theme-4,#dedbd4); }
+.tutorial-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    background: var(--theme-1,#18191c);
+    margin: 20px -22px 0;
+    padding: 12px 22px;
+    border-top: 1px solid var(--theme-7,#67563d);
+}
+.tutorial-controls button { min-width: 98px; min-height: 42px; text-align: center; padding: 7px 16px; }
+.tutorial-controls button:last-child { background: var(--gold); color: var(--theme-0,#101113); border-color: var(--gold); font-weight: 700; }
+.tutorial-controls button:last-child:hover { background: color-mix(in srgb,var(--gold) 86%,var(--theme-1,#18191c)); }
+.tutorial-dialog button:focus-visible,.tutorial-dialog select:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+@media (max-width: 690px) {
+    .tutorial-dialog .title-dialog-body { padding: 12px 14px 0; }
+    .tutorial-slide-layout { grid-template-columns: minmax(0,1fr); gap: 16px; }
+    .tutorial-sample-frame { padding: 11px; }
+    .tutorial-dialog .tutorial-slide-title { font-size: 1.25rem; margin-bottom: 12px; }
+    .tutorial-progress { margin: 9px 0 12px; }
+    .tutorial-controls { margin: 16px -14px 0; padding: 10px 14px; }
+    .tutorial-topic { padding: 9px 0; }
+}
+@media (max-width: 360px) {
+    .tutorial-controls button { min-width: 80px; }
+    .tutorial-mock-button { padding: 6px 4px; }
+    .tutorial-inventory-grid { gap: 3px; padding: 4px; }
+}

@@ -890,6 +890,7 @@ function settings() {
     btn('저장', save, false, actions);
     btn('새 게임', reset, !!s.battle, actions);
     el('button','업적',actions).onclick=showAchievements;
+    el('button','튜토리얼',actions).onclick=showTutorial;
     el('button','초보자 팁',actions).onclick=showAllTips;
 }
 

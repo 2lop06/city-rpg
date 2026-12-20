@@ -253,6 +253,9 @@ function debugMode() {
     labAction('수동 스킬 사용',()=>{if(!trial||trial.done)return;if(trialEntry.spec.trigger.event!=='manual')throw Error('수동 발동 스킬을 선택하세요.');if(!castSkill(trial,trialEntry))blog(trial,'조건 또는 비용/쿨다운 부족');outcome(trial);});
     labAction('시간 진행',()=>{if(!trial||trial.done)return;for(let i=0;i<val(labSeconds)*20&&!trial.done;i++){trial.time+=.05;skillTick(trial);for(const u of [trial.p,trial.q])u.stun=Math.max(0,u.stun-.05);outcome(trial);}});
     const ux = section('화면 및 사건 테스트', '미리보기', '이야기·화면', '텍스트 타이핑 출생 선택 UI');
+    const tutorialPreview = el('button','튜토리얼 미리보기',ux);
+    tutorialPreview.type='button';
+    tutorialPreview.onclick=()=>{d.close();showTutorial();};
     const typingPreview = el('button', '이야기 타이핑 미리보기', ux);
     typingPreview.onclick = previewStoryTyping;
     const choicePreview = el('button', '선택 기록 미리보기', ux);
