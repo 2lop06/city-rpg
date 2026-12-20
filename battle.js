@@ -6,7 +6,7 @@
 
 // 일반 HP/SP 손실의 절반을 전투 시작 자원 비율에 반영.
 function battleStartValue(max, real) {
-    return Math.round(max * (1 - (1 - clamp(real, 0, 100) / 100) / 2));
+    return Math.round(max * (1 - (1 - clamp(real, 0, dailyResourceMax) / dailyResourceMax) / 2));
 }
 
 gear.unarmed = {name: '맨손', atk: 2, type: '타격'};
@@ -363,7 +363,7 @@ function resolveBattle(b, result) {
     if(b.ruinBattle && result==='escape')return;
     b.done = result;
     b.paused = true;
-    blog(b,b.ruinBattle && result==='lose'?'패배 · 유적에서 사망':b.cinqMode==='nonlethal'&&result!=='escape'?(result==='win'?'생결 승리 · 상대 체력 50% 이하':'생결 패배 · 체력 50% 이하 · 일반 체력 -5'):({win: '승리', lose: '패배 · 일반 체력 -25', escape: '도주 · 일반 체력 -5'})[result]);
+    blog(b,b.ruinBattle && result==='lose'?'패배 · 유적에서 사망':b.cinqMode==='nonlethal'&&result!=='escape'?(result==='win'?'생결 승리 · 상대 체력 50% 이하':'생결 패배 · 체력 50% 이하 · 일상 체력 -1칸'):({win: '승리', lose: '패배 · 일상 체력 -3칸', escape: '도주 · 일상 체력 -1칸'})[result]);
     if(!b.sandbox)save();
     if (view?.battle === b) controls(b)
 }
@@ -493,14 +493,18 @@ function closeBattle() {
     }
     if (b.done === 'win') {
         line(b.cinqMode==='nonlethal'?'입회인이 생결의 승리를 선언했다. 상대는 검을 거두었다.':enemies[b.id].name + '을(를) 제압했다.');
+        const before = [s.hp, s.sp];
         effect(c.fx);
         if (c.result) line(c.result);
+        dailyChangeLine(before);
         if (c.next && !s.ending) start(c.next, true);
         else finish()
     } else {
-        effect({hp: b.done === 'lose' && b.cinqMode!=='nonlethal' ? -25: -5});
+        const before = [s.hp, s.sp];
+        effect({hp: b.done === 'lose' && b.cinqMode!=='nonlethal' ? -3: -1});
         effect(c.failFx);
         line(b.done === 'lose' ? (b.cinqMode==='nonlethal'?'생결에서 패배했다. 입회인의 판정에 따라 양측이 물러났다.':'전투에서 패배했다. 부상을 입고 현장을 벗어났다.'): '전투에서 도주했다.');
+        dailyChangeLine(before);
         finish()
     }
     check();

@@ -459,7 +459,7 @@ function equipmentInventory() {
             }, false, box)
         } else if (type === 'consumable') btn('사용',() => {
             add(id, -1);
-            effect(id === 'med' ? {hp: 30}: {sp: 25})
+            effect(id === 'med' ? {hp: 3}: {sp: 3})
         }, !safe() || (id === 'med' ? s.hp: s.sp) >= maxResource(id === 'med' ? 'hp': 'sp'), box)
     }
 }

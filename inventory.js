@@ -67,7 +67,7 @@ function invTip(anchor, a) {
 }
 
 function invDescription(id) {
-    return {med: '일반 체력 30 회복', tea: '정신력 25 회복', pass: '지도에서 인접 구역 해금에 사용'}[id] || '일반 소지품'
+    return {med: '일상 체력 3칸 회복', tea: '일상 정신력 3칸 회복', pass: '지도에서 인접 구역 해금에 사용'}[id] || '일반 소지품'
 }
 
 // 격자 인벤토리와 상세 정보 화면.
@@ -132,7 +132,7 @@ function inventoryGridPage() {
                 () => {
                     if (count(a.id) > 0 && safe()) {
                         add(a.id, -1);
-                        effect(a.id === 'med' ? {hp: 30}: {sp: 25})
+                        effect(a.id === 'med' ? {hp: 3}: {sp: 3})
                     }
                 },
                 !safe() ? '이벤트 종료 후 사용 가능':(a.id === 'med' ? s.hp: s.sp) >= maxResource(a.id === 'med' ? 'hp': 'sp') ? '이미 최대치입니다.': '',
@@ -485,7 +485,7 @@ function openItemMenu(anchor, id, source, x, y) {
         () => {
             if (safe() && count(id) > 0) {
                 add(id, -1);
-                effect(id === 'med' ? {hp: 30}: {sp: 25})
+                effect(id === 'med' ? {hp: 3}: {sp: 3})
             }
         },
         blocked || ((id === 'med' ? s.hp: s.sp) >= maxResource(id === 'med' ? 'hp': 'sp') ? '이미 최대치': '')

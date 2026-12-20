@@ -95,13 +95,45 @@ function gearCombatDetails(g) {
     ];
 }
 
-// 일반 체력·정신력 상한(100). 전투 HP/SP와 별개.
+// 일상 자원은 정수 10칸. 장비의 전투 HP/SP와 능력치 vit/wil는 영향을 받지 않는다.
+const dailyResourceMax = 10;
+
 function maxResource(k) {
-    return 100;
+    return dailyResourceMax;
 }
 
-function syncResources() {
-    for (const k of ['hp', 'sp']) s[k] = clamp(s[k], 0, maxResource(k));
+// 기존 데이터의 100점 단위 피해/회복을 칸으로 이관할 때만 사용한다.
+function legacyResourceDelta(value) {
+    return Number.isFinite(value) && value !== 0
+        ? Math.sign(value) * Math.max(1, Math.round(Math.abs(value) / 10)) : 0;
+}
+
+function syncResources(run = s) {
+    // 기존 진행은 한 번만 변환. 생존하던 캐릭터의 체력이 0이 되지 않도록 최소 1칸 보존.
+    if (run.resourceVersion !== 1) {
+        for (const k of ['hp', 'sp']) {
+            const v = Number(run[k]);
+            run[k] = Number.isFinite(v) ? Math.max(0, legacyResourceDelta(v)) : dailyResourceMax;
+        }
+        // 진행 중인 기존 전투는 선택지의 성공/실패 효과도 저장되어 있다.
+        const choice = run.battle?.choice;
+        for (const fx of [choice?.fx, choice?.failFx]) {
+            if (fx) for (const k of ['hp', 'sp']) if (Object.hasOwn(fx, k)) fx[k] = legacyResourceDelta(fx[k]);
+        }
+        run.resourceVersion = 1;
+    }
+    for (const k of ['hp', 'sp']) {
+        const v = Number(run[k]);
+        run[k] = Math.max(0, Math.min(dailyResourceMax, Number.isFinite(v) ? Math.round(v) : dailyResourceMax));
+    }
+}
+
+// 제작용 선택지 hp/sp는 칸 단위다. 소수점 없이 적용하고 0~10으로 제한한다.
+function changeResource(k, delta) {
+    if (!['hp','sp'].includes(k) || !Number.isFinite(delta)) return 0;
+    const before = s[k];
+    s[k] = Math.max(0, Math.min(dailyResourceMax, before + Math.round(delta)));
+    return s[k] - before;
 }
 
 // 성공률 = base + (판정값-target)*step, 5~95% 제한.
@@ -150,7 +182,7 @@ events.find(e => e.id === 'ambush').choices.push({
     test: {stat: 'agi', target: 5, base: 55, step: 8},
     result: '당신은 골목 사이로 빠르게 사라졌다.',
     fx: {},
-    fail: {result: '발목을 붙잡혀 넘어졌다. 간신히 몸을 빼냈다.', fx: {hp: -12} }
+    fail: {result: '발목을 붙잡혀 넘어졌다. 간신히 몸을 빼냈다.', fx: {hp: -1} }
 });
 events.find(e => e.id === 'ambush').choices.push({
     text: '힘으로 길을 막은 장애물을 밀어낸다',
@@ -237,7 +269,7 @@ events.find(e => e.id === 'wing').choices.push({
     text: '정신을 집중해 상자의 속삭임을 견딘다',
     test: {stat: 'wil', target: 5, base: 50, step: 10},
     next: 'wingOpen',
-    fail: {result: '속삭임에 압도되어 물러났다.', fx: {sp: -15} }
+    fail: {result: '속삭임에 압도되어 물러났다.', fx: {sp: -2} }
 });
 events.find(e => e.id === 'assoc').choices.push({
     text: '고급 전술 훈련에 참가한다',

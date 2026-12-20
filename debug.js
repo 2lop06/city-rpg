@@ -284,8 +284,15 @@ function debugMode() {
     const money = num(c, '추가할 돈', 1000000, 0, 100000000);
     action(c, '돈 추가',() => s.money += val(money));
     action(c, '체력·정신력 회복',() => {
-        s.hp = 100;
-        s.sp = 100;
+        s.hp = dailyResourceMax;
+        s.sp = dailyResourceMax;
+    });
+    const hpCoins = num(c, '일상 체력 (0~10칸)', 10, 0, 10);
+    const spCoins = num(c, '일상 정신력 (0~10칸)', 10, 0, 10);
+    action(c, '일상 자원 설정',() => {
+        s.hp = Math.max(0, Math.min(dailyResourceMax, Math.round(val(hpCoins))));
+        s.sp = Math.max(0, Math.min(dailyResourceMax, Math.round(val(spCoins))));
+        check();
     });
     action(c, '활동량 초기화',() => s.life.activity = 0);
     const stat = select(c, '능력치', mentalStats.map(k => [k, statNames[k]]));

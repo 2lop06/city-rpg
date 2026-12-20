@@ -196,7 +196,7 @@ events.push(
         choices: [
             {
                 text: '서류를 운반한다',
-                fx: {money: 4500, sp: -8},
+                fx: {money: 4500, sp: -1},
                 activity: 20,
                 result: '서류를 전달했지만 불길한 기분이 남았다.'
             },
@@ -207,7 +207,7 @@ events.push(
         id: 'nestRest',
         title: '작은 휴식',
         story: '광장의 벤치에는 오후의 빛이 따뜻하게 내려앉아 있다. 일정한 간격으로 물을 뿜는 분수 소리가 먼 거리의 소음을 가린다. 아무것도 하지 않는 시간이 낯설게 느껴진다. 잠시 앉아 있는다고 해서 당장 무언가를 잃지는 않을 것 같다.',
-        choices: [{text: '휴식한다', fx: {hp: 12, sp: 18}, activity: 10, result: '마음이 한결 편안해졌다.'}]
+        choices: [{text: '휴식한다', fx: {hp: 1, sp: 2}, activity: 10, result: '마음이 한결 편안해졌다.'}]
     },
     {
         id: 'backstreetTrade',
@@ -222,7 +222,7 @@ events.push(
         id: 'backstreetNeighbor',
         title: '이웃의 식사',
         story: '골목의 작은 창문에서 따뜻한 음식 냄새가 흘러나온다. 한 주민이 그릇을 들고 나와 오늘은 양을 잘못 맞췄다며 당신에게 내민다. 거창한 호의도 약속도 아니다. 식기 전에 먹으라는 짧은 말이 오히려 오래 남는다.',
-        choices: [{text: '감사히 받는다', fx: {hp: 8, sp: 10}, activity: 5, result: '따뜻한 식사를 마쳤다.'}]
+        choices: [{text: '감사히 받는다', fx: {hp: 1, sp: 1}, activity: 5, result: '따뜻한 식사를 마쳤다.'}]
     }
 );
 for (let i = 1; i <= 25; i++) events.push({

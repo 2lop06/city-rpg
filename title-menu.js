@@ -4,7 +4,7 @@
 // ============================================================
 
 const newcomerTips = [
-    ['체력과 정신력', '전투 체력과 일상 체력은 구분되지만, 일상 체력과 정신력이 낮으면 전투 시작 상태도 불리해집니다. 회복제와 안정제를 아껴 두세요.'],
+    ['체력과 정신력', '초록 하트 10칸은 일상 체력, 파란 뇌 아이콘 10칸은 일상 정신력입니다. 칸이 줄면 전투 시작 상태도 불리해집니다. 회복제와 안정제는 각각 3칸을 회복합니다.'],
     ['시간과 활동량', '활동량 50이 차면 다음 분기가 됩니다. 위험한 사건만 반복하기보다는 휴식과 성장, 자금 확보에도 신경 쓰세요.'],
     ['선택에는 결과가 있습니다', '성공률이 표시되는 선택은 실패할 수 있습니다. 관련 능력치와 위험도를 보고 행동하세요. 반드시 싸워야 하는 것은 아닙니다.'],
     ['장비와 소지품', '아이템을 사는 것만으로 착용되지는 않습니다. 소지품의 장비를 장착하고, 무기의 사용 조건과 키워드, 방어구를 확인하세요.'],
@@ -190,7 +190,7 @@ const titleSaveFormat = 'CITY-RPG-SAVE';
 function createTitleBackup() {
     if(s.phase==='create'||s.battle?.training)throw Error('저장할 진행이 없습니다.');
     ensureGameRng();updateAchievements();
-    return {format:titleSaveFormat,version:1,gameVersion:'1.47.40',game:JSON.parse(JSON.stringify(s)),achievements:JSON.parse(JSON.stringify(achievementRecords))};
+    return {format:titleSaveFormat,version:1,gameVersion:'1.47.41',game:JSON.parse(JSON.stringify(s)),achievements:JSON.parse(JSON.stringify(achievementRecords))};
 }
 
 function exportTitleSave() {

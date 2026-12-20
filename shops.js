@@ -350,7 +350,7 @@ function marketScreen() {
             },
             extra: parent => {
                 actionButton('숙소에서 휴식 · 3,000 안',() => {
-                    effect({money: -3000, hp: 45, sp: 35});
+                    effect({money: -3000, hp: 5, sp: 4});
                     line('숙소에서 잠시 쉬었다.')
                 }, s.money < 3000 ? '숙박비 부족': '', parent);
                 btn('상점가를 떠난다',() => {

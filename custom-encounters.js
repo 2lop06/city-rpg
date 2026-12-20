@@ -64,10 +64,10 @@ put({
             text: '직접 가도록 설득한다',
             test: {stat: 'cha', target: 5, base: 60, step: 8},
             result: '배달부는 당신의 말을 듣고 스스로 일을 마무리하기로 했다.',
-            fx: {sp: 3},
+            fx: {sp: 1},
             fail: {
                 result: '배달부는 실망한 표정으로 떠났다.',
-                fx: {sp: -3}
+                fx: {sp: -1}
             }
         }
     ]
@@ -89,11 +89,11 @@ root({
             activity: 15,
             fx: {money: 2500, item: 'med'},
             result: '당신은 통로를 지나며 떨어진 회복제를 주웠다.',
-            failFx: {sp: -5}           // 패배/도주 공통 추가 효과(기본 HP 감소 외)
+            failFx: {sp: -1}           // 패배/도주 공통 추가 효과(기본 HP 감소 외)
         },
         {
             text: '우회한다',
-            fx: {sp: -2},
+            fx: {sp: -1},
             result: '먼 길을 돌아갔다.'
         }
     ]
@@ -168,7 +168,7 @@ root({
 // {notFlag: 'customDelivered'}            기록 미보유
 //
 // fx 예시:
-// {hp: -5, sp: 10, money: 1500}           일반 체력 -5, 정신력 +10, 돈 +1500
+// {hp: -1, sp: 1, money: 1500}           일상 체력 -1칸, 정신력 +1칸, 돈 +1500
 // {item: 'med'}                           아이템 1개 지급
 // {flag: 'customDelivered'}               해당 플래그를 true로 설정
 // {stats: {int: 1}}                       지력 영구 성장 +1 (wil/int/cha만 가능)

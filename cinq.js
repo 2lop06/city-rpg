@@ -69,7 +69,7 @@ const cinqGeneralStories=[
  ['tea','챙 아래의 휴식','바쁜 결투 일정 사이, 동료가 창가의 빈 자리를 권한다. 찻잔 위의 작은 김이 가라앉는 동안에는 누구도 계약이나 승리를 이야기하지 않는다.','차를 한 잔 마신다','잠깐이나마 어깨의 긴장을 내려놓았다.'],
  ['dispute','두 개의 주장','서로 다른 사정을 가진 의뢰인들이 동일한 분쟁의 해결을 요청했다. 담당자는 양측의 말을 끝까지 들은 뒤, 합의되지 않은 규칙에는 서명할 수 없다고 답한다.','중립적인 입회 절차를 돕는다','서로 다른 주장 속에서도 합의할 조건을 정리했다.']
 ];
-for(const [id,title,story,text,result] of cinqGeneralStories)root({id:'cinq_general_'+id,title,story,gate:{member:'assoc_cinq'},weight:3,activity:10,choices:[{text,result,fx:{sp:2}},{text:'잠시 물러서서 지켜본다',result:'당신은 그 장면을 마음에 남겼다.',fx:{sp:1}}]});
+for(const [id,title,story,text,result] of cinqGeneralStories)root({id:'cinq_general_'+id,title,story,gate:{member:'assoc_cinq'},weight:3,activity:10,choices:[{text,result,fx:{sp:1}},{text:'잠시 물러서서 지켜본다',result:'당신은 그 장면을 마음에 남겼다.',fx:{sp:1}}]});
 function cinqGeneralAdvance(){
     if(s.life.social.member!=='assoc_cinq'||fixerState().active||s.zones.pending||s.destination!=null||gameRandom()>=.5)return false;
     const fresh=cinqGeneralStories.filter(x=>!(s.life.recent||[]).includes('cinq_general_'+x[0])),pool=fresh.length?fresh:cinqGeneralStories;

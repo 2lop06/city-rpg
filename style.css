@@ -6214,3 +6214,43 @@ dialog.thumb-succession-scene {
     .title-dialog-head,.title-dialog-body {padding:13px 14px;}
     .title-tools button {align-items:center;text-align:center;}
 }
+
+/* v1.47.41 — 일상 체력·정신력 10칸 HUD. 전투의 progress는 그대로 유지. */
+.hud-meter.daily-coins { min-width: 0; }
+.hud-meter.daily-coins.health { --coin-color: #79cba0; --coin-empty: #65987e; --coin-fold: #204739; }
+.hud-meter.daily-coins.spirit { --coin-color: #75b4ed; --coin-empty: #648eaf; --coin-fold: #244567; }
+.coin-rack {
+    display: grid;
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+    gap: clamp(1px, .25vw, 3px);
+    width: 100%;
+    max-width: 254px;
+    margin-top: 4px;
+    align-items: center;
+}
+.daily-coin { display: block; min-width: 0; color: var(--coin-color); }
+.daily-coin svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.daily-coin .coin-shape { fill: none; stroke: var(--coin-empty); stroke-width: 1.45; }
+.daily-coin .coin-fold { fill: none; stroke: var(--coin-empty); stroke-width: 1.1; opacity: .78; }
+.daily-coin.is-filled .coin-shape { fill: var(--coin-color); stroke: var(--coin-color); }
+.daily-coin.is-filled .coin-fold { stroke: var(--coin-fold); opacity: .9; }
+.daily-coin.is-empty .coin-shape { fill: transparent; }
+:root[data-theme=light] .hud-meter.daily-coins.health { --coin-color: #22935c; --coin-empty: #527767; --coin-fold: #e7f5ec; }
+:root[data-theme=light] .hud-meter.daily-coins.spirit { --coin-color: #287dbb; --coin-empty: #59788e; --coin-fold: #dceefa; }
+/* 모바일: 활동량은 한 줄, 일상 자원은 각각 반쪽 너비. 좁은 화면에도 10칸 유지. */
+@media (max-width:760px),(orientation:portrait) {
+    .hud-meters { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; }
+    .hud-meters .hud-meter.activity { grid-column: 1 / -1; }
+    .coin-rack { max-width: 254px; }
+}
+@media (max-width: 340px) {
+    .hud-meters { gap: 5px 8px; }
+    .coin-rack { gap: 1px; }
+}

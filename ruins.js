@@ -13,24 +13,24 @@ const ruinLayers = [
 // 이후 각 층의 파수꾼 전투는 반드시 거친다.
 const ruinApproaches = [
     [
-        ['금이 간 계단','오래된 계단의 이음새에서 바람이 올라온다. 석판 아래에는 아무것도 보이지 않는다.','균열을 피해 건넌다','agi',10,-16,-4],
-        ['버려진 캠프','낡은 탐사 장비가 그대로 남아 있다. 누군가 남긴 표식들은 서로 반대 방향을 가리킨다.','기록을 대조해 길을 찾는다','int',10,-8,-12],
-        ['움직이는 벽','벽의 경계가 천천히 안쪽으로 밀린다. 통로가 사라지기 전에 빠져나가야 한다.','무너지는 틈을 통과한다','str',10,-18,0]
+        ['금이 간 계단','오래된 계단의 이음새에서 바람이 올라온다. 석판 아래에는 아무것도 보이지 않는다.','균열을 피해 건넌다','agi',10,-2,-1],
+        ['버려진 캠프','낡은 탐사 장비가 그대로 남아 있다. 누군가 남긴 표식들은 서로 반대 방향을 가리킨다.','기록을 대조해 길을 찾는다','int',10,-1,-1],
+        ['움직이는 벽','벽의 경계가 천천히 안쪽으로 밀린다. 통로가 사라지기 전에 빠져나가야 한다.','무너지는 틈을 통과한다','str',10,-2,0]
     ],
     [
-        ['거꾸로 매달린 회랑','천장이라 생각한 곳에 흔적이 남아 있다. 발을 디딜 때마다 중력의 방향이 바뀐다.','균형을 유지하며 전진한다','agi',14,-22,-8],
-        ['울리는 배관','손을 대자 자신의 목소리가 몇 초 앞서 들린다. 다른 목소리도 섞여 있다.','소리의 규칙을 파악한다','int',14,-8,-20],
-        ['검은 물웅덩이','물이 발밑에서 기어오른다. 오래 머무를수록 움직임이 둔해진다.','잔해를 딛고 건넌다','str',14,-22,-6]
+        ['거꾸로 매달린 회랑','천장이라 생각한 곳에 흔적이 남아 있다. 발을 디딜 때마다 중력의 방향이 바뀐다.','균형을 유지하며 전진한다','agi',14,-2,-1],
+        ['울리는 배관','손을 대자 자신의 목소리가 몇 초 앞서 들린다. 다른 목소리도 섞여 있다.','소리의 규칙을 파악한다','int',14,-1,-2],
+        ['검은 물웅덩이','물이 발밑에서 기어오른다. 오래 머무를수록 움직임이 둔해진다.','잔해를 딛고 건넌다','str',14,-2,-1]
     ],
     [
-        ['접힌 지평선','끝이 보이지 않는 복도가 한순간 눈앞에서 접힌다. 이곳의 거리에는 도시의 법칙이 통하지 않는다.','공간의 반복을 분석한다','int',18,-15,-25],
-        ['숨 쉬는 석문','석문이 폐처럼 부풀었다 수축한다. 틈이 열리는 순간은 매우 짧다.','열리는 순간을 노린다','agi',18,-30,-8],
-        ['잊힌 이름','벽에 새겨진 글자 중 자신의 이름과 닮은 것이 보인다. 그것을 읽을수록 기억이 흐려진다.','자신의 기억을 붙든다','wil',18,-5,-30]
+        ['접힌 지평선','끝이 보이지 않는 복도가 한순간 눈앞에서 접힌다. 이곳의 거리에는 도시의 법칙이 통하지 않는다.','공간의 반복을 분석한다','int',18,-2,-3],
+        ['숨 쉬는 석문','석문이 폐처럼 부풀었다 수축한다. 틈이 열리는 순간은 매우 짧다.','열리는 순간을 노린다','agi',18,-3,-1],
+        ['잊힌 이름','벽에 새겨진 글자 중 자신의 이름과 닮은 것이 보인다. 그것을 읽을수록 기억이 흐려진다.','자신의 기억을 붙든다','wil',18,-1,-3]
     ],
     [
-        ['별빛의 수면','바닥도 천장도 알 수 없는 공간에 흐릿한 별구름이 떠 있다. 수면에 비친 모습은 자신보다 먼저 움직인다.','환영을 외면한다','wil',23,-10,-35],
-        ['닿지 않는 기둥','기둥은 손을 내밀 때마다 더 멀어진다. 그 너머에서 되돌아갈 길의 마지막 흔적이 보인다.','방향과 거리의 모순을 푼다','int',23,-25,-25],
-        ['침묵의 둑','소리도 발자국도 사라진다. 한 발만 잘못 디뎌도 수면 아래로 떨어질 듯하다.','흔들리는 둑을 건넌다','agi',23,-35,-15]
+        ['별빛의 수면','바닥도 천장도 알 수 없는 공간에 흐릿한 별구름이 떠 있다. 수면에 비친 모습은 자신보다 먼저 움직인다.','환영을 외면한다','wil',23,-1,-4],
+        ['닿지 않는 기둥','기둥은 손을 내밀 때마다 더 멀어진다. 그 너머에서 되돌아갈 길의 마지막 흔적이 보인다.','방향과 거리의 모순을 푼다','int',23,-3,-3],
+        ['침묵의 둑','소리도 발자국도 사라진다. 한 발만 잘못 디뎌도 수면 아래로 떨어질 듯하다.','흔들리는 둑을 건넌다','agi',23,-4,-2]
     ]
 ];
 // 유물은 도시의 기존 장비와 별개의 창작 장비. 적성은 착용 조건으로 적용.
@@ -116,7 +116,7 @@ function ruinTheme(r=ruinState()){return ruinThemes[r?.theme]||null;}
 function ruinPool(r){return r.depth&&ruinTheme(r)?ruinThemedRelics[r.theme][r.depth]:ruinRelicPools[r.depth];}
 function ruinEventsAt(r){
     const theme=ruinTheme(r);
-    return r.depth&&theme?theme.levels[r.depth-1][5].map(([title,story,action,stat])=>[title,story,action,stat,[0,11,15,19][r.depth],-[0,12,17,22][r.depth],-[0,7,10,13][r.depth]]):ruinApproaches[r.depth];
+    return r.depth&&theme?theme.levels[r.depth-1][5].map(([title,story,action,stat])=>[title,story,action,stat,[0,11,15,19][r.depth],-[0,1,2,2][r.depth],-[0,1,1,2][r.depth]]):ruinApproaches[r.depth];
 }
 function ruinPrepareApproach(r){
     const pool=ruinEventsAt(r);
@@ -205,8 +205,8 @@ function ruinEffect(f){
                 line(ruinTheme(r).name+'으로 향한다. 이 길은 유적 깊은 곳까지 이어진다.');
             }break;
         case 'guardian': if(r.phase==='guardian'){ruinFind();ruinSetPhase('camp');}break;
-        case 'heal': if(r.phase==='camp'&&!r.rested&&count('med')){add('med',-1);s.hp=Math.min(maxResource('hp'),s.hp+30);r.rested=true;line('회복제를 소비했다.');}break;
-        case 'stabilize': if(r.phase==='camp'&&!r.rested&&count('tea')){add('tea',-1);s.sp=Math.min(maxResource('sp'),s.sp+30);r.rested=true;line('안정제를 소비했다.');}break;
+        case 'heal': if(r.phase==='camp'&&!r.rested&&count('med')){add('med',-1);changeResource('hp',3);r.rested=true;line('회복제를 소비했다.');}break;
+        case 'stabilize': if(r.phase==='camp'&&!r.rested&&count('tea')){add('tea',-1);changeResource('sp',3);r.rested=true;line('안정제를 소비했다.');}break;
         case 'deeper':
             if(r.phase==='camp'&&r.depth<ruinLayers.length-1){
                 if(r.depth===0&&!r.theme){ruinSetPhase('route');break;}
@@ -226,8 +226,8 @@ function ruinBuildEvent(){
     }else if(r.phase==='approach'){
         const [t,desc,action,stat,target,hp,sp]=ruinEventsAt(r)[r.variant];
         title=t;story=desc;
-        choices=[{text:action,test:{stat,target,base:60,step:5},fx:{ruinAction:'approach',sp:theme?-1:-3},activity:5,fail:{fx:{hp,sp,ruinAction:'approach'},activity:5,result:'예상하지 못한 위험에 휘말렸다.'}},
-            {text:theme?theme.shelter:'더 안전한 길을 돌아간다',fx:{ruinAction:'approach',hp:theme?-2:-5,sp:theme?-3:-8},activity:8,result:'시간과 체력을 소모해 길을 찾았다.'},
+        choices=[{text:action,test:{stat,target,base:60,step:5},fx:{ruinAction:'approach'},activity:5,fail:{fx:{hp,sp,ruinAction:'approach'},activity:5,result:'예상하지 못한 위험에 휘말렸다.'}},
+            {text:theme?theme.shelter:'더 안전한 길을 돌아간다',fx:{ruinAction:'approach',hp:theme?0:-1,sp:-1},activity:8,result:'시간과 자원을 소모해 길을 찾았다.'},
             {text:'탐사를 중단하고 퇴로를 찾는다',fx:{ruinAction:'retreat'},activity:3}];
     }else if(r.phase==='guardian'){
         title='길을 막는 존재';story=enemies[ruinEnemyId(r)].name+'이 나타났다. 물러설 수 있는 통로가 이미 닫혔다.';
@@ -277,10 +277,11 @@ function ruinAdvance(){
 }
 function ruinBattleWin(b){
     // 전투 HP는 매번 재생성되므로 일반 자원에 실제 소모를 남긴다.
-    const loss=Math.round(5+18*(1-Math.max(0,b.p.hp)/Math.max(1,b.p.max)));
-    const spirit=Math.round(3+10*(1-Math.max(0,b.p.sp)/Math.max(1,b.p.spMax)));
-    s.hp=Math.max(0,s.hp-loss);s.sp=Math.max(0,s.sp-spirit);
-    line('전투 후유증 · 체력 -'+loss+' · 정신력 -'+spirit);
+    // 무상처에 가까운 승리는 자원을 소모하지 않도록 해 8번의 왕복 전투가 가능하게 한다.
+    const loss=Math.round(2.3*(1-Math.max(0,b.p.hp)/Math.max(1,b.p.max)));
+    const spirit=Math.round(1.3*(1-Math.max(0,b.p.sp)/Math.max(1,b.p.spMax)));
+    const hp=-changeResource('hp',-loss), sp=-changeResource('sp',-spirit);
+    if(hp||sp)line('전투 후유증 · 일상 체력 -'+hp+'칸 · 정신력 -'+sp+'칸');
     if(!s.hp||!s.sp){ruinDeath();return false;}return true;
 }
 function ruinHud(parent){

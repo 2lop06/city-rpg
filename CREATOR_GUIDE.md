@@ -1,4 +1,4 @@
-# CITY-RPG v1.47.40 제작자 안내서
+# CITY-RPG v1.47.41 제작자 안내서
 
 이 버전은 직접 콘텐츠를 만들기 쉽게 정리한 v1.47.2를 기반으로 **키워드 및 스킬 시스템을 개편한 버전**이다.
 새 콘텐츠 예제는 주석 상태라서 기본 게임에 추가되지 않는다.
@@ -19,6 +19,7 @@
 | 무기/캐릭터 SVG | `player-weapons.js`, `player-sprites.js`, `enemy-sprites.js` |
 | 약지 작품/인생작, 검지 지령 등 전용 시스템 | 아래 파일 목록 참고 |
 | 초보자 팁, 업적, 저장 백업 | `title-menu.js`, `TITLE_GUIDE.md` |
+| 일상 체력·정신력 칸 및 보정 | `RESOURCE_GUIDE.md`, `stats.js`, `game.js` |
 | 시드와 난수 | `rng.js`, `TITLE_GUIDE.md` |
 | 화면 색상/배치/크기 | `style.css` |
 
@@ -229,7 +230,7 @@ root({
         {
             text: '식사를 한다',
             req: {money: 500},
-            fx: {money: -500, hp: 8, sp: 6},
+            fx: {money: -500, hp: 1, sp: 1},
             result: '따뜻한 국물이 몸과 마음을 녹였다.'
         },
         {
@@ -300,7 +301,7 @@ req: {notFlag: 'myClue'},           // 플래그가 없어야 함
     fx: {money: 1800},
     fail: {
         result: '오래된 기록을 해석하지 못했다.',
-        fx: {sp: -5}
+        fx: {sp: -1}
     }
 }
 ```
@@ -314,7 +315,7 @@ req: {notFlag: 'myClue'},           // 플래그가 없어야 함
 | fx 필드 | 의미 |
 |---|---|
 | money | 돈 증감, 음수는 차감 |
-| hp / sp | 일반 체력/정신력 증감, 0~100 |
+| hp / sp | 일상 체력/정신력 칸 증감, 0~10 (예: -1은 1칸 손실) |
 | item | gear의 아이템 ID 한 개 지급 |
 | flag | 이름을 가진 불리언 기록 설정 |
 | stats | {int: 1}, {wil: 1}, {cha: 1} 등 정신 능력치 영구 성장 |
@@ -356,7 +357,7 @@ next를 생략하면 사건이 종료된다. next 이동 시 해당 장면의 ga
 ### 전투와 예약 사건
 
 선택지에 battle: 'thug'를 넣으면 전투가 시작된다. 승리할 때만 일반 fx, result, next 진행.
-패배/도주 시 일반 체력 손실과 함께 failFx를 추가 적용할 수 있다. 실패 분기(fail)는 스탯 test에 사용하며 전투 처리와 다르다.
+일반 전투 패배는 일상 체력 3칸, 도주·생결 패배는 1칸 손실과 함께 failFx를 추가 적용할 수 있다. 실패 분기(fail)는 스탯 test에 사용하며 전투 처리와 다르다.
 예약은 fx.schedule로 구현한다. 예약 장면은 put으로 등록하며 기한과 gate가 맞는 경우에 실행된다.
 delay는 분기 단위이다. 예약한 ID는 seen 기록 때문에 한 번만 등장하도록 관리된다.
 

@@ -97,13 +97,13 @@ function tale(id, title, gate, opening, approach, scene, choice, good, alternati
                 text: alternative,
                 activity: 10,
                 result: other,
-                fx: opts.alt || {sp: 3},
+                fx: opts.alt || {sp: 1},
                 ...(opts.test ? {
                     test: {stat: opts.test, target: 6, base: 65, step: 8},
                     fail: {
                         activity: 10,
                         result: opts.fail || '뜻대로 되지 않았다. 더 큰 손해를 보기 전에 물러났다.',
-                        fx: {sp: -5}
+                        fx: {sp: -1}
                     }
                 }: {})
             },
@@ -141,7 +141,7 @@ tale(
     '우회 배수로를 찾아본다',
     '낮은 벽을 따라 물길을 만들었다. 지하방의 침수를 막았다.',
     '비를 피해 다른 길로 간다',
-    {req: {stat: 'str', min: 6}, test: 'int', reward: {money: 900, hp: -4} }
+    {req: {stat: 'str', min: 6}, test: 'int', reward: {money: 900, hp: -1} }
 );
 tale(
     'alleyFood',
@@ -155,7 +155,7 @@ tale(
     '설거지를 도와 식사값을 대신한다',
     '주인은 빈 그릇을 받아 들고 남은 음식을 나누어 주었다.',
     '그냥 지나간다',
-    {req: {money: 600}, reward: {money: -600, hp: 12, sp: 12}, alt: {hp: 8, sp: 6} }
+    {req: {money: 600}, reward: {money: -600, hp: 1, sp: 1}, alt: {hp: 1, sp: 1} }
 );
 tale(
     'alleyNoise',
@@ -169,7 +169,7 @@ tale(
     '방음재를 구할 방법을 제안한다',
     '수리공은 버려진 천과 판자를 모아 벽을 덧댔다.',
     '소음을 피해 떠난다',
-    {test: 'int', reward: {sp: 8} }
+    {test: 'int', reward: {sp: 1} }
 );
 // 둥지 일반 인카운트 시작. gate는 N을 사용한다.
 tale(
@@ -198,7 +198,7 @@ tale(
     '화단 정리를 돕는다',
     '관리인은 일을 마친 뒤 작은 화분 하나를 건넸다.',
     '광장을 떠난다',
-    {test: 'int', reward: {sp: 12}, alt: {money: 700, sp: 5} }
+    {test: 'int', reward: {sp: 1}, alt: {money: 700, sp: 1} }
 );
 tale(
     'nestLost',
@@ -212,7 +212,7 @@ tale(
     '노인에게 재신청 방법을 알려준다',
     '노인은 다음 방문에 필요한 서류를 챙겼다.',
     '역을 떠난다',
-    {test: 'int', reward: {money: 1000, sp: 5} }
+    {test: 'int', reward: {money: 1000, sp: 1} }
 );
 // K사 특화 사건. 지역 조건(K)과 위치 조건(B/N)을 결합한다.
 tale(
@@ -597,7 +597,7 @@ tale(
     '장부를 정리한다',
     '오류 없이 장부를 정리했다.',
     '다른 일을 찾는다',
-    {reward: {money: 1600, hp: -4}, alt: {money: 1300}, test: 'int'}
+    {reward: {money: 1600, hp: -1}, alt: {money: 1300}, test: 'int'}
 );
 tale(
     'freeFixer',

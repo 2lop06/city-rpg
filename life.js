@@ -342,7 +342,10 @@ function finishLife() {
 function manualQuarter(mode) {
     if (!safe() || s.ending || s.life.reportQueue.length || zweiEscortActive() || shiActive()) return;
     const n = 50 - s.life.activity;
-    if (mode === 'rest') effect({hp: Math.round(n * .5), sp: Math.round(n * .5)});
+    if (mode === 'rest') {
+        const recover = n > 0 ? Math.max(1, Math.round(n / 20)) : 0;
+        effect({hp: recover, sp: recover});
+    }
     if (mode === 'work') effect({money: n * 40});
     spendLife(n);
 }

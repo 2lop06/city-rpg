@@ -7,8 +7,10 @@
 const $ = id => document.getElementById(id), screen = $('screen'), key = 'city-rpg-v1';
 // 새 게임 저장 구조. s는 실제 플레이어 저장 상태이며 항목 변경 시 기존 저장 호환성을 고려한다.
 const fresh = () => ({
-    hp: 100,
-    sp: 100,
+    // 일상 자원은 0~10 정수 칸. 전투 자원과 별개.
+    resourceVersion: 1,
+    hp: 10,
+    sp: 10,
     money: 18000,
     grade: 9,
     stats: baseStats(),
@@ -46,6 +48,7 @@ const count = id => s.items[id] || 0;
 const add = (id, n = 1) => s.items[id] = count(id) + n;
 const save = () => {
     if (s.battle?.training || titleImporting) return;
+    syncResources();
     if (s.phase !== 'create') { ensureGameRng(); updateAchievements(); }
     try {
         localStorage.setItem(key, JSON.stringify(s))
@@ -109,7 +112,7 @@ function allowed(r = {}) {
 
 // 선택 결과 fx 적용: 일반 hp/sp, money, item, flag, stats, journal, schedule 및 소속별 전용 효과.
 function effect(f = {}) {
-    for (const k of ['hp', 'sp']) s[k] = clamp(s[k] + (f[k] || 0), 0, maxResource(k));
+    for (const k of ['hp', 'sp']) changeResource(k, f[k]);
     for (const[k, v] of Object.entries(f.stats || {})) if (mentalStats.includes(k)) s.growth[k] = (s.growth[k] || 0) + v;
     s.money = Math.max(0, s.money + (f.money || 0));
     if (f.flag) s.flags[f.flag] = true;
@@ -146,7 +149,7 @@ function check() {
         s.ending = '도시의 이름 없는 희생자';
         s.phase = 'ending';
         s.battle = null
-    } else if (!s.ending && s.sp <= 20 && !s.crisisUsed && !s.battle) {
+    } else if (!s.ending && s.sp <= 2 && !s.crisisUsed && !s.battle) {
         s.resume = s.phase;
         s.phase = 'crisis';
         s.crisisUsed = true;
@@ -177,6 +180,15 @@ function start(id, append = false) {
     if (e.journal) journalAdd(e.journal)
 }
 
+// 사건의 실제 칸 변화를 결과에 남긴다(최대치 등으로 인해 적용되지 않은 변화는 제외).
+function dailyChangeLine(before) {
+    const changes = ['hp','sp'].flatMap((k,i) => {
+        const d = s[k] - before[i];
+        return d ? [(k === 'hp' ? '일상 체력 ' : '일상 정신력 ') + (d > 0 ? '+' : '') + d + '칸'] : [];
+    });
+    if (changes.length) line(changes.join(' · '));
+}
+
 // 사건을 결과 상태로 끝내고 일반 체력·정신력 및 활동량 처리.
 function finish() {
     if (!s.ending) s.phase = 'result';
@@ -201,8 +213,10 @@ function choose(c) {
         line(s.battle.liuGroup?'양 진영이 전열을 갖추었다.':e.name + '이(가) 앞을 가로막았다.');
         return
     }
+    const before = [s.hp, s.sp];
     effect(c.fx);
     if (c.result) line(c.result);
+    dailyChangeLine(before);
     if (c.next && !s.ending) start(c.next, true);
     else finish();
     check()
@@ -359,8 +373,31 @@ function statusMeter(parent, label, value, max, kind) {
     bar.setAttribute('aria-label', label);
 }
 
+// 일상 자원 아이콘: 전투 수치/능력치와 별도로 10개의 채움/빈칸을 표시한다.
+// 경로는 자체 제작한 하트와 뇌의 단순 벡터 형태이며 외부 에셋이 필요 없다.
+const dailyCoinArt = {
+    health: '<path class="coin-shape" d="M12 21.2 3.7 13.1C-2.6 6.9 5.4-.1 12 6.4 18.6-.1 26.6 6.9 20.3 13.1Z"/>',
+    spirit: '<path class="coin-shape" d="M12 4.2C10.7 1.9 7.2 1.6 5.9 4.2 3.5 4.1 2 6 2.5 8.2.3 9.5.4 12.7 2.5 14.1 1.9 17 4.2 19 6.8 18.4 8 21 11 20.9 12 18.8 13 20.9 16 21 17.2 18.4 19.8 19 22.1 17 21.5 14.1 23.6 12.7 23.7 9.5 21.5 8.2 22 6 20.5 4.1 18.1 4.2 16.8 1.6 13.3 1.9 12 4.2Z"/><path class="coin-fold" d="M12 4.2V18.8M5.9 4.2c-.1 2 .8 3.1 2.5 3.4M2.5 8.2c2.4-.4 3.7.6 3.9 2.4M2.5 14.1c2.1-1.5 4.1-.8 4.7 1.3m11-11.2c.1 2-.8 3.1-2.5 3.4m5.8.6c-2.4-.4-3.7.6-3.9 2.4m3.9 3.5c-2.1-1.5-4.1-.8-4.7 1.3M8.4 10.5c1.6.6 2.3 1.9 2 3.2m5.2-3.2c-1.6.6-2.3 1.9-2 3.2"/>'
+};
+function statusCoins(parent, label, value, kind) {
+    const box = el('div', null, parent, 'hud-meter daily-coins ' + kind);
+    const heading = el('div', null, box, 'hud-label');
+    el('span', label, heading);
+    const rack = el('div', null, box, 'coin-rack');
+    // 숫자는 화면에 노출하지 않지만 마우스 설명과 스크린 리더에는 현재 칸 수를 전달.
+    rack.setAttribute('role','img');
+    rack.setAttribute('aria-label', label + ' ' + value + '/' + dailyResourceMax + '칸');
+    rack.title = label + ' ' + value + '/' + dailyResourceMax + '칸';
+    for (let i = 0; i < dailyResourceMax; i++) {
+        const icon = el('span', null, rack, 'daily-coin ' + (i < value ? 'is-filled' : 'is-empty'));
+        icon.setAttribute('aria-hidden', 'true');
+        icon.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + dailyCoinArt[kind] + '</svg>';
+    }
+}
+
 // 저장 정규화·밸런스 적용·현재 메뉴별 UI 생성.
 function renderContent() {
+    syncResources(); // 기존 100점 저장은 다른 시스템이 읽기 전에 10칸으로 변환
     if (s.phase !== 'create') ensureGameRng();
     delete s.xp;
     delete s.rep;
@@ -376,7 +413,6 @@ function renderContent() {
     syncPinky();
     syncBalance();
     restoreRevenge();
-    syncResources();
     if (fixerActive()) {
         fixerBoard();
         const f = fixerState();
@@ -406,8 +442,8 @@ function renderContent() {
     el('span', `${lifeDate()} · ${locationName()}`, identity);
     const meters = el('div', null, status, 'hud-meters');
     statusMeter(meters, '활동량', s.life.activity, 50, 'activity');
-    statusMeter(meters, '체력', Math.max(0, s.hp), maxResource('hp'), 'health');
-    statusMeter(meters, '정신력', s.sp, maxResource('sp'), 'spirit');
+    statusCoins(meters, '일상 체력', s.hp, 'health');
+    statusCoins(meters, '일상 정신력', s.sp, 'spirit');
     const summary = el('div', null, status, 'hud-summary');
     el('span', lifeIdentity(), summary);
     el('strong', `${s.money.toLocaleString()} 안`, summary);
@@ -667,7 +703,7 @@ function storyPage() {
             () => {
                 storyChoice('나는 나의 선택을 믿는다');
                 s.flags.ego = true;
-                s.sp = 45;
+                s.sp = 5;
                 s.phase = s.resume;
                 line('당신의 의지가 형체를 얻었다. E.G.O가 발현했다.')
             },
@@ -678,7 +714,7 @@ function storyPage() {
             '정신을 집중해 목소리를 밀어낸다 [정신력 8 이상]',
             () => {
                 storyChoice('정신을 집중해 목소리를 밀어낸다');
-                s.sp = 35;
+                s.sp = 4;
                 s.phase = s.resume;
                 line('당신은 자신의 의지로 목소리를 밀어냈다.')
             },

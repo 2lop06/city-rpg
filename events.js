@@ -32,7 +32,7 @@ const events = [
         title: '비에 젖은 가방',
         story: '빗물이 골목을 타고 흐른다. 쓰러진 남자가 가방을 끌어안고 있다. 당신을 본 그는 입술을 움직인다.\n“기록을… 사무소에.”',
         choices: [
-            {text: '남자를 돕는다', next: 'bagHelp', fx: {hp: -5} },
+            {text: '남자를 돕는다', next: 'bagHelp', fx: {hp: -1} },
             {text: '가방을 조사한다', next: 'bagLook', req: {stat: '관찰', min: 2} },
             {text: '지나간다', result: '당신은 발걸음을 돌렸다.'}
         ]
@@ -66,7 +66,7 @@ const events = [
                 fx: {money: -1500}
             },
             {text: '협상한다', req: {stat: '협상', min: 2}, result: '그는 귀찮다는 듯 물러났다.', fx: {} },
-            {text: '다른 길로 간다', result: '먼 길을 돌아갔다.', fx: {sp: -5} }
+            {text: '다른 길로 간다', result: '먼 길을 돌아갔다.', fx: {sp: -1} }
         ]
     },
     {
@@ -112,7 +112,7 @@ const events = [
             {
                 text: '상자를 전달한다',
                 result: '보수를 받았지만 불쾌한 감각이 남았다.',
-                fx: {money: 6500, sp: -10}
+                fx: {money: 6500, sp: -1}
             },
             {text: '상자를 조사한다', next: 'wingOpen', req: {stat: '관찰', min: 2} },
             {text: '거절한다', result: '직원은 당신의 이름을 기록했다.', fx: {} }
@@ -122,7 +122,7 @@ const events = [
         id: 'wingOpen',
         title: '회수 명령',
         story: '봉인 아래에는 작은 기록 장치가 놓여 있다. 희미한 진동은 기계의 소음만이 아니었다. 서로 다른 사람들의 목소리가 끊어졌다 이어지기를 반복한다. 당신은 잠시 귀를 기울이다가 이 상자가 왜 회수 대상이 되었는지 생각한다.',
-        choices: [{text: '기록을 복사한다', result: '세 번째 기록을 얻었다.', fx: {flag: 'clueC', sp: -12} }, {text: '닫는다', result: '상자를 내려놓았다.'}]
+        choices: [{text: '기록을 복사한다', result: '세 번째 기록을 얻었다.', fx: {flag: 'clueC', sp: -1} }, {text: '닫는다', result: '상자를 내려놓았다.'}]
     },
     {
         id: 'assoc',
@@ -139,7 +139,7 @@ const events = [
         title: '잠시의 정적',
         story: '폐업한 가게의 간판은 글자가 반쯤 지워져 있다. 처마 아래로 들어서자 거리의 소음이 조금 멀어진다. 아무도 당신에게 일을 맡기거나 돈을 요구하지 않는다. 벽에 등을 기대고 잠시 숨을 고를 만한 자리다.',
         choices: [
-            {text: '잠시 쉰다', result: '숨을 고르고 상처를 정리했다.', fx: {hp: 15, sp: 12} },
+            {text: '잠시 쉰다', result: '숨을 고르고 상처를 정리했다.', fx: {hp: 2, sp: 1} },
             {text: '주변을 수색한다', result: '버려진 회복제를 발견했다.', fx: {item: 'med'} },
             {text: '계속 걷는다', result: '다시 거리로 나섰다.'}
         ]

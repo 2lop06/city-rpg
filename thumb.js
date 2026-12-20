@@ -195,7 +195,7 @@ for (const[rank, key, title, opening, scene, good, goodResult, bad, badResult] o
                 fx: {merit: rank >= 2 ? 2: 1, money: 3000 + rank * 2000},
                 result: goodResult
             },
-            {text: bad, activity: 20, fx: {merit: -2, sp: -8}, result: badResult}
+            {text: bad, activity: 20, fx: {merit: -2, sp: -1}, result: badResult}
         ]
     });
 }
